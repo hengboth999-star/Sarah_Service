@@ -509,33 +509,104 @@ def create_khqrpay_payment(order):
 
 
 class DaloAPIError(RuntimeError):
-    def __init__(self, code, status):
-        self.code, self.status = code, status
-        super().__init__(f"Dalo API error ({status}): {code}")
+    def __init__(self, code, status, message=""):
+        self.code = code
+        self.status = status
+        self.message = message or ""
 
+        super().__init__(
+            f"Dalo API error ({status}): {code} - {self.message}"
+        )
 
 def dalo_request(method, path, payload=None, idempotency_key=None):
     if not DALO_API_KEY:
         raise RuntimeError("DALO_API_KEY is not configured.")
-    headers = {"Authorization": f"Bearer {DALO_API_KEY}", "Accept": "application/json"}
+
+    headers = {
+        "Authorization": f"Bearer {DALO_API_KEY}",
+        "Accept": "application/json"
+    }
+
     data = None
+
     if payload is not None:
-        data = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        data = json.dumps(
+            payload,
+            separators=(",", ":")
+        ).encode("utf-8")
+
         headers["Content-Type"] = "application/json"
+
     if idempotency_key:
         headers["Idempotency-Key"] = idempotency_key
-    req = urllib.request.Request(DALO_BASE_URL + path, data=data, headers=headers, method=method)
+
+    req = urllib.request.Request(
+        DALO_BASE_URL + path,
+        data=data,
+        headers=headers,
+        method=method
+    )
+
     try:
         with urllib.request.urlopen(req, timeout=20) as response:
-            return json.loads(response.read().decode("utf-8"))
+            return json.loads(
+                response.read().decode("utf-8")
+            )
+
     except urllib.error.HTTPError as exc:
+        body = exc.read().decode(
+            "utf-8",
+            errors="replace"
+        )
+
         try:
-            details = json.loads(exc.read().decode("utf-8", errors="replace"))
+            details = json.loads(body)
+
+            if not isinstance(details, dict):
+                details = {}
+
         except (ValueError, TypeError):
             details = {}
-        raise DaloAPIError(str(details.get("error") or details.get("code") or "api_error"), exc.code) from exc
+
+        code = str(
+            details.get("error")
+            or details.get("code")
+            or "api_error"
+        )
+
+        message = str(
+            details.get("message")
+            or details.get("detail")
+            or "No additional error message provided."
+        )
+
+        app.logger.error(
+            "Dalo API HTTP %s: code=%s, message=%s",
+            exc.code,
+            code,
+            message
+        )
+
+        retry_after = (
+            exc.headers.get("Retry-After")
+            if exc.headers else None
+        )
+
+        raise DaloAPIError(
+            code,
+            exc.code,
+            message
+        ) from exc
+
     except urllib.error.URLError as exc:
-        raise RuntimeError("Could not connect to Dalo.") from exc
+        app.logger.error(
+            "Dalo connection failed: %s",
+            getattr(exc, "reason", "unknown")
+        )
+
+        raise RuntimeError(
+            "Could not connect to Dalo."
+        ) from exc
 
 
 def create_dalo_payment(order):
