@@ -1297,7 +1297,7 @@ def dalo_start(code):
         return redirect(url_for("order_detail",code=code))
 
 
-@app.get("/api/order/<code>/payment-status")@app.get("/api/order/<code>/payment-status")
+@app.get("/api/order/<code>/payment-status")
 def order_payment_status(code):
     with db() as con:
         order = con.execute(
