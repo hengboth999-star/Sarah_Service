@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: sarah-store
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CONTACT_HANDLE
+        value: sarah168hd
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: KHQRPAY_SECRET_KEY
+        sync: false
+      - key: KHQRPAY_WEBHOOK_SECRET
+        sync: false
+      - key: KHQRPAY_ENVIRONMENT
+        value: staging

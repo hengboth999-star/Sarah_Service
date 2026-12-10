@@ -1,0 +1,288 @@
+
+/* =========================================
+   SARAH STORE — PREMIUM DESIGN UPGRADE
+   Keeps existing backgrounds and functionality
+========================================= */
+
+:root {
+    --premium-blue: #38bdf8;
+    --premium-blue-dark: #0284c7;
+    --premium-glow: rgba(56, 189, 248, .28);
+    --premium-border: rgba(255, 255, 255, .16);
+}
+
+/* Smooth page experience */
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    overflow-x: hidden;
+}
+
+/* Premium selection */
+::selection {
+    background: #38bdf8;
+    color: #061a35;
+}
+
+/* Headings */
+h1, h2, h3 {
+    letter-spacing: -.5px;
+    text-wrap: balance;
+}
+
+h1 {
+    text-shadow: 0 4px 25px rgba(56, 189, 248, .18);
+}
+
+/* Hero section */
+.hero,
+.hero-premium {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 25px;
+    animation: premium-hero-enter 1s ease both;
+}
+
+.hero::before,
+.hero-premium::before {
+    content: "";
+    position: absolute;
+    inset: -50%;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+        circle,
+        rgba(56, 189, 248, .16),
+        transparent 55%
+    );
+    animation: premium-light-move 12s ease-in-out infinite alternate;
+}
+
+.hero-grid-pattern {
+    animation: premium-grid 18s linear infinite;
+}
+
+/* Panels and cards */
+.panel,
+.card,
+.product-card,
+.game-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--premium-border);
+    border-radius: 20px;
+    transition:
+        transform .35s ease,
+        box-shadow .35s ease,
+        border-color .35s ease;
+}
+
+.panel::after,
+.card::after,
+.product-card::after,
+.game-card::after {
+    content: "";
+    position: absolute;
+    top: -100%;
+    left: -60%;
+    width: 45%;
+    height: 300%;
+    pointer-events: none;
+    transform: rotate(25deg);
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, .10),
+        transparent
+    );
+    transition: left .7s ease;
+}
+
+.panel:hover::after,
+.card:hover::after,
+.product-card:hover::after,
+.game-card:hover::after {
+    left: 130%;
+}
+
+.panel:hover,
+.card:hover,
+.product-card:hover,
+.game-card:hover {
+    transform: translateY(-7px);
+    border-color: rgba(56, 189, 248, .55);
+    box-shadow:
+        0 18px 45px rgba(0, 0, 0, .13),
+        0 0 25px var(--premium-glow);
+}
+
+/* Buttons */
+button,
+.btn,
+a.btn {
+    position: relative;
+    overflow: hidden;
+    transition:
+        transform .25s ease,
+        box-shadow .25s ease,
+        filter .25s ease;
+}
+
+button:hover,
+.btn:hover,
+a.btn:hover {
+    transform: translateY(-3px);
+    filter: brightness(1.08);
+    box-shadow: 0 8px 25px var(--premium-glow);
+}
+
+button:active,
+.btn:active,
+a.btn:active {
+    transform: scale(.97);
+}
+
+/* Button light sweep */
+button::after,
+.btn::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 65%;
+    height: 100%;
+    pointer-events: none;
+    transform: skewX(-25deg);
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, .25),
+        transparent
+    );
+    transition: left .55s ease;
+}
+
+button:hover::after,
+.btn:hover::after {
+    left: 150%;
+}
+
+/* Images */
+img {
+    transition: transform .45s ease, filter .45s ease;
+}
+
+.product-card:hover img,
+.game-card:hover img {
+    transform: scale(1.06);
+}
+
+/* Form fields */
+input,
+select,
+textarea {
+    transition: border-color .25s ease, box-shadow .25s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: none;
+    border-color: var(--premium-blue) !important;
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, .13);
+}
+
+/* Links */
+a {
+    transition: color .25s ease, opacity .25s ease;
+}
+
+/* Section entrance */
+section {
+    animation: premium-section-enter .7s ease both;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+    width: 9px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(100, 116, 139, .08);
+}
+
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(#38bdf8, #0284c7);
+    border-radius: 20px;
+}
+
+/* Animations */
+@keyframes premium-hero-enter {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes premium-light-move {
+    from {
+        transform: translate(-8%, -5%) scale(.9);
+    }
+    to {
+        transform: translate(8%, 5%) scale(1.15);
+    }
+}
+
+@keyframes premium-grid {
+    from {
+        background-position: 0 0;
+    }
+    to {
+        background-position: 100px 100px;
+    }
+}
+
+@keyframes premium-section-enter {
+    from {
+        opacity: .75;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Mobile adjustments */
+@media (max-width: 768px) {
+    .hero,
+    .hero-premium {
+        border-radius: 18px;
+    }
+
+    .panel:hover,
+    .card:hover,
+    .product-card:hover,
+    .game-card:hover {
+        transform: translateY(-3px);
+    }
+}
+
+/* Respect accessibility settings */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+    }
+}

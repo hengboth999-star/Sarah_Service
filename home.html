@@ -1,0 +1,662 @@
+{% extends "base.html" %}
+{% block title %}SARAH SERVICE | Robux Send{% endblock %}
+{% block content %}
+
+<style>
+/* =========================================================
+   SARAH SERVICE — HOMEPAGE REDESIGN
+   Isolated styles: does not change other pages or base.html
+   ========================================================= */
+.ssx-home {
+    --ssx-blue: #2477f5;
+    --ssx-blue-dark: #1154c9;
+    --ssx-cyan: #53d7ee;
+    --ssx-ink: #102344;
+    --ssx-muted: #6e809e;
+    --ssx-line: #e6edf8;
+    --ssx-surface: #ffffff;
+    position: relative;
+    overflow: hidden;
+    padding: 0 0 76px;
+    color: var(--ssx-ink);
+    background:
+      radial-gradient(ellipse at 8% 10%, rgba(84,177,255,.16), transparent 28%),
+      radial-gradient(ellipse at 95% 40%, rgba(80,217,235,.12), transparent 28%),
+      #f5f8ff;
+    font-family: Inter, "Battambang", sans-serif;
+}
+.ssx-home * { box-sizing: border-box; }
+.ssx-home a { text-decoration: none; }
+.ssx-wrap { width: min(1160px, calc(100% - 40px)); margin: 0 auto; }
+.ssx-topline {
+    height: 4px;
+    background: linear-gradient(90deg,#2c76f5,#4bd7ed,#9a8cff,#2c76f5);
+    background-size: 220% 100%;
+    animation: ssx-line 8s linear infinite;
+}
+@keyframes ssx-line { to { background-position: 220% 0; } }
+
+/* Promotional carousel */
+.ssx-promo {
+    position: relative;
+    margin: 28px auto 30px;
+    border-radius: 26px;
+    overflow: hidden;
+    box-shadow: 0 22px 55px rgba(24,77,157,.16);
+    background: #102d65;
+    isolation: isolate;
+}
+/* Real artwork banners */
+.ssx-image-promo { background:#fff; }
+.ssx-image-promo .ssx-promo-slide {
+    display:block;
+    flex:0 0 100%;
+    min-width:100%;
+    min-height:0;
+    height:auto;
+    padding:0;
+    overflow:hidden;
+    background:#fff;
+}
+.ssx-image-promo .ssx-promo-slide::before,
+.ssx-image-promo .ssx-promo-slide::after { display:none; }
+.ssx-image-promo .ssx-promo-slide img {
+    display:block;
+    width:100%;
+    height:auto;
+    object-fit:contain;
+}
+.ssx-image-promo .ssx-promo-controls {
+    left:16px;
+    right:16px;
+    bottom:12px;
+}
+.ssx-image-promo .ssx-promo-dots,
+.ssx-image-promo .ssx-promo-arrows {
+    padding:6px 8px;
+    border-radius:99px;
+    background:rgba(10,30,65,.48);
+    backdrop-filter:blur(8px);
+}
+.ssx-promo-track {
+    display: flex;
+    width: 100%;
+    transition: transform .7s cubic-bezier(.22,.75,.25,1);
+    touch-action: pan-y;
+    will-change: transform;
+}
+.ssx-promo-slide {
+    position: relative;
+    flex: 0 0 100%;
+    min-width: 100%;
+    min-height: 300px;
+    padding: clamp(30px,5vw,58px) clamp(30px,6vw,72px);
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    color: #fff;
+}
+.ssx-promo-slide::before,
+.ssx-promo-slide::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    border-radius: 50%;
+}
+.ssx-promo-slide::before {
+    width: 390px; height: 390px; right: 7%; top: -190px;
+    border: 1px solid rgba(255,255,255,.24);
+    box-shadow: 0 0 0 30px rgba(255,255,255,.045), 0 0 0 65px rgba(255,255,255,.035);
+}
+.ssx-promo-slide::after {
+    width: 250px; height: 250px; right: 17%; bottom: -190px;
+    background: rgba(255,255,255,.12); filter: blur(2px);
+}
+.ssx-promo-one { background: radial-gradient(circle at 82% 25%,#48c9f4 0,transparent 28%), linear-gradient(112deg,#0c2a69,#1769dc 58%,#1b9cda); }
+.ssx-promo-two { background: radial-gradient(circle at 82% 20%,#ff8bd4 0,transparent 28%), linear-gradient(112deg,#32136f,#7735c8 58%,#d34da9); }
+.ssx-promo-three { background: radial-gradient(circle at 82% 20%,#5cf0d1 0,transparent 27%), linear-gradient(112deg,#092b52,#075c9d 58%,#12a7bd); }
+.ssx-promo-copy { position: relative; z-index: 2; max-width: 620px; }
+.ssx-promo-kicker {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 8px 12px; margin-bottom: 17px;
+    border: 1px solid rgba(255,255,255,.24); border-radius: 99px;
+    background: rgba(255,255,255,.1); backdrop-filter: blur(8px);
+    color: #e4f5ff; font-size: 9px; font-weight: 900; letter-spacing: 1.8px;
+}
+.ssx-promo-kicker i { width: 7px; height: 7px; border-radius: 50%; background: #65f2cf; box-shadow: 0 0 0 5px #65f2cf22; }
+.ssx-promo h2 {
+    max-width: 600px; margin: 0 0 13px; color: #fff;
+    font-size: clamp(34px,5vw,59px); line-height: .99;
+    font-weight: 950; letter-spacing: -2.6px;
+}
+.ssx-promo p { max-width: 470px; margin: 0 0 22px; color: rgba(240,248,255,.82); font-size: 13px; line-height: 1.9; }
+.ssx-promo-link {
+    display: inline-flex; align-items: center; gap: 13px;
+    padding: 13px 18px; border-radius: 12px;
+    background: #fff; color: #174d9c !important;
+    font-size: 11px; font-weight: 950;
+    box-shadow: 0 10px 25px rgba(0,0,0,.14);
+    transition: transform .25s, box-shadow .25s;
+}
+.ssx-promo-link:hover { transform: translateY(-3px); box-shadow: 0 15px 30px rgba(0,0,0,.2); }
+.ssx-promo-art {
+    position: absolute; z-index: 1; right: 11%; top: 50%;
+    width: 230px; height: 230px; transform: translateY(-50%);
+    display: grid; place-items: center;
+}
+.ssx-promo-orbit { position: absolute; inset: 0; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; animation: ssx-spin 25s linear infinite; }
+.ssx-promo-orbit::before { content:""; position:absolute; inset:22px; border:1px dashed rgba(255,255,255,.3); border-radius:50%; }
+.ssx-promo-orbit::after { content:""; position:absolute; width:12px;height:12px;top:22px;left:35px;border-radius:50%;background:#fff;box-shadow:0 0 20px #fff; }
+@keyframes ssx-spin { to { transform: rotate(360deg); } }
+.ssx-promo-symbol {
+    position: relative; z-index: 2; width: 132px; height: 132px;
+    display: grid; place-items: center; border-radius: 36px;
+    border: 1px solid rgba(255,255,255,.75);
+    background: linear-gradient(145deg,rgba(255,255,255,.96),rgba(210,237,255,.82));
+    color: #176bd6; font-size: 49px; font-weight: 950;
+    box-shadow: 0 25px 55px rgba(0,0,0,.22), inset 0 0 25px #fff;
+    transform: rotate(-8deg); animation: ssx-float 4.5s ease-in-out infinite;
+}
+.ssx-promo-symbol small { display:block; font-size:10px; letter-spacing:2px; margin-top:-24px; }
+@keyframes ssx-float { 50% { transform: translateY(-10px) rotate(4deg); } }
+.ssx-promo-controls {
+    position: absolute; z-index: 5; left: 30px; right: 30px; bottom: 18px;
+    display: flex; align-items: center; justify-content: space-between; pointer-events: none;
+}
+.ssx-promo-dots { display:flex; align-items:center; gap:7px; pointer-events:auto; }
+.ssx-promo-dot { width:7px;height:7px;padding:0;border:0;border-radius:99px;background:#ffffff70;cursor:pointer;transition:width .25s,background .25s; }
+.ssx-promo-dot.active { width:24px;background:#fff; }
+.ssx-promo-arrows { display:flex; gap:7px; pointer-events:auto; }
+.ssx-promo-arrow {
+    width:32px;height:32px;border:1px solid #ffffff55;border-radius:50%;
+    color:#fff;background:#ffffff18;cursor:pointer;font-size:17px;
+    backdrop-filter:blur(8px);transition:background .2s,transform .2s;
+}
+.ssx-promo-arrow:hover { background:#fff;color:#164e9e;transform:scale(1.06); }
+
+/* Welcome / hero */
+.ssx-welcome {
+    position: relative; display:grid; grid-template-columns:1.15fr .85fr;
+    align-items:center; gap:30px; margin:0 0 27px; padding:48px 54px;
+    border:1px solid #e5edfa; border-radius:25px;
+    background:rgba(255,255,255,.86);
+    box-shadow:0 15px 45px rgba(28,73,143,.07);
+    overflow:hidden;
+}
+.ssx-welcome::after {
+    content:"";position:absolute;width:380px;height:380px;right:-180px;bottom:-250px;
+    border:1px solid #dceaff;border-radius:50%;
+    box-shadow:0 0 0 30px #edf4ff80,0 0 0 60px #edf4ff55;
+}
+.ssx-welcome-copy { position:relative;z-index:1; }
+.ssx-eyebrow { display:flex;align-items:center;gap:9px;color:#2675dc;font-size:9px;font-weight:950;letter-spacing:2px; }
+.ssx-eyebrow span { width:7px;height:7px;border-radius:50%;background:#23c79b;box-shadow:0 0 0 5px #23c79b20; }
+.ssx-welcome h1 { margin:17px 0 14px;color:#112b51;font-size:clamp(39px,5vw,64px);line-height:.99;letter-spacing:-3px;font-weight:950; }
+.ssx-welcome h1 em { color:transparent;background:linear-gradient(95deg,#1769e8,#21b8d7);background-clip:text;-webkit-background-clip:text;font-style:normal; }
+.ssx-welcome p { max-width:510px;margin:0;color:#71839f;font-size:13px;line-height:2; }
+.ssx-actions { display:flex;flex-wrap:wrap;gap:11px;margin-top:24px; }
+.ssx-btn { display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:13px 18px;border-radius:12px;font-size:11px;font-weight:900;transition:transform .2s,box-shadow .2s; }
+.ssx-btn:hover { transform:translateY(-3px); }
+.ssx-btn-primary { color:#fff !important;background:linear-gradient(120deg,#3d9aff,#1763df);box-shadow:0 11px 24px #2879ed35; }
+.ssx-btn-secondary { color:#2a5d9d !important;background:#edf4ff;border:1px solid #dce9ff; }
+.ssx-welcome-art { position:relative;z-index:1;min-height:220px;display:grid;place-items:center; }
+.ssx-coin-orbit { position:absolute;width:205px;height:205px;border:1px solid #b9d8fa;border-radius:50%;box-shadow:0 0 0 20px #eaf4ff70,0 0 0 42px #eaf4ff50;animation:ssx-breathe 6s ease-in-out infinite; }
+@keyframes ssx-breathe { 50% { transform:scale(1.05);opacity:.65; } }
+.ssx-coin {
+    width:130px;height:130px;display:grid;place-items:center;border-radius:34px;
+    color:#fff;font-size:42px;font-weight:950;letter-spacing:-3px;
+    background:linear-gradient(145deg,#4cbfff,#1763df);
+    box-shadow:0 22px 45px #1c6ad34a,inset 0 1px 0 #ffffff80;
+    transform:rotate(-9deg);animation:ssx-float 5s ease-in-out infinite;
+}
+.ssx-art-chip { position:absolute;padding:10px 13px;border:1px solid #e3edfa;border-radius:12px;background:#fff;box-shadow:0 10px 25px #1b477c12;color:#54708f;font-size:9px;font-weight:900;letter-spacing:1px; }
+.ssx-chip-top { top:14px;right:0; }.ssx-chip-bottom { bottom:10px;left:0; }
+
+/* Trust strip */
+.ssx-trust { display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin:0 0 55px; }
+.ssx-trust-item { display:flex;align-items:center;gap:13px;padding:17px 19px;border:1px solid #e8eef8;border-radius:16px;background:#fff;box-shadow:0 8px 22px #17345c08; }
+.ssx-trust-icon { width:39px;height:39px;flex:none;display:grid;place-items:center;border-radius:12px;background:#edf5ff;color:#2477e8;font-size:18px; }
+.ssx-trust-item:nth-child(2) .ssx-trust-icon { background:#eafaf5;color:#16a47b; }
+.ssx-trust-item:nth-child(3) .ssx-trust-icon { background:#fff5e9;color:#d58b31; }
+.ssx-trust-item b { display:block;font-size:11px;color:#1c3558; }
+.ssx-trust-item small { display:block;margin-top:4px;color:#8b9ab1;font-size:9px; }
+
+/* Game/service catalog */
+.ssx-services { scroll-margin-top:110px; }
+.ssx-section-head { display:flex;align-items:end;justify-content:space-between;gap:18px;margin:0 0 19px; }
+.ssx-section-kicker { margin-bottom:8px;color:#347de0;font-size:9px;font-weight:950;letter-spacing:2px; }
+.ssx-section-head h2 { margin:0;color:#142d51;font-size:27px;font-weight:950;letter-spacing:-1px; }
+.ssx-section-head p { margin:6px 0 0;color:#8392aa;font-size:11px; }
+.ssx-count { padding:9px 13px;border-radius:99px;background:#eafaf4;color:#15966e;font-size:9px;font-weight:900;white-space:nowrap; }
+.ssx-service-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:17px; }
+.ssx-service-card {
+    position:relative;display:flex;align-items:center;gap:18px;min-height:160px;padding:20px;
+    border:1px solid #e4ecf8;border-radius:20px;background:#fff;
+    box-shadow:0 10px 28px #17345c09;overflow:hidden;
+    transition:transform .28s,box-shadow .28s,border-color .28s;
+}
+.ssx-service-card::after { content:"";position:absolute;width:150px;height:150px;right:-75px;top:-85px;border-radius:50%;background:#edf5ff;transition:transform .35s; }
+.ssx-service-card:hover { transform:translateY(-5px);border-color:#c6dcff;box-shadow:0 20px 40px #17345c15; }
+.ssx-service-card:hover::after { transform:scale(1.5); }
+.ssx-service-mark { position:relative;z-index:1;width:91px;height:105px;flex:none;display:grid;place-items:center;border-radius:17px;background:linear-gradient(145deg,#eaf4ff,#f7fbff); }
+.ssx-service-mark strong { width:61px;height:61px;display:grid;place-items:center;border-radius:19px;background:linear-gradient(145deg,#53c6ff,#226ce6);color:#fff;font-size:23px;box-shadow:0 12px 25px #2878e54a; }
+.ssx-service-mark img { width:70px;height:70px;object-fit:contain; }
+.ssx-service-copy { position:relative;z-index:1;min-width:0;flex:1; }
+.ssx-service-kicker { margin-bottom:7px;color:#8b9ab0;font-size:8px;font-weight:900;letter-spacing:1.5px; }
+.ssx-service-copy h3 { margin:0 0 7px;color:#18365e;font-size:17px;font-weight:950; }
+.ssx-service-copy p { margin:0 0 12px;color:#7c8ca5;font-size:10px;line-height:1.7; }
+.ssx-service-tag { display:inline-flex;padding:7px 10px;border-radius:99px;background:#e9f9f2;color:#168c68;font-size:9px;font-weight:900; }
+.ssx-service-tag.soon { background:#f1f3f8;color:#8793a7; }
+.ssx-service-arrow { position:absolute;right:16px;bottom:16px;z-index:2;color:#397be0;font-size:17px; }
+
+/* Bottom callout */
+.ssx-bottom {
+    display:flex;align-items:center;gap:16px;margin-top:42px;padding:23px 25px;
+    border-radius:19px;background:linear-gradient(110deg,#10264d,#174b91);
+    box-shadow:0 17px 35px #153f7d20;color:#fff;
+}
+.ssx-bottom-icon { width:43px;height:43px;flex:none;display:grid;place-items:center;border-radius:13px;background:#ffffff18;color:#8de7df;font-size:21px; }
+.ssx-bottom-copy { flex:1; }
+.ssx-bottom-copy b { display:block;font-size:12px; }
+.ssx-bottom-copy small { display:block;margin-top:5px;color:#b7c9e7;font-size:10px;line-height:1.6; }
+.ssx-bottom a { color:#8de7df !important;font-size:10px;font-weight:900;white-space:nowrap; }
+
+/* Scroll reveal */
+.ssx-reveal { opacity:0;transform:translateY(18px);transition:opacity .65s ease,transform .65s ease; }
+.ssx-reveal.ssx-show { opacity:1;transform:translateY(0); }
+
+@media(max-width:800px) {
+    .ssx-welcome { grid-template-columns:1fr .7fr;padding:35px 30px; }
+    .ssx-promo-art { right:5%;transform:translateY(-50%) scale(.82); }
+    .ssx-trust { grid-template-columns:1fr;gap:9px;margin-bottom:42px; }
+}
+@media(max-width:600px) {
+    .ssx-image-promo { margin:14px auto 18px; border-radius:14px; }
+    .ssx-image-promo .ssx-promo-controls { left:8px; right:8px; bottom:6px; }
+    .ssx-image-promo .ssx-promo-arrow { width:27px; height:27px; font-size:15px; }
+    .ssx-image-promo .ssx-promo-dot { width:6px; height:6px; }
+    .ssx-image-promo .ssx-promo-dot.active { width:17px; }
+
+    .ssx-wrap { width:calc(100% - 24px); }
+    .ssx-promo { margin:17px auto 19px;border-radius:19px; }
+    .ssx-promo-slide { min-height:315px;padding:29px 26px 55px;align-items:flex-start; }
+    .ssx-promo-copy { max-width:100%; }
+    .ssx-promo h2 { max-width:330px;font-size:37px;letter-spacing:-1.8px; }
+    .ssx-promo p { max-width:280px;font-size:10px;line-height:1.8; }
+    .ssx-promo-art { width:130px;height:130px;right:3%;top:auto;bottom:24px;transform:none;opacity:.5; }
+    .ssx-promo-symbol { width:82px;height:82px;border-radius:24px;font-size:30px; }
+    .ssx-promo-symbol small { font-size:7px;margin-top:-18px; }
+    .ssx-promo-controls { left:20px;right:20px;bottom:13px; }
+    .ssx-welcome { display:block;padding:30px 23px 25px;border-radius:20px; }
+    .ssx-welcome h1 { font-size:44px;letter-spacing:-2.2px; }
+    .ssx-welcome p { font-size:11px; }
+    .ssx-welcome-art { min-height:170px;margin-top:5px; }
+    .ssx-coin-orbit { width:135px;height:135px; }
+    .ssx-coin { width:91px;height:91px;border-radius:25px;font-size:31px; }
+    .ssx-art-chip { font-size:7px;padding:8px 9px; }
+    .ssx-chip-top { right:8px;top:6px; }.ssx-chip-bottom { left:8px;bottom:4px; }
+    .ssx-trust-item { padding:13px 15px; }
+    .ssx-section-head { align-items:flex-start;flex-direction:column; }
+    .ssx-section-head h2 { font-size:23px; }
+    .ssx-service-grid { grid-template-columns:1fr; }
+    .ssx-service-card { min-height:145px;padding:15px;gap:13px; }
+    .ssx-service-mark { width:77px;height:95px; }
+    .ssx-service-copy h3 { font-size:15px; }
+    .ssx-bottom { align-items:flex-start;flex-wrap:wrap;padding:18px; }
+    .ssx-bottom-copy { min-width:calc(100% - 65px); }
+    .ssx-bottom a { margin-left:59px; }
+}
+@media(prefers-reduced-motion:reduce) {
+    .ssx-home *, .ssx-home *::before, .ssx-home *::after { animation:none !important;transition:none !important; }
+    .ssx-reveal { opacity:1;transform:none; }
+}
+
+/* Light / dark appearance switch */
+.ssx-theme-row {
+    display:flex;
+    justify-content:flex-end;
+    align-items:center;
+    margin:18px 0 -10px;
+}
+.ssx-theme-toggle {
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+    padding:9px 13px;
+    border:1px solid #dce8f8;
+    border-radius:999px;
+    background:#fff;
+    color:#24466f;
+    font:800 11px Inter,"Battambang",sans-serif;
+    cursor:pointer;
+    box-shadow:0 5px 16px rgba(20,55,100,.08);
+    transition:background .25s,color .25s,border-color .25s,transform .2s;
+}
+.ssx-theme-toggle:hover { transform:translateY(-1px); }
+.ssx-theme-switch {
+    position:relative;
+    width:34px;
+    height:19px;
+    border-radius:99px;
+    background:#c8d7ec;
+    transition:background .25s;
+}
+.ssx-theme-switch::after {
+    content:"";
+    position:absolute;
+    width:15px;
+    height:15px;
+    top:2px;
+    left:2px;
+    border-radius:50%;
+    background:#fff;
+    box-shadow:0 1px 4px #10234444;
+    transition:transform .25s;
+}
+.ssx-home.ssx-dark {
+    --ssx-ink:#e8f1ff;
+    --ssx-muted:#a9bdd9;
+    --ssx-line:#29466d;
+    --ssx-surface:#102747;
+    background:
+      radial-gradient(ellipse at 8% 10%,rgba(31,111,205,.20),transparent 28%),
+      radial-gradient(ellipse at 95% 40%,rgba(20,160,190,.12),transparent 28%),
+      #071a33;
+    color:#e8f1ff;
+}
+.ssx-home.ssx-dark .ssx-theme-toggle {
+    background:#102b4d;
+    border-color:#31557f;
+    color:#eaf4ff;
+}
+.ssx-home.ssx-dark .ssx-theme-switch { background:#287ce5; }
+.ssx-home.ssx-dark .ssx-theme-switch::after { transform:translateX(15px); }
+.ssx-home.ssx-dark .ssx-trust-item,
+.ssx-home.ssx-dark .ssx-service-card {
+    background:#102747;
+    border-color:#29466d;
+    box-shadow:0 10px 28px rgba(0,0,0,.18);
+}
+.ssx-home.ssx-dark .ssx-trust-item b,
+.ssx-home.ssx-dark .ssx-service-copy h3,
+.ssx-home.ssx-dark .ssx-section-head h2 { color:#eaf3ff; }
+.ssx-home.ssx-dark .ssx-trust-item small,
+.ssx-home.ssx-dark .ssx-section-head p,
+.ssx-home.ssx-dark .ssx-service-copy p,
+.ssx-home.ssx-dark .ssx-service-kicker { color:#a9bdd9; }
+.ssx-home.ssx-dark .ssx-trust-icon { background:#183b63;color:#83c5ff; }
+.ssx-home.ssx-dark .ssx-trust-item:nth-child(2) .ssx-trust-icon { background:#123e3a;color:#67dfbd; }
+.ssx-home.ssx-dark .ssx-trust-item:nth-child(3) .ssx-trust-icon { background:#49371f;color:#ffc16b; }
+.ssx-home.ssx-dark .ssx-service-mark { background:linear-gradient(145deg,#17385e,#102747); }
+.ssx-home.ssx-dark .ssx-service-card::after { background:#1b3c63; }
+.ssx-home.ssx-dark .ssx-service-tag { background:#124538;color:#7ce4bf; }
+.ssx-home.ssx-dark .ssx-service-tag.soon { background:#293b53;color:#bdcce0; }
+.ssx-home.ssx-dark .ssx-section-kicker { color:#77b8ff; }
+.ssx-home.ssx-dark .ssx-count { background:#123e35;color:#75e0b9; }
+.ssx-home.ssx-dark .ssx-bottom {
+    background:linear-gradient(110deg,#06152b,#0d376c);
+    border:1px solid #254a78;
+}
+.ssx-home,
+.ssx-home .ssx-trust-item,
+.ssx-home .ssx-service-card,
+.ssx-home .ssx-theme-toggle,
+.ssx-home .ssx-bottom {
+    transition:background .28s ease,color .28s ease,border-color .28s ease,box-shadow .28s ease;
+}
+@media(max-width:600px) {
+    .ssx-theme-row { margin:12px 0 -7px; }
+    .ssx-theme-toggle { padding:8px 11px;font-size:10px; }
+}
+
+</style>
+
+<div class="ssx-home">
+    <div class="ssx-topline"></div>
+    <main class="ssx-wrap">
+
+        <div class="ssx-theme-row">
+            <button class="ssx-theme-toggle" type="button" id="ssxThemeToggle"
+                    aria-label="Switch to dark mode" aria-pressed="false">
+                <span id="ssxThemeIcon" aria-hidden="true">☀️</span>
+                <span id="ssxThemeLabel">Light mode</span>
+                <span class="ssx-theme-switch" aria-hidden="true"></span>
+            </button>
+        </div>
+
+        <!-- Three-image promotional carousel -->
+        <section class="ssx-promo ssx-image-promo" aria-label="SARAH SERVICE promotions">
+            <div class="ssx-promo-track" id="ssxPromoTrack">
+                <article class="ssx-promo-slide">
+                    <img src="{{ url_for('static', filename='banner-slides/slide-1-sarah-service.png') }}"
+                         alt="SARAH SERVICE gaming store banner" fetchpriority="high">
+                </article>
+                <article class="ssx-promo-slide">
+                    <img src="{{ url_for('static', filename='banner-slides/slide-2-robux-price-list.png') }}"
+                         alt="SARAH SERVICE Robux price list" loading="lazy">
+                </article>
+                <article class="ssx-promo-slide">
+                    <img src="{{ url_for('static', filename='banner-slides/slide-3-10-percent-promotion.png') }}"
+                         alt="SARAH SERVICE 10 percent off promotion" loading="lazy">
+                </article>
+            </div>
+
+            <div class="ssx-promo-controls">
+                <div class="ssx-promo-dots" id="ssxPromoDots" aria-label="Choose promotion banner"></div>
+                <div class="ssx-promo-arrows">
+                    <button class="ssx-promo-arrow" type="button" id="ssxPromoPrev" aria-label="Previous banner">‹</button>
+                    <button class="ssx-promo-arrow" type="button" id="ssxPromoNext" aria-label="Next banner">›</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Store benefits -->
+        <section class="ssx-trust ssx-reveal">
+            <div class="ssx-trust-item">
+                <div class="ssx-trust-icon">⚡</div>
+                <div><b>ងាយស្រួលក្នុងការបញ្ជាទិញ</b><small>ជ្រើសរើសកញ្ចប់បានយ៉ាងរហ័ស</small></div>
+            </div>
+            <div class="ssx-trust-item">
+                <div class="ssx-trust-icon">◇</div>
+                <div><b>ការទូទាត់តាមប្រព័ន្ធ</b><small>ប្រើជំហានទូទាត់ដែលមានក្នុងហាង</small></div>
+            </div>
+            <div class="ssx-trust-item">
+                <div class="ssx-trust-icon">⌁</div>
+                <div><b>អាចតាមដាន Order</b><small>ពិនិត្យស្ថានភាពការបញ្ជាទិញរបស់អ្នក</small></div>
+            </div>
+        </section>
+
+        <!-- Existing dynamic game catalog and route preserved -->
+        <section class="ssx-services" id="ssx-services">
+            <div class="ssx-section-head ssx-reveal">
+                <div>
+                    <div class="ssx-section-kicker">✦ CHOOSE YOUR SERVICE</div>
+                    <h2>Our Services</h2>
+                    <p>ជ្រើសរើសសេវាកម្មដែលអ្នកចង់ប្រើប្រាស់</p>
+                </div>
+                <div class="ssx-count">{{ games|length }} AVAILABLE</div>
+            </div>
+
+            <div class="ssx-service-grid">
+                {% for game in games %}
+                <a class="ssx-service-card ssx-reveal" href="{{ url_for('game_page', slug=game.slug) }}">
+                    <div class="ssx-service-mark">
+                        {% if game.slug == 'roblox' %}
+                            <strong>R$</strong>
+                        {% else %}
+                            <img src="{{ url_for('static', filename=game.image or 'store-logo.jpg') }}" alt="{{ game.name }} logo" loading="lazy">
+                        {% endif %}
+                    </div>
+                    <div class="ssx-service-copy">
+                        <div class="ssx-service-kicker">SARAH SERVICE / DIGITAL TOP-UP</div>
+                        <h3>{% if game.slug == 'roblox' %}ROBUX SEND{% else %}{{ game.name|upper }}{% endif %}</h3>
+                        <p>{% if game.slug == 'roblox' %}ជ្រើសរើសកញ្ចប់ Robux និងបញ្ជាទិញនៅទីនេះ។{% else %}{{ game.description }}{% endif %}</p>
+                        {% if package_counts.get(game.id, 0) > 0 %}
+                            <span class="ssx-service-tag">មាន {{ package_counts[game.id] }} កញ្ចប់</span>
+                        {% else %}
+                            <span class="ssx-service-tag soon">Coming Soon</span>
+                        {% endif %}
+                    </div>
+                    <span class="ssx-service-arrow">↗</span>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="ssx-bottom ssx-reveal">
+            <div class="ssx-bottom-icon">✦</div>
+            <div class="ssx-bottom-copy">
+                <b>ត្រៀមខ្លួនសម្រាប់ការលេងហ្គេមហើយឬនៅ?</b>
+                <small>ជ្រើសរើស Robux Send ហើយចាប់ផ្ដើមបញ្ជាទិញឥឡូវនេះ។</small>
+            </div>
+            <a href="#ssx-services">START NOW ↗</a>
+        </section>
+
+    </main>
+</div>
+
+<script>
+(function () {
+    const root = document.querySelector(".ssx-home");
+    if (!root) return;
+
+    /* Light / dark theme switch; remember the visitor's choice */
+    const themeButton = root.querySelector("#ssxThemeToggle");
+    const themeLabel = root.querySelector("#ssxThemeLabel");
+    const themeIcon = root.querySelector("#ssxThemeIcon");
+
+    function applyTheme(theme) {
+        const dark = theme === "dark";
+        root.classList.toggle("ssx-dark", dark);
+        if (themeButton) {
+            themeButton.setAttribute("aria-pressed", dark ? "true" : "false");
+            themeButton.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+        }
+        if (themeLabel) themeLabel.textContent = dark ? "Dark mode" : "Light mode";
+        if (themeIcon) themeIcon.textContent = dark ? "🌙" : "☀️";
+    }
+
+    let savedTheme = "light";
+    try {
+        savedTheme = localStorage.getItem("sarah-service-home-theme") || "light";
+    } catch (error) {}
+    applyTheme(savedTheme);
+
+    if (themeButton) {
+        themeButton.addEventListener("click", function () {
+            const nextTheme = root.classList.contains("ssx-dark") ? "light" : "dark";
+            applyTheme(nextTheme);
+            try {
+                localStorage.setItem("sarah-service-home-theme", nextTheme);
+            } catch (error) {}
+        });
+    }
+
+    /* Reveal sections as they enter the screen */
+    const revealItems = root.querySelectorAll(".ssx-reveal");
+    if ("IntersectionObserver" in window) {
+        const revealObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("ssx-show");
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.12 });
+        revealItems.forEach(item => revealObserver.observe(item));
+    } else {
+        revealItems.forEach(item => item.classList.add("ssx-show"));
+    }
+
+    /* Promotional carousel: arrows, dots, autoplay and touch swipe */
+    const track = root.querySelector("#ssxPromoTrack");
+    const slides = track ? Array.from(track.children) : [];
+    const dotsWrap = root.querySelector("#ssxPromoDots");
+    const prev = root.querySelector("#ssxPromoPrev");
+    const next = root.querySelector("#ssxPromoNext");
+
+    if (track && slides.length) {
+        let current = 0;
+        let timer = null;
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        slides.forEach((slide, index) => {
+            const dot = document.createElement("button");
+            dot.type = "button";
+            dot.className = "ssx-promo-dot";
+            dot.setAttribute("aria-label", "Show banner " + (index + 1));
+            dot.addEventListener("click", () => {
+                showSlide(index);
+                restartAutoplay();
+            });
+            dotsWrap.appendChild(dot);
+        });
+
+        const dots = Array.from(dotsWrap.children);
+
+        function showSlide(index) {
+            current = (index + slides.length) % slides.length;
+            track.style.transform = "translate3d(-" + (current * 100) + "%,0,0)";
+            slides.forEach((slide, i) => slide.setAttribute("aria-hidden", i === current ? "false" : "true"));
+            dots.forEach((dot, i) => {
+                dot.classList.toggle("active", i === current);
+                dot.setAttribute("aria-current", i === current ? "true" : "false");
+            });
+        }
+
+        function stopAutoplay() {
+            if (timer) {
+                clearInterval(timer);
+                timer = null;
+            }
+        }
+
+        function startAutoplay() {
+            stopAutoplay();
+            timer = setInterval(() => showSlide(current + 1), 5000);
+        }
+
+        function restartAutoplay() { startAutoplay(); }
+
+        if (prev) prev.addEventListener("click", () => { showSlide(current - 1); restartAutoplay(); });
+        if (next) next.addEventListener("click", () => { showSlide(current + 1); restartAutoplay(); });
+
+        track.addEventListener("touchstart", event => {
+            touchStartX = event.changedTouches[0].screenX;
+            stopAutoplay();
+        }, { passive: true });
+
+        track.addEventListener("touchend", event => {
+            touchEndX = event.changedTouches[0].screenX;
+            const distance = touchEndX - touchStartX;
+            if (Math.abs(distance) > 45) {
+                showSlide(current + (distance < 0 ? 1 : -1));
+            }
+            startAutoplay();
+        }, { passive: true });
+
+        const carousel = root.querySelector(".ssx-promo");
+        carousel.addEventListener("mouseenter", stopAutoplay);
+        carousel.addEventListener("mouseleave", startAutoplay);
+        carousel.addEventListener("focusin", stopAutoplay);
+        carousel.addEventListener("focusout", startAutoplay);
+
+        showSlide(0);
+        startAutoplay();
+    }
+
+    /* Smooth scroll for homepage service links */
+    root.querySelectorAll('a[href="#ssx-services"]').forEach(link => {
+        link.addEventListener("click", event => {
+            const target = root.querySelector("#ssx-services");
+            if (target) {
+                event.preventDefault();
+                target.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+        });
+    });
+})();
+</script>
+
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.order_code }} | SARAH STORE{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-title">
+    <h1>ព័ត៌មានការបញ្ជាទិញ</h1>
+    <p>សូមរក្សាទុកលេខ Order ដើម្បីតាមដានស្ថានភាព។</p>
+  </div>
+  <section class="panel" style="max-width:850px;margin:auto">
+    <div style="display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;align-items:center">
+      <div><small style="color:var(--muted)">លេខ Order</small><div class="order-code">{{ order.order_code }}</div></div>
+      <span id="paymentStatusBadge" class="status {% if order.payment_status=='PAID' %}paid{% elif order.payment_status=='REJECTED' %}rejected{% endif %}">{{ order.payment_status }}</span>
+    </div>
+
+    <div id="paymentSuccess" class="notice success" style="margin-top:18px;{% if order.payment_status!='PAID' %}display:none{% endif %}">
+      <div style="font-size:42px;line-height:1">✓</div>
+      <h2 style="margin:6px 0">Payment Received!</h2>
+      <p>ការបង់ប្រាក់របស់អ្នកត្រូវបាន KHQRPay ផ្ទៀងផ្ទាត់ជោគជ័យ។</p>
+    </div>
+
+    <div class="steps">
+      <div class="step active">① Order Created</div>
+      <div id="paymentStep" class="step {% if order.payment_status=='PAID' %}active{% endif %}">② Payment</div>
+      <div class="step {% if order.order_status in ['PROCESSING','WAITING_LOGIN','DELIVERED'] %}active{% endif %}">③ Processing</div>
+      <div class="step {% if order.order_status=='DELIVERED' %}active{% endif %}">④ Delivered</div>
+    </div>
+
+    <div class="summary-line"><span>ហ្គេម / ផលិតផល</span><b>{{ order.game }} · {{ order.product }}</b></div>
+    {% if order.roblox_avatar %}
+      <div style="display:flex;align-items:center;gap:12px;margin:14px 0">
+        <img src="{{ order.roblox_avatar }}" alt="Roblox Avatar" width="64" height="64" style="border-radius:50%">
+        <div><b>{{ order.game_username }}</b><br><small>Roblox User ID: {{ order.roblox_user_id }}</small></div>
+      </div>
+    {% else %}
+      <div class="summary-line"><span>Game Username</span><b>{{ order.game_username }}</b></div>
+    {% endif %}
+    <div class="summary-line"><span>ឈ្មោះអតិថិជន</span><b>{{ order.customer_name }}</b></div>
+    <div class="summary-line"><span>តម្លៃ</span><b>${{ "%.2f"|format(order.price) }}</b></div>
+    <div class="summary-line"><span>ស្ថានភាពបង់ប្រាក់</span><b id="paymentStatusText">{{ order.payment_status }}</b></div>
+    <div class="summary-line"><span>ស្ថានភាព Order</span><b id="orderStatusText">{{ order.order_status }}</b></div>
+    <div class="summary-line"><span>កាលបរិច្ឆេទ</span><b>{{ order.created_at }}</b></div>
+
+    {% if order.delivery_url %}
+      <div class="notice success">ដំណើរការបន្តសម្រាប់ការទទួលផលិតផលរបស់អ្នក៖<br>
+        <a class="btn" href="{{ order.delivery_url }}" target="_blank" rel="noopener">បន្តទៅការដឹកជញ្ជូន →</a>
+      </div>
+    {% endif %}
+    {% if order.admin_note %}<div class="notice info">សារពី Admin៖ {{ order.admin_note }}</div>{% endif %}
+
+    <h3 style="font-size:14px;margin-top:25px">ការទូទាត់</h3>
+    {% if order.payment_status=='PENDING' and order.payment_method in ['KHQRPay','ABA'] %}
+      <div id="paymentPendingNotice" class="notice info">សូមបង់ប្រាក់តាម KHQR។ បន្ទាប់ពី KHQRPay ផ្ទៀងផ្ទាត់ជោគជ័យ ស្ថានភាពនឹងប្តូរដោយស្វ័យប្រវត្តិ។</div>
+      <a id="payButton" class="btn full" href="{{ url_for('khqrpay_start',code=order.order_code) }}">បង្ហាញ KHQR / បន្តបង់ប្រាក់ →</a>
+    {% elif order.payment_status=='PAID' %}
+      <div class="notice success">✓ Payment Received! ការបង់ប្រាក់ត្រូវបានផ្ទៀងផ្ទាត់រួចរាល់។</div>
+    {% else %}
+      <div class="notice info">ស្ថានភាពបង់ប្រាក់៖ {{ order.payment_status }}</div>
+    {% endif %}
+
+    <div style="margin-top:20px"><a href="{{ url_for('track') }}" class="btn btn-soft">ពិនិត្យ Order ផ្សេងទៀត</a></div>
+  </section>
+</div>
+{% if order.payment_status != 'PAID' %}
+<script>
+(() => {
+  const endpoint = {{ url_for('order_payment_status', code=order.order_code)|tojson }};
+  const badge = document.getElementById('paymentStatusBadge');
+  const text = document.getElementById('paymentStatusText');
+  const orderText = document.getElementById('orderStatusText');
+  const success = document.getElementById('paymentSuccess');
+  const step = document.getElementById('paymentStep');
+  const pending = document.getElementById('paymentPendingNotice');
+  const payButton = document.getElementById('payButton');
+  async function refreshStatus() {
+    try {
+      const response = await fetch(endpoint, {cache:'no-store'});
+      if (!response.ok) return;
+      const data = await response.json();
+      if (badge) { badge.textContent = data.payment_status; if (data.paid) badge.classList.add('paid'); }
+      if (text) text.textContent = data.payment_status;
+      if (orderText) orderText.textContent = data.order_status;
+      if (data.paid) {
+        if (success) success.style.display = 'block';
+        if (step) step.classList.add('active');
+        if (pending) pending.style.display = 'none';
+        if (payButton) payButton.style.display = 'none';
+      }
+    } catch (error) {}
+  }
+  refreshStatus();
+  setInterval(refreshStatus, 4000);
+})();
+</script>
+{% endif %}
+{% endblock %}

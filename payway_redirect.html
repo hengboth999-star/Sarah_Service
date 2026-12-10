@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}ABA PayWay | SARAH STORE{% endblock %}{% block content %}
+<div class="container"><section class="panel" style="max-width:620px;margin:45px auto;text-align:center">
+<h1>កំពុងភ្ជាប់ទៅ ABA PayWay</h1><p>Order: <b>{{ order.order_code }}</b></p><p>ចំនួនទឹកប្រាក់៖ <b>${{ "%.2f"|format(order.price) }}</b></p>
+<p class="notice info">សូមរង់ចាំ។ កុំបិទទំព័រនេះ ខណៈពេលយើងបើកទំព័រទូទាត់សុវត្ថិភាពរបស់ ABA។</p>
+<form id="paywayForm" method="post" enctype="multipart/form-data" action="{{ endpoint }}">
+{% for key,value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+<noscript><button class="btn">បន្តទៅ ABA PayWay</button></noscript></form></section></div>
+<script>document.getElementById('paywayForm').submit();</script>{% endblock %}

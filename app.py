@@ -1,0 +1,1812 @@
+
+import os, sqlite3, secrets, string, json, urllib.request, urllib.parse, urllib.error, hmac, hashlib, html, re, threading
+from datetime import datetime, timedelta, timezone
+from functools import wraps
+from pathlib import Path
+from flask import Flask, render_template, request, redirect, url_for, session, flash, abort, send_from_directory, jsonify
+from dotenv import load_dotenv
+from werkzeug.utils import secure_filename
+
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
+DB_PATH = BASE_DIR / "sarah_store.db"
+UPLOAD_DIR = BASE_DIR / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
+GAME_IMAGE_DIR = BASE_DIR / "static" / "game-uploads"
+GAME_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+
+app = Flask(__name__)
+app.secret_key = os.getenv("SECRET_KEY", "CHANGE_THIS_SECRET_KEY_BEFORE_DEPLOYING")
+
+# Keep customer browser sessions for up to one year.
+app.permanent_session_lifetime = timedelta(days=365)
+
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+app.config["UPLOAD_FOLDER"] = str(UPLOAD_DIR)
+
+ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
+CONTACT_HANDLE = os.getenv("CONTACT_HANDLE", "sarah168hd")
+STORE_NAME = "SARAH STORE"
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
+KHQRPAY_BASE_URL = "https://khqrpay.dev"
+KHQRPAY_SECRET_KEY = os.getenv("KHQRPAY_SECRET_KEY", "").strip()
+KHQRPAY_WEBHOOK_SECRET = os.getenv("KHQRPAY_WEBHOOK_SECRET", "").strip()
+KHQRPAY_ENVIRONMENT = os.getenv("KHQRPAY_ENVIRONMENT", "production").strip().lower()
+KHQRPAY_CONFIGURED = bool(KHQRPAY_SECRET_KEY and KHQRPAY_WEBHOOK_SECRET)
+ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "pdf"}
+NOW = lambda: datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+
+
+def db():
+    con = sqlite3.connect(DB_PATH)
+    con.row_factory = sqlite3.Row
+    return con
+
+
+def column_exists(con, table, column):
+    return any(r["name"] == column for r in con.execute(f"PRAGMA table_info({table})"))
+
+
+def init_db():
+    with db() as con:
+        con.execute("""CREATE TABLE IF NOT EXISTS orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, order_code TEXT UNIQUE NOT NULL,
+            game TEXT NOT NULL, product TEXT NOT NULL, amount TEXT NOT NULL, price REAL NOT NULL,
+            customer_name TEXT NOT NULL, contact TEXT NOT NULL, game_username TEXT NOT NULL,
+            payment_method TEXT NOT NULL, payment_status TEXT NOT NULL DEFAULT 'PENDING',
+            order_status TEXT NOT NULL DEFAULT 'WAITING_PAYMENT', payment_reference TEXT DEFAULT '',
+            payment_proof TEXT DEFAULT '', delivery_url TEXT DEFAULT '', admin_note TEXT DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+
+        con.execute("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        con.execute("INSERT OR IGNORE INTO settings(key,value) VALUES('aba_instructions','សូមទាក់ទង Admin ដើម្បីទទួលបានព័ត៌មានបង់ប្រាក់។')")
+
+        con.execute("""CREATE TABLE IF NOT EXISTS games (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
+            description TEXT DEFAULT '', image TEXT DEFAULT '', active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL)""")
+
+        con.execute("""CREATE TABLE IF NOT EXISTS packages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, game_id INTEGER NOT NULL, name TEXT NOT NULL,
+            amount INTEGER NOT NULL, price REAL NOT NULL, active INTEGER NOT NULL DEFAULT 1,
+            sort_order INTEGER DEFAULT 0, FOREIGN KEY(game_id) REFERENCES games(id))""")
+
+        con.execute("""CREATE TABLE IF NOT EXISTS game_stock (
+            game_id INTEGER PRIMARY KEY, quantity INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL, FOREIGN KEY(game_id) REFERENCES games(id))""")
+
+        con.execute("""CREATE TABLE IF NOT EXISTS stock_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, game_id INTEGER NOT NULL, change_amount INTEGER NOT NULL,
+            balance_after INTEGER NOT NULL, note TEXT DEFAULT '', created_at TEXT NOT NULL)""")
+
+        if not column_exists(con, "orders", "stock_deducted"):
+            con.execute("ALTER TABLE orders ADD COLUMN stock_deducted INTEGER NOT NULL DEFAULT 0")
+
+        for column, definition in [
+            ("roblox_user_id", "TEXT DEFAULT ''"),
+            ("roblox_avatar", "TEXT DEFAULT ''"),
+            ("customer_token", "TEXT DEFAULT ''"),
+            ("payment_verified_at", "TEXT DEFAULT ''"),
+            ("khqrpay_attempt", "INTEGER NOT NULL DEFAULT 0"),
+            ("khqrpay_idempotency_key", "TEXT DEFAULT ''"),
+            ("khqrpay_payment_id", "TEXT DEFAULT ''"),
+            ("khqrpay_status", "TEXT DEFAULT ''"),
+            ("khqrpay_qr_string", "TEXT DEFAULT ''"),
+            ("khqrpay_checkout_url", "TEXT DEFAULT ''"),
+            ("khqrpay_expires_at", "TEXT DEFAULT ''"),
+            ("khqrpay_amount", "TEXT DEFAULT ''"),
+            ("khqrpay_currency", "TEXT DEFAULT ''"),
+            ("khqrpay_settlement_amount", "TEXT DEFAULT ''"),
+            ("khqrpay_settlement_currency", "TEXT DEFAULT ''"),
+            ("khqrpay_requested_amount", "TEXT DEFAULT ''"),
+            ("khqrpay_requested_currency", "TEXT DEFAULT ''"),
+            ("khqrpay_conversion_rate", "TEXT DEFAULT ''"),
+            ("khqrpay_paid_event_id", "TEXT DEFAULT ''")
+        ]:
+            if not column_exists(con, "orders", column):
+                con.execute(f"ALTER TABLE orders ADD COLUMN {column} {definition}")
+
+        con.execute("""CREATE TABLE IF NOT EXISTS khqrpay_events (
+            event_id TEXT PRIMARY KEY, event_type TEXT NOT NULL, payment_id TEXT DEFAULT '',
+            payload TEXT NOT NULL, received_at TEXT NOT NULL, processed INTEGER NOT NULL DEFAULT 0
+        )""")
+
+        # Seed games only once; existing catalog records are never overwritten.
+        con.execute(
+            "INSERT OR IGNORE INTO games(slug,name,description,image,active,created_at) VALUES(?,?,?,?,1,?)",
+            ("roblox", "Roblox", "Robux Top-Up", "roblox-logo.png", NOW())
+        )
+        con.execute(
+            "INSERT OR IGNORE INTO games(slug,name,description,image,active,created_at) VALUES(?,?,?,?,1,?)",
+            ("efootball", "eFootball 2026", "eFootball Coins", "efootball-logo.png", NOW())
+        )
+
+        roblox_id = con.execute("SELECT id FROM games WHERE slug='roblox'").fetchone()["id"]
+
+        if con.execute("SELECT COUNT(*) FROM packages WHERE game_id=?", (roblox_id,)).fetchone()[0] == 0:
+            defaults = [
+                (25, .25), (50, .50), (65, .65), (80, .80), (100, 1.00),
+                 (200, 1.50),  (300, 2.25),
+                 (400, 3.00),  (500, 3.75),
+                 (600, 4.50),  (700, 5.25),
+                 (800, 6.00),  (900, 6.75),
+                 (1000, 7.75)
+            ]
+            con.executemany(
+                "INSERT INTO packages(game_id,name,amount,price,active,sort_order) VALUES(?,?,?,?,1,?)",
+                [(roblox_id, f"{a} Robux", a, p, i) for i, (a, p) in enumerate(defaults)]
+            )
+
+        for g in con.execute("SELECT id FROM games").fetchall():
+            initial = 500 if con.execute(
+                "SELECT slug FROM games WHERE id=?", (g["id"],)
+            ).fetchone()["slug"] == "roblox" else 0
+
+            con.execute(
+                "INSERT OR IGNORE INTO game_stock(game_id,quantity,updated_at) VALUES(?,?,?)",
+                (g["id"], initial, NOW())
+            )
+
+
+def save_game_image(file):
+    if not file or not file.filename:
+        return ""
+
+    ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
+
+    if ext not in {"png", "jpg", "jpeg", "webp"}:
+        raise ValueError("រូប Logo ត្រូវជា PNG, JPG ឬ WEBP។")
+
+    filename = secure_filename(f"game_{secrets.token_hex(8)}.{ext}")
+    file.save(GAME_IMAGE_DIR / filename)
+    return "game-uploads/" + filename
+
+
+def make_code():
+    return "SS-" + "".join(
+        secrets.choice(string.ascii_uppercase + string.digits) for _ in range(8)
+    )
+
+
+def csrf_token():
+    if "csrf" not in session:
+        session["csrf"] = secrets.token_urlsafe(24)
+    return session["csrf"]
+
+
+@app.context_processor
+def inject_globals():
+    return {
+        "store_name": STORE_NAME,
+        "contact_handle": CONTACT_HANDLE,
+        "csrf_token": csrf_token,
+        "admin_logged_in": session.get("admin_logged_in", False)
+    }
+
+
+@app.before_request
+def ensure_db():
+    init_db()
+
+
+def require_admin(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if not session.get("admin_logged_in"):
+            return redirect(url_for("admin_login"))
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def verify_csrf():
+    if request.form.get("csrf_token") != session.get("csrf"):
+        abort(400, "សំណើមិនត្រឹមត្រូវ។ សូម Refresh ហើយសាកល្បងម្ដងទៀត។")
+
+
+def telegram_api(method, fields=None, photo_url=None):
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        return False
+
+    try:
+        payload = dict(fields or {})
+        payload["chat_id"] = TELEGRAM_CHAT_ID
+
+        if photo_url:
+            payload["photo"] = photo_url
+
+        req = urllib.request.Request(
+            f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/{method}",
+            data=urllib.parse.urlencode(payload).encode()
+        )
+
+        with urllib.request.urlopen(req, timeout=12) as response:
+            return json.loads(response.read().decode()).get("ok", False)
+
+    except Exception as exc:
+        app.logger.warning("Telegram %s failed: %s", method, exc)
+        return False
+
+
+def notify_telegram(message):
+    return telegram_api("sendMessage", {"text": message, "parse_mode": "HTML"})
+
+
+def notify_order(order):
+    caption = (
+        "🛒 <b>NEW SARAH STORE ORDER</b>\n"
+        f"<b>Order:</b> <code>{html.escape(str(order['order_code']))}</code>\n"
+        f"<b>Customer:</b> {html.escape(str(order['customer_name']))}\n"
+        f"<b>Contact:</b> {html.escape(str(order['contact']))}\n"
+        f"<b>Game:</b> {html.escape(str(order['game']))}\n"
+        f"<b>Package:</b> {html.escape(str(order['product']))}\n"
+        f"<b>Username:</b> {html.escape(str(order['game_username']))}\n"
+        f"<b>Roblox User ID:</b> {order['roblox_user_id'] or 'N/A'}\n"
+        f"<b>Amount:</b> {order['amount']}\n"
+        f"<b>Price:</b> ${order['price']:.2f}\n"
+        f"<b>Payment:</b> {order['payment_method']}\n"
+        f"<b>Payment Status:</b> {order['payment_status']}\n"
+        f"<b>Order Status:</b> {order['order_status']}"
+    )
+
+    avatar = order["roblox_avatar"] if "roblox_avatar" in order.keys() else ""
+
+    if avatar and telegram_api("sendPhoto", {"caption": caption, "parse_mode": "HTML"}, avatar):
+        return True
+
+    return notify_telegram(caption)
+
+
+class KHQRPayAPIError(RuntimeError):
+    def __init__(self, code, http_status, retry_after=None, read_budget_remaining=None):
+        self.code = code
+        self.http_status = http_status
+        self.retry_after = retry_after
+        self.read_budget_remaining = read_budget_remaining
+        suffix = f"; wait {retry_after} seconds before retrying" if retry_after else ""
+        super().__init__(f"KHQRPay error: {code}{suffix}")
+
+
+def khqrpay_request(method, path, payload=None, idempotency_key=None):
+    """Call KHQRPay over HTTPS. API secrets remain server-side."""
+    if not KHQRPAY_SECRET_KEY:
+        raise RuntimeError("KHQRPay API key is not configured.")
+
+    headers = {
+        "Authorization": f"Bearer {KHQRPAY_SECRET_KEY}",
+        "Accept": "application/json",
+    }
+
+    data = None
+
+    if payload is not None:
+        data = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+
+    if idempotency_key:
+        headers["Idempotency-Key"] = idempotency_key
+
+    req = urllib.request.Request(
+        KHQRPAY_BASE_URL + path,
+        data=data,
+        headers=headers,
+        method=method
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=12) as response:
+            return json.loads(response.read().decode("utf-8"))
+
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+
+        try:
+            error_data = json.loads(body)
+        except (ValueError, TypeError):
+            error_data = {"error": "http_error"}
+
+        code = str(error_data.get("error", "http_error"))
+        app.logger.warning("KHQRPay request failed: HTTP %s, code=%s", exc.code, code)
+
+        retry_after = exc.headers.get("Retry-After") if exc.headers else None
+        read_budget_remaining = exc.headers.get("X-ReadBudget-Remaining") if exc.headers else None
+
+        raise KHQRPayAPIError(
+            code, exc.code, retry_after, read_budget_remaining
+        ) from exc
+
+    except urllib.error.URLError as exc:
+        app.logger.error(
+            "KHQRPay connection failed: %s",
+            getattr(exc, "reason", "unknown")
+        )
+        raise RuntimeError("Could not connect to KHQRPay.") from exc
+
+
+def create_khqrpay_payment(order):
+    """Create/replay one USD-priced order payment using its persisted attempt key."""
+    if not KHQRPAY_CONFIGURED:
+        raise RuntimeError("KHQRPay API key or webhook signing secret is not configured.")
+
+    order_id = order["id"]
+
+    with db() as con:
+        current = con.execute(
+            "SELECT * FROM orders WHERE id=?", (order_id,)
+        ).fetchone()
+
+        if not current:
+            raise RuntimeError("Order not found.")
+
+        current = dict(current)
+
+    if current["payment_status"] == "PAID":
+        return current
+
+    old_payment_id = str(current.get("khqrpay_payment_id") or "")
+    old_idem = str(current.get("khqrpay_idempotency_key") or "").strip()
+    expiry = parse_iso_datetime(current.get("khqrpay_expires_at"))
+    now_utc = datetime.now(timezone.utc)
+
+    if old_payment_id:
+        if not expiry:
+            raise RuntimeError(
+                "The previous payment has no readable expires_at; contact the store admin before retrying."
+            )
+
+        if expiry > now_utc:
+            return current
+
+        # Late approvals may arrive for up to 60 minutes after expires_at.
+        # Do not create another charge until the 70-minute safety window ends.
+        if now_utc < expiry + timedelta(minutes=70):
+            return current
+
+        latest = khqrpay_request(
+            "GET",
+            "/v1/payments/" + urllib.parse.quote(old_payment_id, safe="")
+        )
+
+        if latest.get("status") != "expired" or latest.get("monitoring_gap") is True:
+            raise RuntimeError(
+                "Previous payment is not safely confirmed expired. Check your ABA Merchant App before another payment attempt."
+            )
+
+    # Allocate an attempt atomically, but never hold a SQLite transaction open
+    # while calling KHQRPay. Concurrent checkout requests share the same key.
+    with db() as con:
+        latest_order = con.execute(
+            "SELECT * FROM orders WHERE id=?", (order_id,)
+        ).fetchone()
+
+        if not latest_order:
+            raise RuntimeError("Order not found.")
+
+        latest_order = dict(latest_order)
+
+        if latest_order["payment_status"] == "PAID":
+            return latest_order
+
+        current_payment_id = str(latest_order.get("khqrpay_payment_id") or "")
+
+        if current_payment_id and current_payment_id != old_payment_id:
+            return latest_order
+
+        attempt = int(latest_order.get("khqrpay_attempt") or 0)
+        idem = str(latest_order.get("khqrpay_idempotency_key") or "").strip()
+        allocate_new = bool(current_payment_id) or not idem
+
+        if allocate_new:
+            attempt += 1
+            idem = f"{latest_order['order_code']}-attempt-{attempt}"
+
+            changed = con.execute(
+                """UPDATE orders SET khqrpay_attempt=?, khqrpay_idempotency_key=?,
+                   khqrpay_payment_id='', khqrpay_status='', khqrpay_qr_string='',
+                   khqrpay_checkout_url='', khqrpay_expires_at='', updated_at=?
+                   WHERE id=? AND payment_status!='PAID' AND khqrpay_payment_id=?
+                   AND khqrpay_idempotency_key=?""",
+                (
+                    attempt, idem, NOW(), order_id, current_payment_id,
+                    str(latest_order.get("khqrpay_idempotency_key") or "").strip()
+                )
+            ).rowcount
+
+            if changed != 1:
+                fresh = con.execute(
+                    "SELECT * FROM orders WHERE id=?", (order_id,)
+                ).fetchone()
+                return dict(fresh)
+
+        amount = f"{float(latest_order['price']):.2f}"
+        order_code = str(latest_order["order_code"])
+
+    try:
+        result = khqrpay_request(
+            "POST",
+            "/v1/payments",
+            {
+                "amount": amount,
+                "currency": "USD",
+                "reference_id": order_code,
+                "metadata": {"order_code": order_code, "store": "SARAH STORE"},
+            },
+            idempotency_key=idem
+        )
+
+    except KHQRPayAPIError as exc:
+        rotate_key = (
+            (exc.code == "rate_limited" and exc.read_budget_remaining == "0")
+            or exc.code in {
+                "idempotency_conflict",
+                "payment_link_disabled",
+                "payment_link_not_found"
+            }
+        )
+
+        if rotate_key:
+            with db() as con:
+                con.execute(
+                    "UPDATE orders SET khqrpay_idempotency_key='' WHERE id=? AND khqrpay_idempotency_key=?",
+                    (order_id, idem)
+                )
+
+        raise
+
+    payment = result
+
+    if not isinstance(payment, dict) or not payment.get("id"):
+        raise RuntimeError("KHQRPay returned an incomplete payment response.")
+
+    with db() as con:
+        con.execute(
+            """UPDATE orders SET khqrpay_payment_id=?, khqrpay_status=?,
+               khqrpay_qr_string=?, khqrpay_checkout_url=?, khqrpay_expires_at=?,
+               khqrpay_amount=?, khqrpay_currency=?, khqrpay_settlement_amount=?,
+               khqrpay_settlement_currency=?, khqrpay_requested_amount=?, khqrpay_requested_currency=?,
+               khqrpay_conversion_rate=?, updated_at=? WHERE id=? AND payment_status!='PAID'
+               AND khqrpay_idempotency_key=?""",
+            (
+                str(payment.get("id") or ""),
+                str(payment.get("status") or "pending"),
+                str(payment.get("qr_string") or ""),
+                str(payment.get("checkout_url") or ""),
+                str(payment.get("expires_at") or ""),
+                str(payment.get("amount") or ""),
+                str(payment.get("currency") or ""),
+                str(payment.get("settlement_amount") or ""),
+                str(payment.get("settlement_currency") or ""),
+                str(payment.get("requested_amount") or amount),
+                str(payment.get("requested_currency") or "USD"),
+                str(payment.get("conversion_rate") if payment.get("conversion_rate") is not None else ""),
+                NOW(), order_id, idem
+            )
+        )
+
+        saved = con.execute(
+            "SELECT * FROM orders WHERE id=?", (order_id,)
+        ).fetchone()
+
+    return dict(saved)
+
+
+def parse_iso_datetime(value):
+    if not value:
+        return None
+
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+
+        return parsed.astimezone(timezone.utc)
+
+    except (TypeError, ValueError):
+        return None
+
+
+def _notify_khqr_paid_order(order_code):
+    try:
+        with db() as con:
+            order = con.execute(
+                "SELECT * FROM orders WHERE order_code=?", (order_code,)
+            ).fetchone()
+
+        if not order:
+            return
+
+        paid_caption = (
+            "✅ <b>PAYMENT AUTOMATICALLY CONFIRMED</b>\n"
+            f"<b>Order:</b> <code>{html.escape(str(order['order_code']))}</code>\n"
+            f"<b>Customer:</b> {html.escape(str(order['customer_name']))}\n"
+            f"<b>Game:</b> {html.escape(str(order['game']))} · {html.escape(str(order['product']))}\n"
+            f"<b>Username:</b> {html.escape(str(order['game_username']))}\n"
+            f"<b>Amount:</b> ${float(order['price']):.2f}\n"
+            "<b>Status:</b> PAID ✓"
+        )
+
+        if not (
+            order["roblox_avatar"]
+            and telegram_api(
+                "sendPhoto",
+                {"caption": paid_caption, "parse_mode": "HTML"},
+                order["roblox_avatar"]
+            )
+        ):
+            notify_telegram(paid_caption)
+
+    except Exception:
+        app.logger.exception("Asynchronous KHQRPay order notification failed")
+
+
+def _valid_khqr_signature(raw_body, signature_header, secret, now=None):
+    """Validate t=...,v1=... using the entire whsec_ secret and raw bytes."""
+    if not secret or not signature_header:
+        return False
+
+    match = re.fullmatch(
+        r"t=(\d+),v1=([0-9a-fA-F]{64})",
+        signature_header.strip()
+    )
+
+    if not match:
+        return False
+
+    timestamp = int(match.group(1))
+    current = int((now or datetime.now(timezone.utc)).timestamp())
+
+    if abs(current - timestamp) > 300:
+        return False
+
+    signed = str(timestamp).encode("ascii") + b"." + raw_body
+    expected = hmac.new(
+        secret.encode("utf-8"), signed, hashlib.sha256
+    ).hexdigest()
+
+    return hmac.compare_digest(expected, match.group(2).lower())
+
+
+def _amount_matches_order(payment, order):
+    from decimal import Decimal, InvalidOperation
+
+    try:
+        requested_amount = Decimal(
+            str(payment.get("requested_amount"))
+        ).quantize(Decimal("0.01"))
+
+        order_amount = Decimal(
+            str(order["price"])
+        ).quantize(Decimal("0.01"))
+
+    except (InvalidOperation, TypeError, ValueError):
+        return False
+
+    requested_currency = str(
+        payment.get("requested_currency") or ""
+    ).upper()
+
+    return requested_amount == order_amount and requested_currency == "USD"
+
+
+@app.post("/khqrpay/webhook")
+def khqrpay_webhook():
+    # IMPORTANT: read raw bytes before any JSON parser touches the body.
+    raw_body = request.get_data(cache=False, as_text=False)
+
+    if len(raw_body) > 32 * 1024:
+        return jsonify(ok=False, error="payload_too_large"), 413
+
+    signature = request.headers.get("X-KHQRPay-Signature", "")
+
+    if not re.fullmatch(r"t=(\d+),v1=([0-9a-fA-F]{64})", signature.strip()):
+        return jsonify(ok=False, error="invalid_signature"), 400
+
+    if not KHQRPAY_WEBHOOK_SECRET:
+        app.logger.error("KHQRPay webhook refused: signing secret is not configured")
+        return jsonify(ok=False, error="webhook_not_configured"), 503
+
+    if not _valid_khqr_signature(raw_body, signature, KHQRPAY_WEBHOOK_SECRET):
+        return jsonify(ok=False, error="invalid_signature"), 400
+
+    try:
+        event = json.loads(raw_body.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return jsonify(ok=False, error="invalid_json"), 400
+
+    if not isinstance(event, dict) or not event.get("id") or not event.get("type"):
+        return jsonify(ok=False, error="invalid_event"), 400
+
+    if not isinstance(event.get("data"), dict) or not isinstance(event["data"].get("payment"), dict):
+        return jsonify(ok=False, error="invalid_event"), 400
+
+    header_event = request.headers.get("X-KHQRPay-Event", "")
+    delivery_id = request.headers.get("X-KHQRPay-Delivery", "")
+
+    if not header_event or not delivery_id or header_event != event.get("type"):
+        return jsonify(ok=False, error="invalid_event_headers"), 400
+
+    event_id = str(event["id"])
+    event_type = str(event["type"])
+    payment = ((event.get("data") or {}).get("payment") or {})
+    payment_id = str(payment.get("id") or "")
+
+    with db() as con:
+        try:
+            con.execute(
+                """INSERT INTO khqrpay_events
+                   (event_id,event_type,payment_id,payload,received_at,processed)
+                   VALUES(?,?,?,?,?,0)""",
+                (
+                    event_id, event_type, payment_id,
+                    raw_body.decode("utf-8"), NOW()
+                )
+            )
+
+        except sqlite3.IntegrityError:
+            return jsonify(ok=True, duplicate=True), 200
+
+        # Test dashboard events must never fulfil. Production ignores all test-mode
+        # payments. Staging may exercise simulated payments, but still ignores test=true.
+        is_test_event = event.get("test") is True
+        is_live = event.get("livemode") is True
+        allow_test_mode = KHQRPAY_ENVIRONMENT == "staging"
+
+        if is_test_event or (not is_live and not allow_test_mode):
+            con.execute(
+                "UPDATE khqrpay_events SET processed=1 WHERE event_id=?",
+                (event_id,)
+            )
+            return jsonify(ok=True, ignored_test=True), 200
+
+        reference_id = str(payment.get("reference_id") or "")
+
+        if not reference_id or reference_id.startswith("link:"):
+            con.execute(
+                "UPDATE khqrpay_events SET processed=1 WHERE event_id=?",
+                (event_id,)
+            )
+            return jsonify(ok=True, ignored=True), 200
+
+        order = con.execute(
+            "SELECT * FROM orders WHERE order_code=?", (reference_id,)
+        ).fetchone()
+
+        if not order:
+            con.execute(
+                "UPDATE khqrpay_events SET processed=1 WHERE event_id=?",
+                (event_id,)
+            )
+            return jsonify(ok=True, ignored=True), 200
+
+        if event_type == "payment.completed":
+            if not _amount_matches_order(payment, order):
+                app.logger.error(
+                    "KHQRPay payment amount/currency mismatch for order %s",
+                    reference_id
+                )
+                con.execute(
+                    "UPDATE khqrpay_events SET processed=1 WHERE event_id=?",
+                    (event_id,)
+                )
+                return jsonify(
+                    ok=True,
+                    ignored=True,
+                    reason="amount_currency_mismatch"
+                ), 200
+
+            if order["payment_status"] != "PAID":
+                con.execute(
+                    """UPDATE orders SET payment_status='PAID', payment_verified_at=?,
+                       khqrpay_status='paid', khqrpay_payment_id=?, khqrpay_paid_event_id=?,
+                       updated_at=? WHERE id=? AND payment_status!='PAID'""",
+                    (NOW(), payment_id, event_id, NOW(), order["id"])
+                )
+
+                con.execute(
+                    "UPDATE khqrpay_events SET processed=1 WHERE event_id=?",
+                    (event_id,)
+                )
+
+                notify_code = reference_id
+
+            else:
+                con.execute(
+                    "UPDATE khqrpay_events SET processed=1 WHERE event_id=?",
+                    (event_id,)
+                )
+                notify_code = None
+
+        elif event_type in {"payment.scanned", "payment.expired", "payment.failed"}:
+            # Never allow an out-of-order expiry/failure to undo a paid order.
+            con.execute(
+                """UPDATE orders SET khqrpay_status=?, khqrpay_payment_id=?, updated_at=?
+                   WHERE id=? AND payment_status!='PAID'""",
+                (
+                    str(payment.get("status") or event_type.split(".", 1)[1]),
+                    payment_id, NOW(), order["id"]
+                )
+            )
+
+            con.execute(
+                "UPDATE khqrpay_events SET processed=1 WHERE event_id=?",
+                (event_id,)
+            )
+            notify_code = None
+
+        else:
+            con.execute(
+                "UPDATE khqrpay_events SET processed=1 WHERE event_id=?",
+                (event_id,)
+            )
+            notify_code = None
+
+    if notify_code:
+        threading.Thread(
+            target=_notify_khqr_paid_order,
+            args=(notify_code,),
+            daemon=True
+        ).start()
+
+    return jsonify(ok=True), 200
+
+
+def get_game(slug):
+    with db() as con:
+        return con.execute(
+            "SELECT * FROM games WHERE slug=? AND active=1",
+            (slug,)
+        ).fetchone()
+
+
+def get_stock_map():
+    with db() as con:
+        return {
+            r["game_id"]: r["quantity"]
+            for r in con.execute("SELECT * FROM game_stock").fetchall()
+        }
+
+
+@app.get("/")
+def home():
+    with db() as con:
+        games = con.execute(
+            "SELECT * FROM games WHERE active=1 ORDER BY id"
+        ).fetchall()
+
+        stocks = {
+            r["game_id"]: r["quantity"]
+            for r in con.execute("SELECT * FROM game_stock").fetchall()
+        }
+
+        package_counts = {
+            r["game_id"]: r["n"]
+            for r in con.execute(
+                "SELECT game_id,COUNT(*) n FROM packages WHERE active=1 GROUP BY game_id"
+            ).fetchall()
+        }
+
+    return render_template(
+        "home.html",
+        games=games,
+        stocks=stocks,
+        package_counts=package_counts
+    )
+
+
+@app.get("/roblox")
+def roblox():
+    return redirect(url_for("game_page", slug="roblox"))
+
+
+@app.get("/efootball")
+def efootball():
+    return redirect(url_for("game_page", slug="efootball"))
+
+
+@app.get("/game/<slug>")
+def game_page(slug):
+    game = get_game(slug)
+
+    if not game:
+        abort(404)
+
+    with db() as con:
+        packages = con.execute(
+            """SELECT * FROM packages
+               WHERE game_id=? AND active=1
+               ORDER BY sort_order,amount""",
+            (game["id"],)
+        ).fetchall()
+
+        stock = con.execute(
+            "SELECT quantity FROM game_stock WHERE game_id=?",
+            (game["id"],)
+        ).fetchone()["quantity"]
+
+    return render_template(
+        "game.html",
+        game=game,
+        packages=packages,
+        stock=stock
+    )
+
+
+def lookup_roblox_profile(username):
+    payload = json.dumps({
+        "usernames": [username],
+        "excludeBannedUsers": False
+    }).encode()
+
+    req = urllib.request.Request(
+        "https://users.roblox.com/v1/usernames/users",
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "SARAH-STORE/1.0"
+        }
+    )
+
+    with urllib.request.urlopen(req, timeout=10) as res:
+        result = json.loads(res.read().decode())
+
+    users = result.get("data", [])
+
+    if not users:
+        return None
+
+    user = users[0]
+    uid = user["id"]
+    avatar = ""
+
+    try:
+        avatar_url = (
+            "https://thumbnails.roblox.com/v1/users/avatar-headshot"
+            "?userIds=" + str(uid) +
+            "&size=150x150&format=Png&isCircular=false"
+        )
+
+        with urllib.request.urlopen(avatar_url, timeout=8) as res:
+            avatar_data = json.loads(res.read().decode())
+
+        avatar = avatar_data.get("data", [{}])[0].get("imageUrl", "")
+
+    except Exception:
+        pass
+
+    return {
+        "id": str(uid),
+        "name": user.get("name", username),
+        "display_name": user.get("displayName", username),
+        "avatar": avatar
+    }
+
+
+@app.post("/api/roblox/check")
+def roblox_check():
+    username = request.form.get("username", "").strip()
+
+    if not username or len(username) > 20 or not all(
+        c.isalnum() or c == "_" for c in username
+    ):
+        return jsonify(
+            ok=False,
+            error="សូមបញ្ចូល Roblox Username ឱ្យបានត្រឹមត្រូវ។"
+        ), 400
+
+    try:
+        profile = lookup_roblox_profile(username)
+
+        if not profile:
+            return jsonify(
+                ok=False,
+                error="រកមិនឃើញ Roblox Username នេះទេ។"
+            )
+
+        return jsonify(ok=True, **profile)
+
+    except Exception:
+        return jsonify(
+            ok=False,
+            error="មិនអាចភ្ជាប់ Roblox បានទេ។ សូមសាកល្បងម្ដងទៀត។"
+        ), 502
+
+
+@app.post("/checkout")
+def checkout():
+    verify_csrf()
+
+    package_id = request.form.get("package_id", "")
+
+    with db() as con:
+        package = con.execute(
+            """SELECT p.*,g.name game_name,g.slug
+               FROM packages p JOIN games g ON g.id=p.game_id
+               WHERE p.id=? AND p.active=1 AND g.active=1""",
+            (package_id,)
+        ).fetchone()
+
+        if not package:
+            abort(400)
+
+    return render_template(
+        "checkout.html",
+        package=package,
+        prefill_customer=request.form.get("customer_name", "").strip(),
+        prefill_username=request.form.get("game_username", "").strip(),
+        prefill_contact=request.form.get("contact", "").strip()
+    )
+
+
+@app.post("/orders/create")
+def create_order():
+    verify_csrf()
+
+    # Give this customer's browser a private, persistent order-history token.
+    # The token is created once and reused for future orders in this browser.
+    session.permanent = True
+
+    if "customer_token" not in session:
+        session["customer_token"] = secrets.token_urlsafe(32)
+
+    customer_token = session["customer_token"]
+
+    package_id = request.form.get("package_id", "")
+    customer = request.form.get("customer_name", "").strip()[:80]
+    contact = request.form.get("contact", "").strip()[:100]
+    username = request.form.get("game_username", "").strip()[:60]
+
+    method = "KHQRPay"
+    roblox_profile = None
+
+    with db() as con:
+        package = con.execute(
+            """SELECT p.*,g.name game_name,g.slug
+               FROM packages p JOIN games g ON g.id=p.game_id
+               WHERE p.id=? AND p.active=1 AND g.active=1""",
+            (package_id,)
+        ).fetchone()
+
+        if not package:
+            abort(400)
+
+        stock = con.execute(
+            "SELECT quantity FROM game_stock WHERE game_id=?",
+            (package["game_id"],)
+        ).fetchone()["quantity"]
+
+        if stock < int(package["amount"]):
+            flash("ស្តុកមិនគ្រប់គ្រាន់សម្រាប់កញ្ចប់នេះទេ។", "error")
+            return redirect(url_for("game_page", slug=package["slug"]))
+
+        if not all([customer, contact, username]):
+            flash("សូមបំពេញព័ត៌មានទាំងអស់។", "error")
+            return redirect(url_for("game_page", slug=package["slug"]))
+
+        if package["slug"] == "roblox" and (
+            len(username) < 3
+            or not all(c.isalnum() or c == "_" for c in username)
+        ):
+            flash("សូមបញ្ចូល Roblox Username ឱ្យបានត្រឹមត្រូវ។", "error")
+            return redirect(url_for("game_page", slug=package["slug"]))
+
+        if package["slug"] == "roblox":
+            try:
+                roblox_profile = lookup_roblox_profile(username)
+            except Exception:
+                roblox_profile = None
+
+            if not roblox_profile:
+                flash(
+                    "មិនអាចផ្ទៀងផ្ទាត់ Roblox Username បានទេ។ សូមពិនិត្យម្ដងទៀត។",
+                    "error"
+                )
+                return redirect(url_for("game_page", slug=package["slug"]))
+
+            username = roblox_profile["name"]
+
+        code = make_code()
+        now = NOW()
+
+        # Save the browser's private token with the new order.
+        con.execute(
+            """INSERT INTO orders(
+                   order_code,game,product,amount,price,customer_name,contact,game_username,
+                   payment_method,created_at,updated_at,roblox_user_id,roblox_avatar,customer_token
+               )
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                code,
+                package["game_name"],
+                package["name"],
+                str(package["amount"]),
+                package["price"],
+                customer,
+                contact,
+                username,
+                method,
+                now,
+                now,
+                roblox_profile["id"] if roblox_profile else "",
+                roblox_profile["avatar"] if roblox_profile else "",
+                customer_token
+            )
+        )
+
+        new_balance = stock - int(package["amount"])
+
+        con.execute(
+            "UPDATE game_stock SET quantity=?,updated_at=? WHERE game_id=?",
+            (new_balance, now, package["game_id"])
+        )
+
+        con.execute(
+            """INSERT INTO stock_logs
+               (game_id,change_amount,balance_after,note,created_at)
+               VALUES(?,?,?,?,?)""",
+            (
+                package["game_id"],
+                -int(package["amount"]),
+                new_balance,
+                f"Reserved for order {code}",
+                now
+            )
+        )
+
+        con.execute(
+            "UPDATE orders SET stock_deducted=1 WHERE order_code=?",
+            (code,)
+        )
+
+    session["last_order"] = code
+
+    with db() as con:
+        created = con.execute(
+            "SELECT * FROM orders WHERE order_code=?", (code,)
+        ).fetchone()
+
+    notify_order(created)
+
+    if KHQRPAY_CONFIGURED and method == "KHQRPay":
+        return redirect(url_for("khqrpay_start", code=code))
+
+    flash(
+        "KHQRPay API key ឬ Webhook Secret មិនទាន់បានកំណត់នៅ Render Environment Variables ទេ។",
+        "error"
+    )
+
+    return redirect(url_for("order_detail", code=code))
+
+
+@app.get("/khqrpay/start/<code>")
+def khqrpay_start(code):
+    if not KHQRPAY_CONFIGURED:
+        flash(
+            "សូមកំណត់ KHQRPAY_SECRET_KEY និង KHQRPAY_WEBHOOK_SECRET នៅ Render Environment Variables ជាមុនសិន។",
+            "error"
+        )
+        return redirect(url_for("order_detail", code=code))
+
+    with db() as con:
+        order = con.execute(
+            "SELECT * FROM orders WHERE order_code=?", (code.upper(),)
+        ).fetchone()
+
+    if not order:
+        abort(404)
+
+    if order["payment_status"] == "PAID":
+        return redirect(url_for("order_detail", code=code))
+
+    try:
+        order_data = create_khqrpay_payment(order)
+
+        if order_data.get("khqrpay_checkout_url") and not order_data.get("khqrpay_qr_string"):
+            return redirect(order_data["khqrpay_checkout_url"])
+
+        qr_image_url = ""
+        expiry = parse_iso_datetime(order_data.get("khqrpay_expires_at"))
+
+        waiting_late_payment = bool(
+            expiry and expiry <= datetime.now(timezone.utc) < expiry + timedelta(minutes=70)
+        )
+
+        if order_data.get("khqrpay_qr_string") and not waiting_late_payment:
+            encoded = urllib.parse.quote(
+                order_data["khqrpay_qr_string"], safe=""
+            )
+            qr_image_url = f"{KHQRPAY_BASE_URL}/api/render/khqr/{encoded}.svg"
+
+        return render_template(
+            "khqrpay_qr.html",
+            order=order_data,
+            qr_error="",
+            qr_image_url=qr_image_url,
+            waiting_late_payment=waiting_late_payment
+        )
+
+    except Exception as exc:
+        app.logger.exception(
+            "KHQRPay payment creation failed for order %s", code
+        )
+
+        return render_template(
+            "khqrpay_qr.html",
+            order=dict(order),
+            qr_error=str(exc),
+            qr_image_url="",
+            waiting_late_payment=False
+        ), 502
+
+
+@app.get("/api/order/<code>/payment-status")
+def order_payment_status(code):
+    with db() as con:
+        order = con.execute(
+            """SELECT order_code, payment_status, order_status, payment_verified_at
+               FROM orders WHERE order_code=?""",
+            (code.upper(),)
+        ).fetchone()
+
+    if not order:
+        abort(404)
+
+    return jsonify(
+        ok=True,
+        order_code=order["order_code"],
+        payment_status=order["payment_status"],
+        order_status=order["order_status"],
+        payment_verified_at=order["payment_verified_at"] or "",
+        paid=order["payment_status"] == "PAID",
+        delivered=order["order_status"] == "DELIVERED"
+    )
+
+
+@app.get("/order/<code>")
+def order_detail(code):
+    with db() as con:
+        order = con.execute(
+            "SELECT * FROM orders WHERE order_code=?", (code.upper(),)
+        ).fetchone()
+
+    if not order:
+        abort(404)
+
+    return render_template("order.html", order=order)
+
+
+# CUSTOMER ORDER HISTORY
+# Customers see orders created in this browser without entering an order number
+# or phone number. The random token is private to the browser session.
+@app.get("/track")
+def track():
+    customer_token = session.get("customer_token")
+    orders = []
+
+    if customer_token:
+        with db() as con:
+            orders = con.execute(
+                """SELECT * FROM orders
+                   WHERE customer_token=?
+                   ORDER BY id DESC""",
+                (customer_token,)
+            ).fetchall()
+
+    return render_template("track.html", orders=orders)
+
+
+@app.post("/order/<code>/proof")
+def upload_proof(code):
+    verify_csrf()
+
+    with db() as con:
+        order = con.execute(
+            "SELECT * FROM orders WHERE order_code=?", (code.upper(),)
+        ).fetchone()
+
+    if not order:
+        abort(404)
+
+    f = request.files.get("proof")
+    reference = request.form.get("payment_reference", "").strip()[:100]
+    saved = order["payment_proof"]
+
+    if f and f.filename:
+        ext = f.filename.rsplit(".", 1)[-1].lower() if "." in f.filename else ""
+
+        if ext not in ALLOWED_EXTENSIONS:
+            flash(
+                "អាចផ្ញើបានតែរូបភាព JPG, PNG, WEBP ឬ PDF ប៉ុណ្ណោះ។",
+                "error"
+            )
+            return redirect(url_for("order_detail", code=code))
+
+        name = secure_filename(f"{code}_{secrets.token_hex(4)}.{ext}")
+        f.save(UPLOAD_DIR / name)
+        saved = name
+
+    with db() as con:
+        con.execute(
+            """UPDATE orders SET payment_reference=?,payment_proof=?,updated_at=?
+               WHERE order_code=?""",
+            (reference, saved, NOW(), code.upper())
+        )
+
+    flash(
+        "បានផ្ញើព័ត៌មានហើយ។ ការបង់ប្រាក់នឹងត្រូវផ្ទៀងផ្ទាត់ដោយ KHQRPay ប្រសិនបើបានភ្ជាប់ API។",
+        "success"
+    )
+
+    return redirect(url_for("order_detail", code=code))
+
+
+@app.get("/uploads/<path:filename>")
+def uploaded_file(filename):
+    return send_from_directory(UPLOAD_DIR, filename)
+
+
+@app.get("/admin")
+@require_admin
+def admin():
+    q = request.args.get("q", "").strip()
+
+    with db() as con:
+        if q:
+            orders = con.execute(
+                """SELECT * FROM orders
+                   WHERE order_code LIKE ? OR contact LIKE ? OR game_username LIKE ?
+                   ORDER BY id DESC""",
+                (f"%{q}%", f"%{q}%", f"%{q}%")
+            ).fetchall()
+        else:
+            orders = con.execute(
+                "SELECT * FROM orders ORDER BY id DESC LIMIT 250"
+            ).fetchall()
+
+        stats = {
+            "total": con.execute("SELECT COUNT(*) FROM orders").fetchone()[0],
+            "pending": con.execute(
+                "SELECT COUNT(*) FROM orders WHERE payment_status='PENDING'"
+            ).fetchone()[0],
+            "paid": con.execute(
+                "SELECT COUNT(*) FROM orders WHERE payment_status='PAID'"
+            ).fetchone()[0],
+            "revenue": con.execute(
+                "SELECT COALESCE(SUM(price),0) FROM orders WHERE payment_status='PAID'"
+            ).fetchone()[0]
+        }
+
+    return render_template("admin.html", orders=orders, stats=stats, q=q)
+
+
+@app.route("/admin/login", methods=["GET", "POST"])
+def admin_login():
+    if request.method == "POST":
+        verify_csrf()
+
+        if not ADMIN_PASSWORD:
+            flash(
+                "សូមកំណត់ ADMIN_PASSWORD នៅ Environment Variables ជាមុនសិន។",
+                "error"
+            )
+
+        elif (
+            request.form.get("username") == ADMIN_USERNAME
+            and secrets.compare_digest(
+                request.form.get("password", ""), ADMIN_PASSWORD
+            )
+        ):
+            session.clear()
+            session["admin_logged_in"] = True
+            return redirect(url_for("admin"))
+
+        else:
+            flash("ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។", "error")
+
+    return render_template("admin_login.html")
+
+
+@app.post("/admin/logout")
+@require_admin
+def admin_logout():
+    verify_csrf()
+    session.clear()
+    return redirect(url_for("home"))
+
+
+@app.post("/admin/order/<int:order_id>/update")
+@require_admin
+def admin_update_order(order_id):
+    verify_csrf()
+
+    status = request.form.get("order_status", "WAITING_PAYMENT")
+
+    if status not in {
+        "WAITING_PAYMENT", "PROCESSING", "WAITING_LOGIN", "DELIVERED", "CANCELLED"
+    }:
+        abort(400)
+
+    delivery = request.form.get("delivery_url", "").strip()[:500]
+    note = request.form.get("admin_note", "").strip()[:1000]
+
+    with db() as con:
+        old = con.execute(
+            "SELECT * FROM orders WHERE id=?", (order_id,)
+        ).fetchone()
+
+        if not old:
+            abort(404)
+
+        old = dict(old)
+
+    if status in {"PROCESSING", "WAITING_LOGIN", "DELIVERED"} and old["payment_status"] != "PAID":
+        flash(
+            "មិនអាចចាប់ផ្ដើមដឹកជញ្ជូនបានទេ ព្រោះការបង់ប្រាក់មិនទាន់ត្រូវបាន KHQRPay ផ្ទៀងផ្ទាត់។",
+            "error"
+        )
+        return redirect(url_for("admin"))
+
+    if status == "CANCELLED" and old["payment_status"] == "PAID":
+        flash(
+            "Order ដែលបានបង់ប្រាក់រួច មិនអាច Cancel និងបញ្ចូលស្តុកវិញដោយស្វ័យប្រវត្តិបានទេ។",
+            "error"
+        )
+        return redirect(url_for("admin"))
+
+    if status == "CANCELLED" and old["payment_method"] == "ABA" and old["payment_status"] != "PAID":
+        flash(
+            "Order ចាស់ពី ABA PayWay ត្រូវពិនិត្យការទូទាត់ក្នុង ABA Merchant App មុន Cancel។",
+            "error"
+        )
+        return redirect(url_for("admin"))
+
+    if (
+        status == "CANCELLED"
+        and old["payment_method"] == "KHQRPay"
+        and old["khqrpay_idempotency_key"]
+        and not old["khqrpay_payment_id"]
+    ):
+        flash(
+            "Payment request អាចបានបង្កើតនៅ KHQRPay ប៉ុន្តែ response មិនទាន់បានរក្សាទុក។ សូមបើក Payment page ដើម្បី retry ជាមួយ Idempotency-Key ដដែល មុន Cancel។",
+            "error"
+        )
+        return redirect(url_for("admin"))
+
+    if status == "CANCELLED" and old["khqrpay_payment_id"] and old["payment_status"] != "PAID":
+        expiry = parse_iso_datetime(old["khqrpay_expires_at"])
+
+        if not expiry or datetime.now(timezone.utc) < expiry + timedelta(minutes=70):
+            flash(
+                "ត្រូវរង់ចាំយ៉ាងហោចណាស់ ៧០ នាទីបន្ទាប់ពី QR ផុតកំណត់ មុនពេល Cancel Order។",
+                "error"
+            )
+            return redirect(url_for("admin"))
+
+        try:
+            latest_payment = khqrpay_request(
+                "GET",
+                "/v1/payments/" + urllib.parse.quote(
+                    old["khqrpay_payment_id"], safe=""
+                )
+            )
+
+        except Exception:
+            flash(
+                "មិនអាចផ្ទៀងផ្ទាត់ KHQRPay បានទេ។ សូមពិនិត្យ ABA Merchant App មុន Cancel។",
+                "error"
+            )
+            return redirect(url_for("admin"))
+
+        if latest_payment.get("status") != "expired" or latest_payment.get("monitoring_gap") is True:
+            flash(
+                "មិនអាច Cancel បានទេ៖ Payment មិនទាន់ត្រូវបានបញ្ជាក់ថា expired ដោយសុវត្ថិភាព។ សូមពិនិត្យ ABA Merchant App។",
+                "error"
+            )
+            return redirect(url_for("admin"))
+
+    with db() as con:
+        current = con.execute(
+            "SELECT * FROM orders WHERE id=?", (order_id,)
+        ).fetchone()
+
+        if not current:
+            abort(404)
+
+        if status == "CANCELLED" and current["payment_status"] == "PAID":
+            flash(
+                "Order ត្រូវបានបង់ប្រាក់រួចហើយ។ មិនបាន Cancel ទេ។",
+                "error"
+            )
+            return redirect(url_for("admin"))
+
+        if (
+            status == "CANCELLED"
+            and str(current["khqrpay_payment_id"] or "")
+            != str(old["khqrpay_payment_id"] or "")
+        ):
+            flash(
+                "Payment attempt បានផ្លាស់ប្តូរ។ សូម Refresh ហើយពិនិត្យស្ថានភាពម្ដងទៀត មុន Cancel។",
+                "error"
+            )
+            return redirect(url_for("admin"))
+
+        con.execute(
+            """UPDATE orders SET order_status=?,delivery_url=?,admin_note=?,updated_at=?
+               WHERE id=?""",
+            (status, delivery, note, NOW(), order_id)
+        )
+
+        if (
+            status == "CANCELLED"
+            and current["order_status"] != "CANCELLED"
+            and current["stock_deducted"]
+        ):
+            game = con.execute(
+                "SELECT id FROM games WHERE name=?",
+                (current["game"],)
+            ).fetchone()
+
+            try:
+                qty = int(current["amount"])
+            except:
+                qty = 0
+
+            if game and qty > 0:
+                stockrow = con.execute(
+                    "SELECT quantity FROM game_stock WHERE game_id=?",
+                    (game["id"],)
+                ).fetchone()
+
+                balance = stockrow["quantity"] + qty
+
+                con.execute(
+                    "UPDATE game_stock SET quantity=?,updated_at=? WHERE game_id=?",
+                    (balance, NOW(), game["id"])
+                )
+
+                con.execute(
+                    """INSERT INTO stock_logs
+                       (game_id,change_amount,balance_after,note,created_at)
+                       VALUES(?,?,?,?,?)""",
+                    (
+                        game["id"], qty, balance,
+                        f"Restocked cancelled order {current['order_code']}",
+                        NOW()
+                    )
+                )
+
+                con.execute(
+                    "UPDATE orders SET stock_deducted=0 WHERE id=?",
+                    (order_id,)
+                )
+
+    flash("បានធ្វើបច្ចុប្បន្នភាពការបញ្ជាទិញ។", "success")
+    return redirect(url_for("admin"))
+
+
+@app.get("/admin/catalog")
+@require_admin
+def admin_catalog():
+    with db() as con:
+        games = con.execute(
+            """SELECT g.*,COALESCE(s.quantity,0) stock
+               FROM games g LEFT JOIN game_stock s ON s.game_id=g.id
+               ORDER BY g.id"""
+        ).fetchall()
+
+        packages = con.execute(
+            """SELECT p.*,g.name game_name
+               FROM packages p JOIN games g ON g.id=p.game_id
+               ORDER BY g.id,p.sort_order,p.amount"""
+        ).fetchall()
+
+        logs = con.execute(
+            """SELECT l.*,g.name game_name
+               FROM stock_logs l JOIN games g ON g.id=l.game_id
+               ORDER BY l.id DESC LIMIT 30"""
+        ).fetchall()
+
+    return render_template(
+        "admin_catalog.html",
+        games=games,
+        packages=packages,
+        logs=logs
+    )
+
+
+@app.post("/admin/games/add")
+@require_admin
+def admin_game_add():
+    verify_csrf()
+
+    name = request.form.get("name", "").strip()[:60]
+    slug = request.form.get("slug", "").strip().lower()
+    desc = request.form.get("description", "").strip()[:300]
+    image = request.form.get("image", "").strip()[:120]
+
+    try:
+        uploaded = save_game_image(request.files.get("game_image"))
+
+        if uploaded:
+            image = uploaded
+
+    except ValueError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("admin_catalog"))
+
+    if not name or not slug or not slug.replace("-", "").isalnum():
+        flash(
+            "សូមបញ្ចូលឈ្មោះហ្គេម និង slug ជាអក្សរអង់គ្លេស/លេខ។",
+            "error"
+        )
+
+    else:
+        try:
+            with db() as con:
+                cur = con.execute(
+                    """INSERT INTO games(slug,name,description,image,active,created_at)
+                       VALUES(?,?,?,?,1,?)""",
+                    (slug, name, desc, image, NOW())
+                )
+
+                con.execute(
+                    "INSERT INTO game_stock(game_id,quantity,updated_at) VALUES(?,0,?)",
+                    (cur.lastrowid, NOW())
+                )
+
+            flash("បានបន្ថែមហ្គេមថ្មី។", "success")
+
+        except sqlite3.IntegrityError:
+            flash("Slug នេះមានរួចហើយ។", "error")
+
+    return redirect(url_for("admin_catalog"))
+
+
+@app.post("/admin/games/<int:game_id>/update")
+@require_admin
+def admin_game_update(game_id):
+    verify_csrf()
+
+    name = request.form.get("name", "").strip()[:60]
+    desc = request.form.get("description", "").strip()[:300]
+    image = request.form.get("image", "").strip()[:120]
+    active = 1 if request.form.get("active") == "1" else 0
+
+    try:
+        uploaded = save_game_image(request.files.get("game_image"))
+
+        if uploaded:
+            image = uploaded
+
+    except ValueError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("admin_catalog"))
+
+    with db() as con:
+        con.execute(
+            "UPDATE games SET name=?,description=?,image=?,active=? WHERE id=?",
+            (name, desc, image, active, game_id)
+        )
+
+    flash("បានកែប្រែព័ត៌មានហ្គេម។", "success")
+    return redirect(url_for("admin_catalog"))
+
+
+@app.post("/admin/games/<int:game_id>/delete")
+@require_admin
+def admin_game_delete(game_id):
+    verify_csrf()
+
+    with db() as con:
+        used = con.execute(
+            "SELECT COUNT(*) FROM orders WHERE game=(SELECT name FROM games WHERE id=?)",
+            (game_id,)
+        ).fetchone()[0]
+
+        if used:
+            con.execute(
+                "UPDATE games SET active=0 WHERE id=?",
+                (game_id,)
+            )
+        else:
+            con.execute(
+                "DELETE FROM packages WHERE game_id=?",
+                (game_id,)
+            )
+            con.execute(
+                "DELETE FROM game_stock WHERE game_id=?",
+                (game_id,)
+            )
+            con.execute(
+                "DELETE FROM games WHERE id=?",
+                (game_id,)
+            )
+
+    flash(
+        "បានបិទហ្គេម (រក្សាទុក Order ចាស់)។" if used else "បានលុបហ្គេម។",
+        "success"
+    )
+
+    return redirect(url_for("admin_catalog"))
+
+
+@app.post("/admin/packages/add")
+@require_admin
+def admin_package_add():
+    verify_csrf()
+
+    try:
+        gid = int(request.form["game_id"])
+        amount = int(request.form["amount"])
+        price = float(request.form["price"])
+        name = request.form.get("name", "").strip()[:80] or f"{amount} units"
+
+        if amount <= 0 or price < 0:
+            raise ValueError()
+
+        with db() as con:
+            con.execute(
+                """INSERT INTO packages(game_id,name,amount,price,active,sort_order)
+                   VALUES(?,?,?,?,1,?)""",
+                (gid, name, amount, price, amount)
+            )
+
+        flash("បានបន្ថែម Package។", "success")
+
+    except (ValueError, KeyError, sqlite3.IntegrityError):
+        flash("ព័ត៌មាន Package មិនត្រឹមត្រូវ។", "error")
+
+    return redirect(url_for("admin_catalog"))
+
+
+@app.post("/admin/packages/<int:package_id>/update")
+@require_admin
+def admin_package_update(package_id):
+    verify_csrf()
+
+    try:
+        amount = int(request.form["amount"])
+        price = float(request.form["price"])
+        name = request.form.get("name", "").strip()[:80] or f"{amount} units"
+        active = 1 if request.form.get("active") == "1" else 0
+
+        if amount <= 0 or price < 0:
+            raise ValueError()
+
+        with db() as con:
+            con.execute(
+                """UPDATE packages SET name=?,amount=?,price=?,active=?,sort_order=?
+                   WHERE id=?""",
+                (name, amount, price, active, amount, package_id)
+            )
+
+        flash("បានកែប្រែ Package។", "success")
+
+    except (ValueError, KeyError):
+        flash("ព័ត៌មាន Package មិនត្រឹមត្រូវ។", "error")
+
+    return redirect(url_for("admin_catalog"))
+
+
+@app.post("/admin/packages/<int:package_id>/delete")
+@require_admin
+def admin_package_delete(package_id):
+    verify_csrf()
+
+    with db() as con:
+        con.execute(
+            "UPDATE packages SET active=0 WHERE id=?",
+            (package_id,)
+        )
+
+    flash("បានបិទ Package ដោយរក្សាទុក Order ចាស់។", "success")
+    return redirect(url_for("admin_catalog"))
+
+
+@app.post("/admin/stock/<int:game_id>")
+@require_admin
+def admin_stock_update(game_id):
+    verify_csrf()
+
+    try:
+        change = int(request.form["change"])
+        note = request.form.get("note", "").strip()[:150]
+
+        if change == 0:
+            raise ValueError()
+
+        with db() as con:
+            row = con.execute(
+                "SELECT quantity FROM game_stock WHERE game_id=?",
+                (game_id,)
+            ).fetchone()
+
+            if not row:
+                abort(404)
+
+            balance = row["quantity"] + change
+
+            if balance < 0:
+                raise ValueError()
+
+            con.execute(
+                "UPDATE game_stock SET quantity=?,updated_at=? WHERE game_id=?",
+                (balance, NOW(), game_id)
+            )
+
+            con.execute(
+                """INSERT INTO stock_logs
+                   (game_id,change_amount,balance_after,note,created_at)
+                   VALUES(?,?,?,?,?)""",
+                (game_id, change, balance, note, NOW())
+            )
+
+        flash("បានធ្វើបច្ចុប្បន្នភាពស្តុក។", "success")
+
+    except ValueError:
+        flash("ចំនួនស្តុកមិនត្រឹមត្រូវ។", "error")
+
+    return redirect(url_for("admin_catalog"))
+
+
+@app.get("/admin/settings")
+@require_admin
+def admin_settings():
+    with db() as con:
+        instructions = con.execute(
+            "SELECT value FROM settings WHERE key='aba_instructions'"
+        ).fetchone()["value"]
+
+    return render_template(
+        "admin_settings.html",
+        instructions=instructions
+    )
+
+
+@app.post("/admin/settings")
+@require_admin
+def save_settings():
+    verify_csrf()
+
+    instructions = request.form.get("aba_instructions", "").strip()[:1500]
+
+    with db() as con:
+        con.execute(
+            "INSERT OR REPLACE INTO settings(key,value) VALUES('aba_instructions',?)",
+            (instructions,)
+        )
+
+    flash("បានរក្សាទុកការកំណត់។", "success")
+    return redirect(url_for("admin_settings"))
+
+
+@app.get("/manifest.json")
+def manifest():
+    return send_from_directory(
+        BASE_DIR / "static",
+        "manifest.json",
+        mimetype="application/manifest+json"
+    )
+
+
+@app.get("/service-worker.js")
+def service_worker():
+    return send_from_directory(
+        BASE_DIR / "static",
+        "sw.js",
+        mimetype="application/javascript"
+    )
+
+
+@app.get("/health")
+def health():
+    return {"service": "SARAH STORE", "status": "ok"}
+
+
+if __name__ == "__main__":
+    app.run(
+        host="0.0.0.0",
+        port=int(os.getenv("PORT", 5000)),
+        debug=False
+    )

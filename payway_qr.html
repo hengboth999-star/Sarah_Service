@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}បង់ប្រាក់ ABA | SARAH STORE{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-title">
+    <h1>បង់ប្រាក់តាម ABA KHQR</h1>
+    <p>សូមស្កេន QR ដើម្បីបង់ប្រាក់តាមចំនួនទឹកប្រាក់នៃ Order របស់អ្នក។</p>
+  </div>
+  <section class="panel" style="max-width:650px;margin:0 auto;text-align:center">
+    <div class="summary-line"><span>លេខ Order</span><b>{{ order.order_code }}</b></div>
+    <div class="summary-line"><span>ផលិតផល</span><b>{{ order.product }}</b></div>
+    <div class="summary-total"><span>ត្រូវបង់</span><strong>${{ "%.2f"|format(order.price) }}</strong></div>
+
+    {% if order.payment_status == 'PAID' %}
+      <div id="paymentSuccess" class="notice success" style="margin:24px 0">
+        <div style="font-size:54px;line-height:1">✓</div>
+        <h2 style="margin:8px 0">Payment Received!</h2>
+        <p>ការបង់ប្រាក់របស់អ្នកត្រូវបាន ABA PayWay ផ្ទៀងផ្ទាត់ជោគជ័យ។</p>
+        <b>ស្ថានភាព៖ PAID</b>
+      </div>
+    {% elif qr_error %}
+      <div class="notice error" style="margin:20px 0">{{ qr_error }}</div>
+      <a class="btn full" href="{{ url_for('payway_start', code=order.order_code) }}">សាកល្បងបង្កើត QR ម្តងទៀត</a>
+    {% elif order.payway_qr_image %}
+      <div id="paymentPending">
+        <h2 style="margin:22px 0 10px">ស្កេន QR ដើម្បីបង់ប្រាក់</h2>
+        <img src="{{ order.payway_qr_image }}" alt="ABA KHQR payment code"
+             style="display:block;width:min(100%,330px);height:auto;margin:0 auto 15px;border-radius:12px;background:#fff;padding:10px">
+        {% if order.payway_deeplink %}
+          <a class="btn btn-soft" href="{{ order.payway_deeplink }}">បើក ABA Mobile</a>
+        {% endif %}
+        <p class="notice info" style="margin-top:18px">សូមបង់ប្រាក់តាម QR ខាងលើ។ កុំបិទទំព័រនេះ។ វានឹងពិនិត្យស្ថានភាពដោយស្វ័យប្រវត្តិ។</p>
+        <p style="color:var(--muted);font-size:13px">QR មានសុពលភាព ១៥ នាទី។ បើផុតកំណត់ សូមបង្កើត QR ថ្មី។</p>
+      </div>
+      <div id="paymentSuccess" class="notice success" style="display:none;margin:24px 0">
+        <div style="font-size:54px;line-height:1">✓</div>
+        <h2 style="margin:8px 0">Payment Received!</h2>
+        <p>ការបង់ប្រាក់របស់អ្នកត្រូវបាន ABA PayWay ផ្ទៀងផ្ទាត់ជោគជ័យ។</p>
+        <b>ស្ថានភាព៖ PAID</b>
+      </div>
+      <button id="checkPaymentNow" class="btn btn-soft" type="button" style="margin-top:12px">ពិនិត្យការបង់ប្រាក់ឥឡូវនេះ</button>
+      <p id="paymentCheckMessage" style="color:var(--muted);font-size:13px;margin-top:10px">កំពុងរង់ចាំការបង់ប្រាក់...</p>
+    {% else %}
+      <div class="notice info">មិនទាន់មាន QR សម្រាប់ Order នេះទេ។</div>
+      <a class="btn full" href="{{ url_for('payway_start', code=order.order_code) }}">បង្កើត QR</a>
+    {% endif %}
+
+    <div style="margin-top:22px">
+      <a class="btn btn-soft" href="{{ url_for('order_detail', code=order.order_code) }}">មើលស្ថានភាព Order</a>
+      <p style="font-size:12px;color:var(--muted);margin-top:12px">លេខ Order៖ {{ order.order_code }}</p>
+    </div>
+  </section>
+</div>
+{% if order.payment_status != 'PAID' and not qr_error and (order.payway_qr_image or order.payway_qr_string) %}
+<script>
+(() => {
+  const endpoint = {{ url_for('order_payment_status', code=order.order_code)|tojson }};
+  const pending = document.getElementById('paymentPending');
+  const success = document.getElementById('paymentSuccess');
+  const message = document.getElementById('paymentCheckMessage');
+  const button = document.getElementById('checkPaymentNow');
+  let stopped = false;
+  async function checkPayment() {
+    if (stopped) return;
+    try {
+      const response = await fetch(endpoint, {headers: {'Accept': 'application/json'}, cache: 'no-store'});
+      if (!response.ok) throw new Error('status unavailable');
+      const data = await response.json();
+      if (data.paid) {
+        stopped = true;
+        if (pending) pending.style.display = 'none';
+        if (success) success.style.display = 'block';
+        if (button) button.style.display = 'none';
+        if (message) message.textContent = 'ការបង់ប្រាក់បានទទួល និងផ្ទៀងផ្ទាត់រួចរាល់។';
+      } else if (message) {
+        message.textContent = 'មិនទាន់ទទួលការបញ្ជាក់ពី ABA ទេ។ កំពុងពិនិត្យបន្ត...';
+      }
+    } catch (error) {
+      if (message) message.textContent = 'មិនអាចពិនិត្យស្ថានភាពបានទេ។ សូមសាកល្បងម្ដងទៀត។';
+    }
+  }
+  if (button) button.addEventListener('click', checkPayment);
+  checkPayment();
+  const timer = setInterval(() => {
+    if (stopped) clearInterval(timer);
+    else checkPayment();
+  }, 4000);
+})();
+</script>
+{% endif %}
+{% endblock %}

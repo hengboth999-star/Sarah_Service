@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.pyc
+sarah_store.db
+uploads/*
+!uploads/.gitkeep
+.venv/
+
+# Uploaded game logos (keep this folder in deployment)
+!static/game-uploads/
+
+.pytest_cache/

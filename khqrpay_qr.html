@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}បង់ប្រាក់ KHQR | SARAH STORE{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-title">
+    <h1>បង់ប្រាក់តាម KHQR</h1>
+    <p>សូមស្កេន KHQR ដោយប្រើកម្មវិធីធនាគារណាមួយនៅកម្ពុជា។</p>
+  </div>
+  <section class="panel" style="max-width:650px;margin:0 auto;text-align:center">
+    <div class="summary-line"><span>លេខ Order</span><b>{{ order.order_code }}</b></div>
+    <div class="summary-line"><span>ផលិតផល</span><b>{{ order.product }}</b></div>
+    <div class="summary-total"><span>តម្លៃ Order (USD)</span><strong>${{ "%.2f"|format(order.price) }}</strong></div>
+    {% if order.khqrpay_amount and order.khqrpay_currency %}
+      <div class="summary-line"><span>ចំនួនដែលអតិថិជនត្រូវបង់</span><b>{{ order.khqrpay_amount }} {{ order.khqrpay_currency }}</b></div>
+      {% if order.khqrpay_conversion_rate %}<div class="summary-line"><span>Conversion rate របស់ Payment</span><b>{{ order.khqrpay_conversion_rate }} KHR/USD</b></div>{% endif %}
+    {% endif %}
+    {% if order.payment_status == 'PAID' %}
+      <div class="notice success" style="margin:24px 0"><div style="font-size:54px">✓</div><h2>Payment Received!</h2><p>ការបង់ប្រាក់ត្រូវបានផ្ទៀងផ្ទាត់ដោយ KHQRPay។</p><b>ស្ថានភាព៖ PAID</b></div>
+    {% elif waiting_late_payment %}
+      <div class="notice info" style="margin:20px 0">QR នេះបានផុតកំណត់ហើយ។ KHQRPay នៅតែអាចរកឃើញការបង់ប្រាក់យឺតរហូតដល់ ៦០ នាទីក្រោយ expires_at។ សូមកុំបង្កើត ឬបង់ QR ថ្មីក្នុងរយៈពេលរង់ចាំ ៧០ នាទី។ បើអ្នកបានបង់រួច សូមពិនិត្យ ABA Merchant App។</div>
+      <a class="btn btn-soft" href="{{ url_for('khqrpay_start', code=order.order_code) }}">ពិនិត្យម្ដងទៀត / Refresh</a>
+    {% elif qr_error %}
+      <div class="notice error" style="margin:20px 0">{{ qr_error }}</div>
+      <a class="btn full" href="{{ url_for('khqrpay_start', code=order.order_code) }}">សាកល្បងបង្កើត KHQR ម្តងទៀត</a>
+    {% elif order.khqrpay_qr_string and qr_image_url %}
+      <div id="paymentPending">
+        <h2 style="margin:22px 0 10px">ស្កេន KHQR ដើម្បីបង់ប្រាក់</h2>
+        <img src="{{ qr_image_url }}" alt="KHQR payment code" style="display:block;width:min(100%,330px);height:auto;margin:0 auto 15px;border-radius:12px;background:#fff;padding:10px">
+        <p class="notice info" style="margin-top:18px">សូមបង់ប្រាក់តាម QR ខាងលើ។ ការបង់ប្រាក់នឹងត្រូវបានផ្ទៀងផ្ទាត់ដោយស្វ័យប្រវត្តិ។</p>
+        <p style="color:var(--muted);font-size:13px">ផុតកំណត់៖ {{ order.khqrpay_expires_at or '—' }}</p>
+      </div>
+    {% elif order.khqrpay_checkout_url %}
+      <a class="btn full" href="{{ order.khqrpay_checkout_url }}">បន្តទៅការបង់ប្រាក់</a>
+    {% else %}
+      <div class="notice info">មិនទាន់មាន KHQR សម្រាប់ Order នេះទេ។</div>
+      <a class="btn full" href="{{ url_for('khqrpay_start', code=order.order_code) }}">បង្កើត KHQR</a>
+    {% endif %}
+    {% if order.payment_status != 'PAID' and not qr_error %}
+      <p id="paymentCheckMessage" style="color:var(--muted);font-size:13px;margin-top:12px">កំពុងរង់ចាំការបង់ប្រាក់...</p>
+    {% endif %}
+    <div style="margin-top:22px"><a class="btn btn-soft" href="{{ url_for('order_detail', code=order.order_code) }}">មើលស្ថានភាព Order</a></div>
+  </section>
+</div>
+{% if order.payment_status != 'PAID' and not qr_error %}
+<script>
+(() => {
+  const endpoint = {{ url_for('order_payment_status', code=order.order_code)|tojson }};
+  const message = document.getElementById('paymentCheckMessage');
+  let stopped = false;
+  async function checkPayment() {
+    if (stopped) return;
+    try {
+      const response = await fetch(endpoint, {headers:{'Accept':'application/json'}, cache:'no-store'});
+      if (!response.ok) return;
+      const data = await response.json();
+      if (data.paid) { stopped = true; window.location.reload(); }
+      else if (message) message.textContent = 'មិនទាន់ទទួលការបញ្ជាក់ពី KHQRPay ទេ។ កំពុងរង់ចាំ Webhook...';
+    } catch (error) {
+      if (message) message.textContent = 'មិនអាចពិនិត្យស្ថានភាពបានទេ។';
+    }
+  }
+  checkPayment();
+  const timer = setInterval(() => { if (stopped) clearInterval(timer); else checkPayment(); }, 8000);
+})();
+</script>
+{% endif %}
+{% endblock %}
