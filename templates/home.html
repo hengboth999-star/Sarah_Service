@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 {% block title %}SARAH SERVICE | Robux Send{% endblock %}
 {% block content %}
@@ -46,38 +47,54 @@
     background: #102d65;
     isolation: isolate;
 }
-/* Real artwork banners */
-.ssx-image-promo { background:#fff; }
+
+/* BIG PREMIUM IMAGE BANNERS */
+.ssx-image-promo {
+    background: #102d65;
+    margin: 35px auto 40px;
+    border-radius: 26px;
+    overflow: hidden;
+    box-shadow: 0 25px 65px rgba(24,77,157,.25);
+}
+
 .ssx-image-promo .ssx-promo-slide {
-    display:block;
-    flex:0 0 100%;
-    min-width:100%;
-    min-height:0;
-    height:auto;
-    padding:0;
-    overflow:hidden;
-    background:#fff;
+    display: block;
+    flex: 0 0 100%;
+    min-width: 100%;
+    height: 340px;
+    min-height: 340px;
+    padding: 0;
+    overflow: hidden;
+    background: #102d65;
 }
+
 .ssx-image-promo .ssx-promo-slide::before,
-.ssx-image-promo .ssx-promo-slide::after { display:none; }
+.ssx-image-promo .ssx-promo-slide::after {
+    display: none;
+}
+
 .ssx-image-promo .ssx-promo-slide img {
-    display:block;
-    width:100%;
-    height:auto;
-    object-fit:contain;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
 }
+
 .ssx-image-promo .ssx-promo-controls {
-    left:16px;
-    right:16px;
-    bottom:12px;
+    left: 18px;
+    right: 18px;
+    bottom: 16px;
 }
+
 .ssx-image-promo .ssx-promo-dots,
 .ssx-image-promo .ssx-promo-arrows {
-    padding:6px 8px;
-    border-radius:99px;
-    background:rgba(10,30,65,.48);
-    backdrop-filter:blur(8px);
+    padding: 6px 8px;
+    border-radius: 99px;
+    background: rgba(10,30,65,.48);
+    backdrop-filter: blur(8px);
 }
+
 .ssx-promo-track {
     display: flex;
     width: 100%;
@@ -271,11 +288,27 @@
     .ssx-trust { grid-template-columns:1fr;gap:9px;margin-bottom:42px; }
 }
 @media(max-width:600px) {
-    .ssx-image-promo { margin:14px auto 18px; border-radius:14px; }
-    .ssx-image-promo .ssx-promo-controls { left:8px; right:8px; bottom:6px; }
-    .ssx-image-promo .ssx-promo-arrow { width:27px; height:27px; font-size:15px; }
+    /* Larger mobile poster */
+    .ssx-image-promo {
+        margin: 22px auto 28px;
+        border-radius: 22px;
+    }
+    .ssx-image-promo .ssx-promo-slide {
+        height: 260px;
+        min-height: 260px;
+    }
+    .ssx-image-promo .ssx-promo-controls {
+        left: 12px;
+        right: 12px;
+        bottom: 10px;
+    }
+    .ssx-image-promo .ssx-promo-arrow {
+        width: 30px;
+        height: 30px;
+        font-size: 16px;
+    }
     .ssx-image-promo .ssx-promo-dot { width:6px; height:6px; }
-    .ssx-image-promo .ssx-promo-dot.active { width:17px; }
+    .ssx-image-promo .ssx-promo-dot.active { width:19px; }
 
     .ssx-wrap { width:calc(100% - 24px); }
     .ssx-promo { margin:17px auto 19px;border-radius:19px; }
@@ -408,7 +441,6 @@
     .ssx-theme-row { margin:12px 0 -7px; }
     .ssx-theme-toggle { padding:8px 11px;font-size:10px; }
 }
-
 </style>
 
 <div class="ssx-home">
