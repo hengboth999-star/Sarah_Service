@@ -15,7 +15,7 @@
     <div id="paymentSuccess" class="notice success" style="margin-top:18px;{% if order.payment_status!='PAID' %}display:none{% endif %}">
       <div style="font-size:42px;line-height:1">✓</div>
       <h2 style="margin:6px 0">Payment Received!</h2>
-      <p>ការបង់ប្រាក់របស់អ្នកត្រូវបាន KHQRPay ផ្ទៀងផ្ទាត់ជោគជ័យ។</p>
+      <p>ការបង់ប្រាក់របស់អ្នកត្រូវបានផ្ទៀងផ្ទាត់ជោគជ័យ។</p>
     </div>
 
     <div class="steps">
@@ -48,9 +48,9 @@
     {% if order.admin_note %}<div class="notice info">សារពី Admin៖ {{ order.admin_note }}</div>{% endif %}
 
     <h3 style="font-size:14px;margin-top:25px">ការទូទាត់</h3>
-    {% if order.payment_status=='PENDING' and order.payment_method in ['KHQRPay','ABA'] %}
-      <div id="paymentPendingNotice" class="notice info">សូមបង់ប្រាក់តាម KHQR។ បន្ទាប់ពី KHQRPay ផ្ទៀងផ្ទាត់ជោគជ័យ ស្ថានភាពនឹងប្តូរដោយស្វ័យប្រវត្តិ។</div>
-      <a id="payButton" class="btn full" href="{{ url_for('khqrpay_start',code=order.order_code) }}">បង្ហាញ KHQR / បន្តបង់ប្រាក់ →</a>
+    {% if order.payment_status=='PENDING' and order.payment_method in ['Dalo','KHQRPay','ABA'] %}
+      <div id="paymentPendingNotice" class="notice info">សូមបង់ប្រាក់តាម ABA KHQR។ បន្ទាប់ពី Dalo ផ្ទៀងផ្ទាត់ជោគជ័យ ស្ថានភាពនឹងប្តូរដោយស្វ័យប្រវត្តិ។</div>
+      <a id="payButton" class="btn full" href="{{ url_for('dalo_start',code=order.order_code) }}">បង្ហាញ KHQR / បន្តបង់ប្រាក់ →</a>
     {% elif order.payment_status=='PAID' %}
       <div class="notice success">✓ Payment Received! ការបង់ប្រាក់ត្រូវបានផ្ទៀងផ្ទាត់រួចរាល់។</div>
     {% else %}
