@@ -30,6 +30,10 @@ CONTACT_HANDLE = os.getenv("CONTACT_HANDLE", "sarah168hd")
 STORE_NAME = "SARAH STORE"
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
+DALO_BASE_URL = os.getenv("DALO_BASE_URL", "https://dalodesk.com").rstrip("/")
+DALO_API_KEY = os.getenv("DALO_API_KEY", "").strip()
+DALO_WEBHOOK_SECRET = os.getenv("DALO_WEBHOOK_SECRET", "").strip()
+DALO_CONFIGURED = bool(DALO_API_KEY and DALO_WEBHOOK_SECRET)
 KHQRPAY_BASE_URL = "https://khqrpay.dev"
 KHQRPAY_SECRET_KEY = os.getenv("KHQRPAY_SECRET_KEY", "").strip()
 KHQRPAY_WEBHOOK_SECRET = os.getenv("KHQRPAY_WEBHOOK_SECRET", "").strip()
@@ -112,6 +116,19 @@ def init_db():
             event_id TEXT PRIMARY KEY, event_type TEXT NOT NULL, payment_id TEXT DEFAULT '',
             payload TEXT NOT NULL, received_at TEXT NOT NULL, processed INTEGER NOT NULL DEFAULT 0
         )""")
+
+        for column, definition in [
+            ("dalo_payment_id", "TEXT DEFAULT ''"), ("dalo_status", "TEXT DEFAULT ''"),
+            ("dalo_checkout_url", "TEXT DEFAULT ''"), ("dalo_qr_string", "TEXT DEFAULT ''"),
+            ("dalo_qr_image_url", "TEXT DEFAULT ''"), ("dalo_expires_at", "TEXT DEFAULT ''"),
+            ("dalo_attempt", "INTEGER NOT NULL DEFAULT 0")
+        ]:
+            if not column_exists(con, "orders", column):
+                con.execute(f"ALTER TABLE orders ADD COLUMN {column} {definition}")
+        con.execute("""CREATE TABLE IF NOT EXISTS dalo_events (
+            delivery_id TEXT PRIMARY KEY, event_id TEXT NOT NULL, event_type TEXT NOT NULL,
+            payment_id TEXT DEFAULT '', payload TEXT NOT NULL, received_at TEXT NOT NULL,
+            processed INTEGER NOT NULL DEFAULT 0)""")
 
         # Seed games only once; existing catalog records are never overwritten.
         con.execute(
@@ -489,6 +506,132 @@ def create_khqrpay_payment(order):
         ).fetchone()
 
     return dict(saved)
+
+
+class DaloAPIError(RuntimeError):
+    def __init__(self, code, status):
+        self.code, self.status = code, status
+        super().__init__(f"Dalo API error ({status}): {code}")
+
+
+def dalo_request(method, path, payload=None, idempotency_key=None):
+    if not DALO_API_KEY:
+        raise RuntimeError("DALO_API_KEY is not configured.")
+    headers = {"Authorization": f"Bearer {DALO_API_KEY}", "Accept": "application/json"}
+    data = None
+    if payload is not None:
+        data = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    if idempotency_key:
+        headers["Idempotency-Key"] = idempotency_key
+    req = urllib.request.Request(DALO_BASE_URL + path, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        try:
+            details = json.loads(exc.read().decode("utf-8", errors="replace"))
+        except (ValueError, TypeError):
+            details = {}
+        raise DaloAPIError(str(details.get("error") or details.get("code") or "api_error"), exc.code) from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError("Could not connect to Dalo.") from exc
+
+
+def create_dalo_payment(order):
+    with db() as con:
+        current = con.execute("SELECT * FROM orders WHERE id=?", (order["id"],)).fetchone()
+        if not current: raise RuntimeError("Order not found.")
+        current = dict(current)
+    if current["payment_status"] == "PAID": return current
+    if current.get("dalo_checkout_url") and current.get("dalo_status") in {"pending", "scanned"}:
+        return current
+    attempt = int(current.get("dalo_attempt") or 0) + 1
+    idem = f"{current['order_code']}-dalo-{attempt}"
+    with db() as con:
+        con.execute("UPDATE orders SET dalo_attempt=?,dalo_status='creating',updated_at=? WHERE id=? AND payment_status!='PAID'",
+                    (attempt, NOW(), current["id"]))
+    payment = dalo_request("POST", "/v1/payments", {
+        "amount": f"{float(current['price']):.2f}", "currency": "USD",
+        "reference_id": current["order_code"],
+        "success_url": url_for("order_detail", code=current["order_code"], _external=True)
+    }, idem)
+    if not isinstance(payment, dict) or not payment.get("id") or not payment.get("checkout_url"):
+        raise RuntimeError("Dalo returned an incomplete payment response.")
+    with db() as con:
+        con.execute("""UPDATE orders SET dalo_payment_id=?,dalo_status=?,dalo_checkout_url=?,
+            dalo_qr_string=?,dalo_qr_image_url=?,dalo_expires_at=?,updated_at=?
+            WHERE id=? AND payment_status!='PAID'""",
+            (str(payment.get("id") or ""), str(payment.get("status") or "pending"),
+             str(payment.get("checkout_url") or ""), str(payment.get("qr_string") or ""),
+             str(payment.get("qr_image_url") or ""), str(payment.get("expires_at") or ""),
+             NOW(), current["id"]))
+        return dict(con.execute("SELECT * FROM orders WHERE id=?", (current["id"],)).fetchone())
+
+
+def _valid_dalo_signature(raw, header, secret, now=None):
+    if not secret or not header: return False
+    m = re.fullmatch(r"t=(\\d+),v1=([0-9a-f]{64})", header.strip())
+    if not m: return False
+    ts = int(m.group(1))
+    current = int(now if now is not None else datetime.now(timezone.utc).timestamp())
+    if abs(current-ts) > 300: return False
+    digest = hmac.new(secret.encode(), str(ts).encode()+b"."+raw, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(digest, m.group(2))
+
+
+def _dalo_amount_matches(payment, order):
+    from decimal import Decimal, InvalidOperation
+    try:
+        return (Decimal(str(payment.get("amount"))).quantize(Decimal("0.01")) ==
+                Decimal(str(order["price"])).quantize(Decimal("0.01")) and
+                str(payment.get("currency") or "").upper() == "USD")
+    except (InvalidOperation, TypeError, ValueError):
+        return False
+
+
+@app.post("/webhooks/dalo")
+def dalo_webhook():
+    raw = request.get_data(cache=False, as_text=False)
+    if len(raw) > 32768: return jsonify(ok=False), 413
+    if not DALO_WEBHOOK_SECRET: return jsonify(ok=False, error="not_configured"), 503
+    if not _valid_dalo_signature(raw, request.headers.get("X-KHQR-Signature",""), DALO_WEBHOOK_SECRET):
+        return jsonify(ok=False, error="invalid_signature"), 401
+    try: event = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError): return jsonify(ok=False, error="invalid_json"), 400
+    if not isinstance(event,dict) or not event.get("id") or not event.get("type"):
+        return jsonify(ok=False, error="invalid_event"), 400
+    payment = (event.get("data") or {}).get("payment")
+    if not isinstance(payment,dict): return jsonify(ok=False,error="invalid_payment"),400
+    etype = str(event["type"]); delivery = request.headers.get("X-KHQR-Delivery","")
+    if not delivery or request.headers.get("X-KHQR-Event","") != etype:
+        return jsonify(ok=False,error="invalid_headers"),400
+    pid = str(payment.get("id") or ""); notify_code = None
+    with db() as con:
+        try:
+            con.execute("""INSERT INTO dalo_events(delivery_id,event_id,event_type,payment_id,payload,received_at,processed)
+                VALUES(?,?,?,?,?,?,0)""",(delivery,str(event["id"]),etype,pid,raw.decode(),NOW()))
+        except sqlite3.IntegrityError: return jsonify(ok=True,duplicate=True),200
+        live = event.get("livemode") is True and payment.get("livemode") is True and request.headers.get("X-KHQR-Livemode","").lower()=="true"
+        if etype != "payment.completed" or not live or payment.get("test") is True or payment.get("status")!="paid":
+            con.execute("UPDATE dalo_events SET processed=1 WHERE delivery_id=?",(delivery,))
+            return jsonify(ok=True,ignored=True),200
+        ref = str(payment.get("reference_id") or "")
+        order = con.execute("SELECT * FROM orders WHERE order_code=?",(ref,)).fetchone()
+        if not order:
+            con.execute("UPDATE dalo_events SET processed=1 WHERE delivery_id=?",(delivery,))
+            return jsonify(ok=True,ignored=True),200
+        if (pid and order["dalo_payment_id"] and pid != order["dalo_payment_id"]) or not _dalo_amount_matches(payment,order):
+            con.execute("UPDATE dalo_events SET processed=1 WHERE delivery_id=?",(delivery,))
+            return jsonify(ok=True,ignored=True,reason="payment_mismatch"),200
+        if order["payment_status"] != "PAID":
+            con.execute("""UPDATE orders SET payment_status='PAID',payment_verified_at=?,dalo_status='paid',
+                dalo_payment_id=?,updated_at=? WHERE id=? AND payment_status!='PAID'""",(NOW(),pid,NOW(),order["id"]))
+            notify_code = ref
+        con.execute("UPDATE dalo_events SET processed=1 WHERE delivery_id=?",(delivery,))
+    if notify_code:
+        threading.Thread(target=_notify_khqr_paid_order,args=(notify_code,),daemon=True).start()
+    return jsonify(ok=True),200
 
 
 def parse_iso_datetime(value):
@@ -957,7 +1100,7 @@ def create_order():
     contact = request.form.get("contact", "").strip()[:100]
     username = request.form.get("game_username", "").strip()[:60]
 
-    method = "KHQRPay"
+    method = "Dalo"
     roblox_profile = None
 
     with db() as con:
@@ -1068,14 +1211,6 @@ def create_order():
 
     notify_order(created)
 
-    if KHQRPAY_CONFIGURED and method == "KHQRPay":
-        return redirect(url_for("khqrpay_start", code=code))
-
-    flash(
-        "KHQRPay API key ឬ Webhook Secret មិនទាន់បានកំណត់នៅ Render Environment Variables ទេ។",
-        "error"
-    )
-
     return redirect(url_for("order_detail", code=code))
 
 
@@ -1140,7 +1275,29 @@ def khqrpay_start(code):
         ), 502
 
 
-@app.get("/api/order/<code>/payment-status")
+@app.get("/dalo/start/<code>")
+def dalo_start(code):
+    if not DALO_CONFIGURED:
+        flash("Dalo API Key ឬ Webhook Secret មិនទាន់បានកំណត់នៅ Render ទេ។","error")
+        return redirect(url_for("order_detail",code=code))
+    with db() as con:
+        order=con.execute("SELECT * FROM orders WHERE order_code=?",(code.upper(),)).fetchone()
+    if not order: abort(404)
+    if order["payment_status"]=="PAID": return redirect(url_for("order_detail",code=code))
+    try:
+        payment=create_dalo_payment(order)
+        return redirect(payment["dalo_checkout_url"])
+    except DaloAPIError as exc:
+        app.logger.exception("Dalo payment creation failed for %s",code)
+        flash("Dalo កំពុងមានបញ្ហា។ សូមសាកល្បងម្ដងទៀតបន្តិចទៀត។" if exc.status in (409,503) else "មិនអាចបង្កើតការបង់ប្រាក់បានទេ។ សូមទាក់ទង Admin។","error")
+        return redirect(url_for("order_detail",code=code))
+    except Exception:
+        app.logger.exception("Dalo payment creation failed for %s",code)
+        flash("មានបញ្ហាក្នុងការបង្កើតការបង់ប្រាក់។ សូមសាកល្បងម្ដងទៀត។","error")
+        return redirect(url_for("order_detail",code=code))
+
+
+@app.get("/api/order/<code>/payment-status")@app.get("/api/order/<code>/payment-status")
 def order_payment_status(code):
     with db() as con:
         order = con.execute(
