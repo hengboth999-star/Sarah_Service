@@ -571,7 +571,7 @@ def create_dalo_payment(order):
 
 def _valid_dalo_signature(raw, header, secret, now=None):
     if not secret or not header: return False
-    m = re.fullmatch(r"t=(\\d+),v1=([0-9a-f]{64})", header.strip())
+    m = re.fullmatch(r"t=(\d+),v1=([0-9a-f]{64})", header.strip())
     if not m: return False
     ts = int(m.group(1))
     current = int(now if now is not None else datetime.now(timezone.utc).timestamp())
