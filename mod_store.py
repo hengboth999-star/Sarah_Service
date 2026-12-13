@@ -142,15 +142,22 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
             rows = c.execute("""SELECT p.*,(SELECT COUNT(*) FROM mod_keys k WHERE k.product_id=p.id
                 AND k.duration=p.duration AND k.status='AVAILABLE') stock
                 FROM mod_products p WHERE p.active=1 ORDER BY p.id""").fetchall()
-        matches = [dict(p) for p in rows if brand_slug_fn(p["name"]) == brand_slug]
+        names = sorted({p["name"] for p in rows},
+            key=lambda n: max((p["id"] for p in rows if p["name"] == n), default=0), reverse=True)
+        used = {}
+        selected_name = None
+        for name in names:
+            base = brand_slug(name)
+            used[base] = used.get(base, 0) + 1
+            candidate = base if used[base] == 1 else base + "-" + str(used[base])
+            if candidate == brand_slug:
+                selected_name = name
+                break
+        matches = [dict(p) for p in rows if selected_name and p["name"] == selected_name]
         if not matches:
             abort(404)
         return render_template("mod_durations.html", brand_name=matches[0]["name"],
             description=matches[0]["description"], image_url=matches[0]["image_url"], products=matches)
-
-    def brand_slug_fn(name):
-        import re
-        return re.sub(r"[^a-z0-9]+", "-", str(name).lower()).strip("-") or "mod"
 
     @bp.get("/mods/product/<int:product_id>")
     def product_detail(product_id):
