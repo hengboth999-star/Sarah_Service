@@ -134,6 +134,12 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
                 currency,amount,install_url,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)""",
                 (code, product_id, p["name"], p["duration"], name, contact, currency, price, p["install_url"], now()))
         try:
+            telegram_notify("🛒 NEW MOD ORDER\\nOrder: " + code + "\\nProduct: " + p["name"] +
+                "\\nDuration: " + p["duration"] + "\\nAmount: " + str(price) + " " + currency +
+                "\\nCustomer: " + name + "\\nContact: " + contact)
+        except Exception:
+            current_app.logger.exception("MOD new-order Telegram notification failed")
+        try:
             pay = gateway("/api/payment/generate-qr", {"amount": round(price, 2), "currency": currency, "orderId": code}, code)
             if pay.get("success") is not True or not pay.get("qrString"):
                 raise RuntimeError("Payment gateway មិនបានផ្ញើ QR code ត្រឹមត្រូវ។")
