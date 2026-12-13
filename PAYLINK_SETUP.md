@@ -9,9 +9,9 @@ Set these in the SARAH SERVICE Render service. Never put live values in GitHub o
 - `PAYLINK_API_BASE_URL` = `https://paylinkapibank.com`
 - `PAYLINK_API_KEY` = your newly rotated private API key
 - `PAYLINK_WEBHOOK_SECRET` = your newly rotated webhook secret
-- `PAYLINK_KHR_PER_USD` = the KHR-per-USD rate you choose for Robux orders (required for KHR checkout)
+- `PAYLINK_KHR_PER_USD` = `4100` (1 USD = 4,100 KHR; this is the selected rate for Robux KHR checkout)
 
-The integration intentionally does not guess an exchange rate. If `PAYLINK_KHR_PER_USD` is missing, USD checkout works, but a KHR Robux payment cannot be generated.
+The integration defaults to 4,100 KHR per USD. The Render service environment variable is also set to `4100`; change it in Render if you later choose a different rate.
 
 ## Webhook endpoints
 
@@ -31,6 +31,6 @@ Both endpoints verify the `X-Signature` header using `PAYLINK_WEBHOOK_SECRET`. T
 
 1. Rotate any API key or webhook secret that was included in a PDF, chat, screenshot, or public repository.
 2. Put only the replacement credentials in Render Environment Variables.
-3. Set the KHR exchange rate you intend to charge.
+3. Confirm the KHR exchange rate remains 4,100 KHR per USD.
 4. Ask Paylink to confirm the exact webhook event shape and that the payment-check response includes `tranId`, `amount`, and `currency`. The app refuses to mark Robux paid if these cannot be matched to the stored order.
 5. Test a small USD order and a small KHR order before announcing the payment method.
