@@ -2,19 +2,17 @@
 {% block title %}Free Fire MODs | SARAH SERVICE{% endblock %}
 {% block content %}
 <section class="container" style="padding:36px 0 64px">
-<div class="page-title"><h1>Free Fire MOD Store</h1><p>ជ្រើសរើស MOD និងរយៈពេលប្រើប្រាស់ដែលអ្នកចង់បាន។</p></div>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px">
-{% for p in products %}<article class="panel" style="overflow:hidden">
-{% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}" style="width:100%;height:170px;object-fit:cover;border-radius:12px">{% endif %}
-<h2>{{ p.name }}</h2><p>{{ p.description }}</p><p><b>រយៈពេល:</b> {{ p.duration }}</p>
-<p><b>តម្លៃ USD:</b> {{ p.price_usd }} $</p><p><b>តម្លៃ KHR:</b> {{ p.price_khr }} ៛</p><p><b>ស្តុក Key:</b> {{ p.stock }}</p>
-{% if p.stock > 0 and (p.price_usd > 0 or p.price_khr > 0) %}
-<form method="post" action="{{ url_for('mod_store.buy',product_id=p.id) }}" style="display:grid;gap:9px">
-<input name="customer_name" placeholder="ឈ្មោះរបស់អ្នក" required maxlength="80">
-<input name="contact" placeholder="Telegram ឬលេខទូរស័ព្ទ" required maxlength="100">
-<select name="currency"><option value="USD">USD ($)</option><option value="KHR">KHR (៛)</option></select>
-<button class="btn full">ទិញឥឡូវនេះ</button></form>
-{% else %}<button class="btn full" disabled>អស់ស្តុក / មិនទាន់កំណត់តម្លៃ</button>{% endif %}
-</article>{% else %}<div class="panel">មិនទាន់មាន MOD សម្រាប់លក់ទេ។</div>{% endfor %}
-</div></section>
+  <div class="page-title"><h1>Free Fire MOD</h1><p>ជ្រើសរើស MOD ដែលអ្នកចង់ប្រើប្រាស់។</p></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:18px">
+    {% for p in products %}
+    <a class="panel" href="{{ url_for('mod_store.product_detail', product_id=p.id) }}" style="display:block;color:inherit;text-decoration:none;overflow:hidden">
+      {% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}" style="width:100%;height:190px;object-fit:cover;border-radius:12px">{% else %}<div style="height:150px;border-radius:12px;background:linear-gradient(135deg,#102b55,#2878f0);display:grid;place-items:center;color:white;font-size:52px">🔥</div>{% endif %}
+      <h2 style="margin:14px 0 6px">{{ p.name }}</h2><p>{{ p.description }}</p>
+      <p><b>មានរយៈពេលច្រើនជម្រើស</b></p>
+      {% if p.stock > 0 %}<span class="ssx-service-tag">មានស្តុក {{ p.stock }}</span>{% else %}<span class="ssx-service-tag soon">Out of stock</span>{% endif %}
+      <p style="margin-top:16px"><span class="btn full">មើលព័ត៌មាន MOD ↗</span></p>
+    </a>
+    {% else %}<div class="panel">មិនទាន់មាន MOD សម្រាប់លក់ទេ។</div>{% endfor %}
+  </div>
+</section>
 {% endblock %}
