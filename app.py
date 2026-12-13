@@ -1177,7 +1177,10 @@ def create_order():
     contact = request.form.get("contact", "").strip()[:100]
     username = request.form.get("game_username", "").strip()[:60]
 
-    method = "Dalo"
+    method = "Paylink"
+    currency = request.form.get("currency", "USD").upper()
+    if currency not in {"USD", "KHR"}:
+        abort(400)
     roblox_profile = None
 
     with db() as con:
@@ -1233,9 +1236,9 @@ def create_order():
         con.execute(
             """INSERT INTO orders(
                    order_code,game,product,amount,price,customer_name,contact,game_username,
-                   payment_method,created_at,updated_at,roblox_user_id,roblox_avatar,customer_token
+                   payment_method,created_at,updated_at,roblox_user_id,roblox_avatar,customer_token,paylink_currency
                )
-               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 code,
                 package["game_name"],
@@ -1250,7 +1253,8 @@ def create_order():
                 now,
                 roblox_profile["id"] if roblox_profile else "",
                 roblox_profile["avatar"] if roblox_profile else "",
-                customer_token
+                customer_token,
+                currency
             )
         )
 
