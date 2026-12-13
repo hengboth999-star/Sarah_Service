@@ -532,6 +532,20 @@
                     <span class="ssx-service-arrow">↗</span>
                 </a>
                 {% endfor %}
+                <a class="ssx-service-card ssx-reveal" href="{{ url_for('mod_store.catalog') }}">
+                    <div class="ssx-service-mark"><strong>MOD</strong></div>
+                    <div class="ssx-service-copy">
+                        <div class="ssx-service-kicker">SARAH SERVICE / FREE FIRE</div>
+                        <h3>FREE FIRE MOD</h3>
+                        <p>ជ្រើសរើស REZZX, PHANTOM, PRIME MOD និងរយៈពេលប្រើប្រាស់។</p>
+                        {% if mod_brand_count|default(0) > 0 %}
+                            <span class="ssx-service-tag">មាន {{ mod_brand_count }} MOD</span>
+                        {% else %}
+                            <span class="ssx-service-tag soon">មើល MOD ទាំងអស់</span>
+                        {% endif %}
+                    </div>
+                    <span class="ssx-service-arrow">↗</span>
+                </a>
             </div>
         </section>
 
