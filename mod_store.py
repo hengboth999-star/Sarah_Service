@@ -1,6 +1,7 @@
 import os, sqlite3, secrets, json, hmac, hashlib, urllib.request, urllib.error
 from datetime import datetime, timezone
-from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify, session, current_app
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify, session, current_app, send_file
+import io
 
 def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
     bp = Blueprint("mod_store", __name__)
@@ -154,6 +155,19 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
         return render_template("mod_payment.html", order={"order_code":code,"product_name":p["name"],
             "duration":p["duration"],"currency":currency,"amount":price,"qr_string":pay["qrString"],
             "deep_link":pay.get("deepLink") or ""})
+
+    @bp.get("/mods/qr/<code>.png")
+    def qr_image(code):
+        with db() as c:
+            order = c.execute("SELECT qr_string FROM mod_orders WHERE order_code=?", (code,)).fetchone()
+        if not order or not order["qr_string"]:
+            abort(404)
+        import qrcode
+        image = qrcode.make(order["qr_string"])
+        output = io.BytesIO()
+        image.save(output, format="PNG")
+        output.seek(0)
+        return send_file(output, mimetype="image/png", max_age=0)
 
     @bp.get("/mods/status/<code>")
     def payment_status(code):
