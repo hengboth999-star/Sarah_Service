@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ brand_name }} | Free Fire MOD{% endblock %}
+{% block content %}
+<section class="container" style="padding:34px 0 70px">
+  <p><a href="{{ url_for('mod_store.catalog') }}">← Free Fire MOD</a></p>
+  <div class="mod-brand-heading">
+    {% if image_url %}<img src="{{ image_url }}" alt="{{ brand_name }} logo" onerror="this.style.display='none'">{% else %}<div class="mod-brand-fallback">{{ brand_name[:1]|upper }}</div>{% endif %}
+    <div><small>FREE FIRE MOD</small><h1>{{ brand_name }}</h1><p>{{ description }}</p></div>
+  </div>
+  <h2 style="margin:28px 0 16px">ជ្រើសរើសរយៈពេល</h2>
+  <div class="mod-duration-grid">
+    {% for p in products %}
+    <a class="mod-duration-card" href="{{ url_for('mod_store.product_detail', product_id=p.id) }}">
+      <div><small>រយៈពេលប្រើប្រាស់</small><h2>{{ p.duration }}</h2></div>
+      {% if p.stock > 0 %}<span class="mod-stock in-stock">Available {{ p.stock }}</span>{% else %}<span class="mod-stock out-stock">Out of stock</span>{% endif %}
+      <div class="mod-price-row"><b>{{ '%.2f'|format(p.price_usd) }} $</b><span>{{ '%.0f'|format(p.price_khr) }} ៛</span></div>
+      {% if p.stock > 0 %}<strong class="mod-select-label">មើលព័ត៌មានផលិតផល →</strong>{% else %}<strong class="mod-select-label muted">អស់ស្តុក</strong>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+</section>
+<style>
+.mod-brand-heading{display:flex;align-items:center;gap:22px;padding:22px;background:#fff;border:1px solid #e4ecf7;border-radius:20px}.mod-brand-heading img,.mod-brand-fallback{width:116px;height:116px;object-fit:cover;border-radius:18px;background:#eaf2ff}.mod-brand-fallback{display:grid;place-items:center;font-size:45px;font-weight:900;color:#2865dc}.mod-brand-heading small,.mod-duration-card small{color:#3473df;font-weight:900;letter-spacing:1px}.mod-brand-heading h1{margin:5px 0}.mod-brand-heading p{margin:0;color:#718096}
+.mod-duration-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}.mod-duration-card{display:grid;gap:14px;padding:22px;background:#fff;border:1px solid #e3ebf7;border-radius:18px;text-decoration:none;color:#15243c;box-shadow:0 10px 25px #142c500c}.mod-duration-card:hover{border-color:#6ba0ff;transform:translateY(-3px)}.mod-duration-card h2{margin:5px 0;font-size:26px}.mod-stock{justify-self:start;padding:7px 12px;border-radius:99px;font-size:12px;font-weight:900}.in-stock{background:#e4f8ef;color:#087c4d}.out-stock{background:#ffe8e8;color:#c22d3c}.mod-price-row{display:flex;justify-content:space-between;border-top:1px solid #edf1f7;padding-top:12px}.mod-price-row b{color:#2865dc;font-size:19px}.mod-price-row span{color:#53647c}.mod-select-label{color:#2865dc;font-size:13px}.mod-select-label.muted{color:#a1aaba}
+@media(max-width:560px){.mod-brand-heading{align-items:flex-start;gap:14px}.mod-brand-heading img,.mod-brand-fallback{width:82px;height:82px;flex:none}.mod-brand-heading h1{font-size:23px}}
+</style>
+{% endblock %}
