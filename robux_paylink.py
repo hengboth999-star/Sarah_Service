@@ -8,7 +8,7 @@ def register_robux_paylink(app, db_path, telegram_notify):
     api_key = os.getenv("PAYLINK_API_KEY", "").strip()
     webhook_secret = os.getenv("PAYLINK_WEBHOOK_SECRET", "").strip()
     try:
-        khr_rate = Decimal(os.getenv("PAYLINK_KHR_PER_USD", "").strip())
+        khr_rate = Decimal(os.getenv("PAYLINK_KHR_PER_USD", "4100").strip())
         if khr_rate <= 0:
             khr_rate = None
     except (InvalidOperation, ValueError):
