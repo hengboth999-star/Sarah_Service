@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}ការទិញជោគជ័យ | {{ order.order_code }}{% endblock %}
+{% block content %}
+<section class="container" style="max-width:650px;padding:38px 0 65px"><div class="panel" style="text-align:center">
+<div style="font-size:54px;color:#16a34a">✓</div><h1>ការទូទាត់បានជោគជ័យ!</h1>
+<p>ផលិតផល: <b>{{ order.product_name }}</b></p><p>រយៈពេល: <b>{{ order.duration }}</b></p>
+<p>Order: <b>{{ order.order_code }}</b></p><p>តម្លៃ: <b>{{ order.amount }} {{ order.currency }}</b></p>
+<label for="mod-key">Activation Key របស់អ្នក</label>
+<div style="display:flex;gap:8px;align-items:center"><input id="mod-key" readonly value="{{ order.license_key }}" style="flex:1;min-width:0;text-align:center;font-weight:700">
+<button class="btn" type="button" onclick="navigator.clipboard.writeText(document.getElementById('mod-key').value).then(()=>this.textContent='បានចម្លង!')">ចម្លង Key</button></div>
+{% if order.install_url %}<p style="margin-top:22px"><a class="btn full" href="{{ order.install_url }}" target="_blank" rel="noopener">លីងសម្រាប់ដំឡើង MOD</a></p>
+{% else %}<p>សូមទាក់ទង Admin ដើម្បីទទួលបានលីងដំឡើង MOD។</p>{% endif %}
+<p><a href="{{ url_for('mod_store.catalog') }}">ត្រឡប់ទៅ MOD Store</a></p></div></section>
+{% endblock %}
