@@ -169,8 +169,8 @@ def register_robux_paylink(app, db_path, telegram_notify):
         if not isinstance(event, dict):
             return jsonify(ok=False), 400
         data = event.get("data") if isinstance(event.get("data"), dict) else {}
-        payment = data.get("payment") if isinstance(data.get("payment"), dict) else event
-        code = str(event.get("orderId") or event.get("order_id") or payment.get("orderId") or payment.get("order_id") or "")
+        payment = data.get("payment") if isinstance(data.get("payment"), dict) else data
+        code = str(event.get("orderId") or event.get("order_id") or data.get("orderId") or data.get("order_id") or payment.get("orderId") or payment.get("order_id") or "")
         status = str(event.get("status") or payment.get("status") or "").upper()
         if not code:
             return jsonify(ok=False), 400
