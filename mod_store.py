@@ -105,13 +105,62 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
             current_app.logger.exception("MOD Telegram notification failed")
         return jsonify(ok=True, paid=True, redirect=url_for("mod_store.mod_success", code=code))
 
+    def brand_slug(name):
+        import re
+        return re.sub(r"[^a-z0-9]+", "-", str(name).lower()).strip("-") or "mod"
+
+    @bp.app_context_processor
+    def inject_mod_catalog_count():
+        try:
+            with db() as c:
+                count = c.execute("SELECT COUNT(DISTINCT name) FROM mod_products WHERE active=1").fetchone()[0]
+            return {"mod_brand_count": count}
+        except Exception:
+            return {"mod_brand_count": 0}
+
     @bp.get("/mods")
     def catalog():
         with db() as c:
-            products = c.execute("""SELECT p.*,(SELECT COUNT(*) FROM mod_keys k WHERE k.product_id=p.id
+            rows = c.execute("""SELECT p.name,MAX(p.description) description,MAX(p.image_url) image_url,
+                COUNT(p.id) duration_count,
+                SUM((SELECT COUNT(*) FROM mod_keys k WHERE k.product_id=p.id
+                    AND k.duration=p.duration AND k.status='AVAILABLE')) stock
+                FROM mod_products p WHERE p.active=1 GROUP BY p.name ORDER BY MIN(p.id) DESC""").fetchall()
+        brands = []
+        used = {}
+        for row in rows:
+            item = dict(row)
+            base = brand_slug(item["name"])
+            used[base] = used.get(base, 0) + 1
+            item["brand_slug"] = base if used[base] == 1 else base + "-" + str(used[base])
+            brands.append(item)
+        return render_template("mods.html", brands=brands)
+
+    @bp.get("/mods/brand/<brand_slug>")
+    def brand_detail(brand_slug):
+        with db() as c:
+            rows = c.execute("""SELECT p.*,(SELECT COUNT(*) FROM mod_keys k WHERE k.product_id=p.id
                 AND k.duration=p.duration AND k.status='AVAILABLE') stock
-                FROM mod_products p WHERE p.active=1 ORDER BY p.id DESC""").fetchall()
-        return render_template("mods.html", products=products)
+                FROM mod_products p WHERE p.active=1 ORDER BY p.id""").fetchall()
+        matches = [dict(p) for p in rows if brand_slug_fn(p["name"]) == brand_slug]
+        if not matches:
+            abort(404)
+        return render_template("mod_durations.html", brand_name=matches[0]["name"],
+            description=matches[0]["description"], image_url=matches[0]["image_url"], products=matches)
+
+    def brand_slug_fn(name):
+        import re
+        return re.sub(r"[^a-z0-9]+", "-", str(name).lower()).strip("-") or "mod"
+
+    @bp.get("/mods/product/<int:product_id>")
+    def product_detail(product_id):
+        with db() as c:
+            p = c.execute("""SELECT p.*,(SELECT COUNT(*) FROM mod_keys k WHERE k.product_id=p.id
+                AND k.duration=p.duration AND k.status='AVAILABLE') stock
+                FROM mod_products p WHERE p.id=? AND p.active=1""", (product_id,)).fetchone()
+        if not p:
+            abort(404)
+        return render_template("mod_product.html", product=p)
 
     @bp.post("/mods/buy/<int:product_id>")
     def buy(product_id):
@@ -120,7 +169,7 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
         currency = request.form.get("currency", "USD").upper()
         if not name or not contact or currency not in ("USD", "KHR"):
             flash("សូមបំពេញព័ត៌មានអតិថិជនឱ្យបានត្រឹមត្រូវ។", "error")
-            return redirect(url_for("mod_store.catalog"))
+            return redirect(url_for("mod_store.product_detail", product_id=product_id))
         with db() as c:
             p = c.execute("SELECT * FROM mod_products WHERE id=? AND active=1", (product_id,)).fetchone()
             if not p: abort(404)
@@ -129,7 +178,7 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
                                (product_id, p["duration"])).fetchone()[0]
             if price <= 0 or stock < 1:
                 flash("ផលិតផលមិនទាន់កំណត់តម្លៃ ឬ Key អស់ស្តុក។", "error")
-                return redirect(url_for("mod_store.catalog"))
+                return redirect(url_for("mod_store.product_detail", product_id=product_id))
             code = "MOD-" + secrets.token_hex(4).upper()
             c.execute("""INSERT INTO mod_orders(order_code,product_id,product_name,duration,customer_name,contact,
                 currency,amount,install_url,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)""",
@@ -151,7 +200,7 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
         except Exception as exc:
             with db() as c: c.execute("UPDATE mod_orders SET payment_status='PAYMENT_ERROR' WHERE order_code=?", (code,))
             flash(str(exc), "error")
-            return redirect(url_for("mod_store.catalog"))
+            return redirect(url_for("mod_store.product_detail", product_id=product_id))
         return render_template("mod_payment.html", order={"order_code":code,"product_name":p["name"],
             "duration":p["duration"],"currency":currency,"amount":price,"qr_string":pay["qrString"],
             "deep_link":pay.get("deepLink") or ""})
