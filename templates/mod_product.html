@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}ព័ត៌មានផលិតផល | {{ product.name }}{% endblock %}
+{% block content %}
+<section class="container" style="max-width:760px;padding:34px 0 70px">
+  <p><a href="{{ url_for('mod_store.catalog') }}">← ត្រឡប់ទៅ Free Fire MOD</a></p>
+  <div class="panel mod-product-panel">
+    <div class="mod-product-title">{% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.name }} logo" onerror="this.style.display='none'">{% endif %}<div><small>PRODUCT INFORMATION</small><h1>ព័ត៌មានផលិតផល</h1></div></div>
+    <div class="mod-info-list"><div><span>Mod name</span><b>{{ product.name }} Mod</b></div><div><span>Durations</span><b>{{ product.duration }}</b></div><div><span>Available stock</span><b class="{% if product.stock > 0 %}good{% else %}bad{% endif %}">{% if product.stock > 0 %}{{ product.stock }}{% else %}Out of stock{% endif %}</b></div></div>
+    <form method="post" action="{{ url_for('mod_store.buy', product_id=product.id) }}" class="mod-checkout-form">
+      <label>ឈ្មោះរបស់អ្នក<input name="customer_name" required maxlength="80" placeholder="បញ្ចូលឈ្មោះ"></label>
+      <label>Telegram ឬលេខទូរស័ព្ទ<input name="contact" required maxlength="100" placeholder="ឧ. @username"></label>
+      <label>រូបិយប័ណ្ណ<select name="currency" id="modCurrency"><option value="USD">USD ($)</option><option value="KHR">KHR (៛)</option></select></label>
+      <div class="mod-total"><span>ចំនួនប្រាក់ត្រូវបង់</span><strong id="modAmount">{{ '%.2f'|format(product.price_usd) }} $</strong></div>
+      {% if product.stock > 0 and (product.price_usd > 0 or product.price_khr > 0) %}
+      <button class="btn full" type="submit">បន្តទៅបង់ប្រាក់ / Pay Now</button>
+      {% else %}<button class="btn full" type="button" disabled>Out of stock</button>{% endif %}
+    </form>
+  </div>
+</section>
+<style>
+.mod-product-panel{padding:28px}.mod-product-title{display:flex;align-items:center;gap:16px;padding-bottom:22px;border-bottom:1px solid #e8eef7}.mod-product-title img{width:78px;height:78px;object-fit:cover;border-radius:14px}.mod-product-title small{font-weight:900;color:#3473df;letter-spacing:1.2px}.mod-product-title h1{margin:5px 0}.mod-info-list{display:grid;gap:0;margin:18px 0}.mod-info-list div{display:flex;justify-content:space-between;gap:12px;padding:15px 0;border-bottom:1px solid #edf1f7}.mod-info-list span{color:#64748b}.mod-info-list b{color:#17243b;text-align:right}.mod-info-list .good{color:#07834e}.mod-info-list .bad{color:#c52e3c}.mod-checkout-form{display:grid;gap:15px}.mod-checkout-form label{display:grid;gap:7px;font-weight:700;color:#34445c}.mod-checkout-form input,.mod-checkout-form select{width:100%;padding:13px 14px;border:1px solid #d7e1ef;border-radius:10px;font:inherit;background:#fff;color:#17243b}.mod-total{display:flex;justify-content:space-between;align-items:center;padding:18px;border-radius:14px;background:#edf4ff;color:#223b61}.mod-total strong{font-size:25px;color:#2464dc}
+@media(max-width:560px){.mod-product-panel{padding:18px}.mod-info-list div{align-items:flex-start}.mod-total strong{font-size:21px}}
+</style>
+<script>
+(function(){const select=document.getElementById('modCurrency'),amount=document.getElementById('modAmount');if(!select||!amount)return;const prices={usd:{{ product.price_usd|tojson }},khr:{{ product.price_khr|tojson }}};function update(){if(select.value==='KHR'){amount.textContent=Number(prices.khr).toLocaleString('en-US',{maximumFractionDigits:0})+' ៛'}else{amount.textContent=Number(prices.usd).toFixed(2)+' $'}}select.addEventListener('change',update);update();})();
+</script>
+{% endblock %}

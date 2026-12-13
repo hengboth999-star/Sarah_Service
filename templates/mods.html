@@ -1,20 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Free Fire MODs | SARAH SERVICE{% endblock %}
+{% block title %}Free Fire MOD | SARAH SERVICE{% endblock %}
 {% block content %}
-<section class="container" style="padding:36px 0 64px">
-<div class="page-title"><h1>Free Fire MOD Store</h1><p>ជ្រើសរើស MOD និងរយៈពេលប្រើប្រាស់ដែលអ្នកចង់បាន។</p></div>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px">
-{% for p in products %}<article class="panel" style="overflow:hidden">
-{% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}" style="width:100%;height:170px;object-fit:cover;border-radius:12px">{% endif %}
-<h2>{{ p.name }}</h2><p>{{ p.description }}</p><p><b>រយៈពេល:</b> {{ p.duration }}</p>
-<p><b>តម្លៃ USD:</b> {{ p.price_usd }} $</p><p><b>តម្លៃ KHR:</b> {{ p.price_khr }} ៛</p><p><b>ស្តុក Key:</b> {{ p.stock }}</p>
-{% if p.stock > 0 and (p.price_usd > 0 or p.price_khr > 0) %}
-<form method="post" action="{{ url_for('mod_store.buy',product_id=p.id) }}" style="display:grid;gap:9px">
-<input name="customer_name" placeholder="ឈ្មោះរបស់អ្នក" required maxlength="80">
-<input name="contact" placeholder="Telegram ឬលេខទូរស័ព្ទ" required maxlength="100">
-<select name="currency"><option value="USD">USD ($)</option><option value="KHR">KHR (៛)</option></select>
-<button class="btn full">ទិញឥឡូវនេះ</button></form>
-{% else %}<button class="btn full" disabled>អស់ស្តុក / មិនទាន់កំណត់តម្លៃ</button>{% endif %}
-</article>{% else %}<div class="panel">មិនទាន់មាន MOD សម្រាប់លក់ទេ។</div>{% endfor %}
-</div></section>
+<section class="container" style="padding:38px 0 70px">
+  <div class="page-title"><h1>Free Fire MOD</h1><p>ជ្រើសរើស MOD ដែលអ្នកចង់ប្រើប្រាស់</p></div>
+  <div class="mod-brand-grid">
+    {% for brand in brands %}
+    <a class="mod-brand-card" href="{{ url_for('mod_store.brand_detail', brand_slug=brand.brand_slug) }}">
+      <div class="mod-brand-image">
+        {% if brand.image_url %}<img src="{{ brand.image_url }}" alt="{{ brand.name }} logo" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">{% endif %}
+        <span {% if brand.image_url %}style="display:none"{% endif %}>{{ brand.name[:1]|upper }}</span>
+      </div>
+      <div class="mod-brand-copy"><small>FREE FIRE MOD</small><h2>{{ brand.name }}</h2><p>{{ brand.description or 'ជ្រើសរើសរយៈពេល និងពិនិត្យស្តុក' }}</p><b>{{ brand.duration_count }} កញ្ចប់រយៈពេល</b></div>
+      <span class="mod-arrow">↗</span>
+    </a>
+    {% else %}<div class="panel">មិនទាន់មាន MOD សម្រាប់លក់ទេ។</div>{% endfor %}
+  </div>
+</section>
+<style>
+.mod-brand-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:20px}
+.mod-brand-card{position:relative;display:flex;flex-direction:column;overflow:hidden;text-decoration:none;color:#13213a;background:#fff;border:1px solid #e3ebf7;border-radius:22px;box-shadow:0 12px 35px #142c5010;transition:.22s}
+.mod-brand-card:hover{transform:translateY(-5px);box-shadow:0 18px 40px #142c5020}
+.mod-brand-image{height:190px;background:linear-gradient(135deg,#eaf3ff,#dbeaff);display:grid;place-items:center;overflow:hidden}
+.mod-brand-image img{width:100%;height:100%;object-fit:cover}
+.mod-brand-image span{font-size:64px;font-weight:950;color:#2865dc}
+.mod-brand-copy{padding:20px 22px 24px}.mod-brand-copy small{color:#3974df;font-weight:900;letter-spacing:1.5px}.mod-brand-copy h2{margin:7px 0;font-size:24px}.mod-brand-copy p{color:#66758c;min-height:42px}.mod-brand-copy b{color:#2563d9;font-size:13px}.mod-arrow{position:absolute;right:18px;bottom:19px;color:#2865dc;font-size:22px}
+</style>
 {% endblock %}
