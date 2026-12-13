@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}បង់ប្រាក់ | {{ order.order_code }}{% endblock %}
+{% block content %}
+<section class="container" style="max-width:620px;padding:35px 0 60px"><div class="panel" style="text-align:center">
+<h1>ស្កេន QR ដើម្បីបង់ប្រាក់</h1><p>{{ order.product_name }} · {{ order.duration }}</p>
+<h2>{{ order.amount }} {{ order.currency }}</h2><p>លេខបញ្ជាទិញ: <b>{{ order.order_code }}</b></p>
+<div style="padding:16px;background:#fff;border-radius:14px;display:inline-block"><img src="{{ url_for('mod_store.qr_image',code=order.order_code) }}" alt="Payment QR code" style="display:block;width:min(280px,70vw);height:auto"></div>
+{% if order.deep_link %}<p><a class="btn" href="{{ order.deep_link }}">បើកកម្មវិធីបង់ប្រាក់</a></p>{% endif %}
+<p id="payment-status">កំពុងរង់ចាំការបញ្ជាក់ការទូទាត់...</p><small>សូមកុំបិទទំព័រនេះ។ ប្រព័ន្ធនឹងពិនិត្យស្ថានភាពដោយស្វ័យប្រវត្តិ។</small>
+</div></section>
+<script>
+(function(){const el=document.getElementById("payment-status"),url={{ url_for('mod_store.payment_status',code=order.order_code)|tojson }};let n=0;
+const t=setInterval(async()=>{n++;try{const r=await fetch(url,{cache:"no-store"}),d=await r.json();if(d.paid&&d.redirect){clearInterval(t);el.textContent="បានទទួលការទូទាត់រួចរាល់!";location.href=d.redirect;return;}}catch(e){}
+if(n>=300){clearInterval(t);el.textContent="មិនទាន់ទទួលបានការបញ្ជាក់។ សូមទាក់ទង Admin ដោយប្រើលេខ Order ខាងលើ។";}},3000);})();
+</script>
+{% endblock %}

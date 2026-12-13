@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}គ្រប់គ្រង Free Fire MOD | SARAH SERVICE{% endblock %}
+{% block content %}
+<section class="container" style="padding:30px 0 60px">
+<div class="page-title" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1>Free Fire MOD Management</h1><p>គ្រប់គ្រង MOD, តម្លៃ, រយៈពេល, Key និងការបញ្ជាទិញ</p></div><a class="btn btn-soft" href="{{ url_for('admin') }}">ត្រឡប់ Admin Dashboard</a></div>
+<div class="panel" style="margin-bottom:20px"><h2>បន្ថែម MOD ថ្មី</h2>
+<form method="post" action="{{ url_for('mod_store.add_product') }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="name" placeholder="ឈ្មោះ MOD (ឧ. REZZX)" required>
+<input name="duration" placeholder="រយៈពេល (ឧ. 7 Days)" required><input name="price_usd" type="number" step="0.01" min="0" placeholder="តម្លៃ USD">
+<input name="price_khr" type="number" step="1" min="0" placeholder="តម្លៃ KHR"><input name="image_url" placeholder="រូបភាព URL">
+<input name="install_url" placeholder="Telegram Install Channel Link"><textarea name="description" placeholder="ការពិពណ៌នា" style="grid-column:1/-1"></textarea>
+<button class="btn">បន្ថែមផលិតផល</button></form></div>
+{% for p in products %}<div class="panel" style="margin-bottom:16px">
+<form method="post" action="{{ url_for('mod_store.update_product',pid=p.id) }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="name" value="{{ p.name }}" required>
+<input name="duration" value="{{ p.duration }}" required><input name="price_usd" type="number" min="0" step="0.01" value="{{ p.price_usd }}">
+<input name="price_khr" type="number" min="0" step="1" value="{{ p.price_khr }}"><input name="image_url" value="{{ p.image_url }}" placeholder="Image URL">
+<input name="install_url" value="{{ p.install_url }}" placeholder="Telegram install link">
+<select name="active"><option value="1" {% if p.active %}selected{% endif %}>បើកលក់</option><option value="0" {% if not p.active %}selected{% endif %}>បិទលក់</option></select>
+<textarea name="description" style="grid-column:1/-1">{{ p.description }}</textarea><button class="btn">រក្សាទុក</button></form>
+<p><b>{{ p.name }} · {{ p.duration }}</b> — ស្តុក Key: {{ p.stock }}</p>
+<form method="post" action="{{ url_for('mod_store.add_keys',pid=p.id) }}" style="display:grid;gap:8px">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="duration" value="{{ p.duration }}" required>
+<textarea name="keys" rows="4" placeholder="Paste Activation Keys — មួយ Key ក្នុងមួយបន្ទាត់" required></textarea>
+<button class="btn btn-soft">បញ្ចូល Key ចូលស្តុក</button></form>
+<form method="post" action="{{ url_for('mod_store.disable_product',pid=p.id) }}" style="margin-top:8px">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" onclick="return confirm('បិទផលិតផលនេះ?')">បិទផលិតផល</button></form></div>
+{% else %}<div class="panel">មិនទាន់មានផលិតផល។</div>{% endfor %}
+<div class="panel" style="margin-top:22px"><h2>ការបញ្ជាទិញ MOD ចុងក្រោយ</h2><div class="table-wrap"><table>
+<thead><tr><th>Order</th><th>ផលិតផល</th><th>អតិថិជន</th><th>តម្លៃ</th><th>ស្ថានភាព</th><th>Key</th></tr></thead><tbody>
+{% for o in orders %}<tr><td>{{ o.order_code }}<br><small>{{ o.created_at }}</small></td><td>{{ o.product_name }}<br>{{ o.duration }}</td>
+<td>{{ o.customer_name }}<br>{{ o.contact }}</td><td>{{ o.amount }} {{ o.currency }}</td><td>{{ o.payment_status }} / {{ o.order_status }}</td>
+<td>{{ o.license_key or "—" }}</td></tr>{% else %}<tr><td colspan="6">មិនទាន់មាន Order។</td></tr>{% endfor %}
+</tbody></table></div></div></section>
+{% endblock %}

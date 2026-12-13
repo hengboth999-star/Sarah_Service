@@ -2032,6 +2032,9 @@ def health():
     return {"service": "SARAH STORE", "status": "ok"}
 
 
+from mod_store import register_mod_store
+register_mod_store(app, DB_PATH, verify_csrf, csrf_token, notify_telegram)
+
 if __name__ == "__main__":
     app.run(
         host="0.0.0.0",

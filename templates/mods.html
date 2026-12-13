@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Free Fire MODs | SARAH SERVICE{% endblock %}
+{% block content %}
+<section class="container" style="padding:36px 0 64px">
+<div class="page-title"><h1>Free Fire MOD Store</h1><p>ជ្រើសរើស MOD និងរយៈពេលប្រើប្រាស់ដែលអ្នកចង់បាន។</p></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px">
+{% for p in products %}<article class="panel" style="overflow:hidden">
+{% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}" style="width:100%;height:170px;object-fit:cover;border-radius:12px">{% endif %}
+<h2>{{ p.name }}</h2><p>{{ p.description }}</p><p><b>រយៈពេល:</b> {{ p.duration }}</p>
+<p><b>តម្លៃ USD:</b> {{ p.price_usd }} $</p><p><b>តម្លៃ KHR:</b> {{ p.price_khr }} ៛</p><p><b>ស្តុក Key:</b> {{ p.stock }}</p>
+{% if p.stock > 0 and (p.price_usd > 0 or p.price_khr > 0) %}
+<form method="post" action="{{ url_for('mod_store.buy',product_id=p.id) }}" style="display:grid;gap:9px">
+<input name="customer_name" placeholder="ឈ្មោះរបស់អ្នក" required maxlength="80">
+<input name="contact" placeholder="Telegram ឬលេខទូរស័ព្ទ" required maxlength="100">
+<select name="currency"><option value="USD">USD ($)</option><option value="KHR">KHR (៛)</option></select>
+<button class="btn full">ទិញឥឡូវនេះ</button></form>
+{% else %}<button class="btn full" disabled>អស់ស្តុក / មិនទាន់កំណត់តម្លៃ</button>{% endif %}
+</article>{% else %}<div class="panel">មិនទាន់មាន MOD សម្រាប់លក់ទេ។</div>{% endfor %}
+</div></section>
+{% endblock %}
