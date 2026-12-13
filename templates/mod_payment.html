@@ -4,7 +4,7 @@
 <section class="container" style="max-width:620px;padding:35px 0 60px"><div class="panel" style="text-align:center">
 <h1>ស្កេន QR ដើម្បីបង់ប្រាក់</h1><p>{{ order.product_name }} · {{ order.duration }}</p>
 <h2>{{ order.amount }} {{ order.currency }}</h2><p>លេខបញ្ជាទិញ: <b>{{ order.order_code }}</b></p>
-<div style="padding:16px;background:#fff;border-radius:14px;display:inline-block;max-width:100%;overflow-wrap:anywhere;color:#111">{{ order.qr_string }}</div>
+<div style="padding:16px;background:#fff;border-radius:14px;display:inline-block"><img src="{{ url_for('mod_store.qr_image',code=order.order_code) }}" alt="Payment QR code" style="display:block;width:min(280px,70vw);height:auto"></div>
 {% if order.deep_link %}<p><a class="btn" href="{{ order.deep_link }}">បើកកម្មវិធីបង់ប្រាក់</a></p>{% endif %}
 <p id="payment-status">កំពុងរង់ចាំការបញ្ជាក់ការទូទាត់...</p><small>សូមកុំបិទទំព័រនេះ។ ប្រព័ន្ធនឹងពិនិត្យស្ថានភាពដោយស្វ័យប្រវត្តិ។</small>
 </div></section>
