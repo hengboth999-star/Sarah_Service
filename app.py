@@ -93,6 +93,12 @@ def init_db():
             ("roblox_avatar", "TEXT DEFAULT ''"),
             ("customer_token", "TEXT DEFAULT ''"),
             ("payment_verified_at", "TEXT DEFAULT ''"),
+            ("paylink_tran_id", "TEXT DEFAULT ''"),
+            ("paylink_qr_string", "TEXT DEFAULT ''"),
+            ("paylink_deep_link", "TEXT DEFAULT ''"),
+            ("paylink_currency", "TEXT DEFAULT ''"),
+            ("paylink_amount", "TEXT DEFAULT ''"),
+            ("paylink_status", "TEXT DEFAULT ''"),
             ("khqrpay_attempt", "INTEGER NOT NULL DEFAULT 0"),
             ("khqrpay_idempotency_key", "TEXT DEFAULT ''"),
             ("khqrpay_payment_id", "TEXT DEFAULT ''"),
@@ -2034,6 +2040,9 @@ def health():
 
 from mod_store import register_mod_store
 register_mod_store(app, DB_PATH, verify_csrf, csrf_token, notify_telegram)
+
+from robux_paylink import register_robux_paylink
+register_robux_paylink(app, DB_PATH, notify_telegram)
 
 if __name__ == "__main__":
     app.run(
