@@ -72,12 +72,14 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
                 return jsonify(ok=False), 404
             if order["payment_status"] != "PAID":
                 try:
-                    amount = Decimal(str(payment.get("amount", order["amount"]))).quantize(Decimal("0.01"))
+                    if payment.get("amount") is None or payment.get("currency") is None:
+                        raise InvalidOperation()
+                    amount = Decimal(str(payment.get("amount"))).quantize(Decimal("0.01"))
                     expected = Decimal(str(order["amount"])).quantize(Decimal("0.01"))
                 except (InvalidOperation, TypeError):
                     c.rollback()
                     return jsonify(ok=False, error="amount_mismatch"), 400
-                currency = str(payment.get("currency") or order["currency"]).upper()
+                currency = str(payment.get("currency")).upper()
                 if amount != expected or currency != order["currency"]:
                     c.rollback()
                     return jsonify(ok=False, error="amount_mismatch"), 400
