@@ -310,10 +310,13 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
         except (UnicodeDecodeError,ValueError): return jsonify(ok=False),400
         event_id=str(event.get("id") or ""); code=str(event.get("orderId") or event.get("order_id") or "")
         if not event_id or not code: return jsonify(ok=False),400
+        if str(event.get("status") or "").upper()=="PAID":
+            result = paid_order(code,event)
+            if isinstance(result, tuple) and len(result) > 1 and result[1] >= 400:
+                return result
         with db() as c:
             try: c.execute("INSERT INTO mod_payment_events VALUES(?,?,?)",(event_id,now(),raw.decode()))
             except sqlite3.IntegrityError: return jsonify(ok=True,duplicate=True)
-        if str(event.get("status") or "").upper()=="PAID": return paid_order(code,event)
         return jsonify(ok=True)
 
     app.register_blueprint(bp)

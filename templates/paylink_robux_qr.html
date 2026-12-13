@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}បង់ប្រាក់ Robux | SARAH SERVICE{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-title"><h1>បង់ប្រាក់តាម ABA PayWay</h1><p>សូមស្កេន QR ដោយប្រើ ABA Mobile។</p></div>
+  <section class="panel" style="max-width:620px;margin:auto;text-align:center">
+    <div class="summary-line"><span>Order</span><b>{{ order.order_code }}</b></div>
+    <div class="summary-line"><span>ផលិតផល</span><b>{{ order.product }}</b></div>
+    <div class="summary-total"><span>ត្រូវបង់</span><strong>{{ order.paylink_amount or "—" }} {{ order.paylink_currency }}</strong></div>
+    {% if qr_error %}
+      <div class="notice error">{{ qr_error }}</div>
+      <a class="btn full" href="{{ url_for('robux_paylink_start',code=order.order_code) }}">សាកល្បងម្ដងទៀត</a>
+    {% elif order.payment_status == 'PAID' %}
+      <div class="notice success"><h2>✓ Payment Received!</h2><p>Admin នឹងបំពេញ Robux ដោយដៃ។</p></div>
+    {% elif order.paylink_qr_string %}
+      <img src="{{ url_for('robux_paylink_qr',code=order.order_code) }}" alt="ABA PayWay QR" style="width:min(100%,330px);background:#fff;padding:12px;border-radius:12px">
+      <p class="notice info">សូមស្កេន QR និងបង់ប្រាក់តាម ABA Mobile។</p>
+      {% if order.paylink_deep_link %}<a class="btn full" href="{{ order.paylink_deep_link }}">បើក ABA Mobile</a>{% endif %}
+      <p id="payStatus">កំពុងរង់ចាំការបង់ប្រាក់...</p>
+    {% endif %}
+    <a class="btn btn-soft" style="margin-top:18px" href="{{ url_for('order_detail',code=order.order_code) }}">ត្រឡប់ទៅ Order</a>
+  </section>
+</div>
+{% if order.payment_status != 'PAID' and order.paylink_qr_string %}
+<script>
+(() => {
+  let stopped = false;
+  async function poll() {
+    if (stopped) return;
+    try {
+      const response = await fetch({{ url_for('robux_paylink_status',code=order.order_code)|tojson }}, {cache:'no-store'});
+      const data = await response.json();
+      if (data.paid) { stopped = true; window.location.reload(); }
+    } catch (error) {}
+  }
+  poll();
+  setInterval(poll, 5000);
+})();
+</script>
+{% endif %}
+{% endblock %}
