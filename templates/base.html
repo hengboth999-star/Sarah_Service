@@ -14,7 +14,7 @@
   <div class="announcement"><span class="announcement-dot"></span> SARAH STORE <span class="announcement-divider">/</span> GAME TOP-UP MADE SIMPLE <span class="announcement-spark">✦</span></div>
   <header class="topbar"><div class="container nav">
     <a class="brand" href="{{ url_for('home') }}"><img src="{{ url_for('static',filename='store-logo.jpg') }}" alt="SARAH STORE"><span>SARAH STORE<small>GAME TOP-UP STORE</small></span></a>
-    <nav class="navlinks"><a href="{{ url_for('home') }}">ទំព័រដើម</a><a href="{{ url_for('track') }}">ពិនិត្យការបញ្ជាទិញ</a></nav>
+    <nav class="navlinks"><a href="{{ url_for('home') }}">ទំព័រដើម</a><a href="{{ url_for('mod_store.catalog') }}">Free Fire MOD</a><a href="{{ url_for('track') }}">ពិនិត្យការបញ្ជាទិញ</a></nav>
     <a class="nav-cta" href="{{ url_for('track') }}"><span class="nav-cta-icon">↗</span> ការបញ្ជាទិញ</a>
   </div></header>
   <div class="container flash-wrap">{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="notice {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}</div>
