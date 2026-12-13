@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} {{ product.duration }} | Product Information{% endblock %}
+{% block content %}
+<section class="container" style="padding:36px 0 64px;max-width:760px">
+  <p><a href="{{ url_for('mod_store.product_detail', product_id=product.id) }}">← ត្រឡប់ទៅ {{ product.name }}</a></p>
+  <div class="panel">
+    <h1>Product Information</h1><p><b>Mod name:</b> {{ product.name }} MOD</p>
+    <p><b>Duration:</b> {{ product.duration }}</p>
+    <p><b>Available stock:</b> {% if product.stock > 0 %}{{ product.stock }}{% else %}<span style="color:#d33">Out of stock</span>{% endif %}</p>
+    <hr>
+    <form method="post" action="{{ url_for('mod_store.buy', product_id=product.id) }}" style="display:grid;gap:12px">
+      <input name="customer_name" placeholder="ឈ្មោះរបស់អ្នក / Your name" required maxlength="80">
+      <input name="contact" placeholder="Telegram ឬលេខទូរស័ព្ទ / Contact" required maxlength="100">
+      <label>Currency / រូបិយប័ណ្ណ</label>
+      <select name="currency"><option value="USD">USD (${{ '%.2f'|format(product.price_usd) }})</option><option value="KHR">KHR ({{ '%.0f'|format(product.price_khr) }} ៛)</option></select>
+      <div style="font-size:24px;font-weight:800">Amount to pay: ${{ '%.2f'|format(product.price_usd) }} / {{ '%.0f'|format(product.price_khr) }} ៛</div>
+      {% if product.stock > 0 and (product.price_usd > 0 or product.price_khr > 0) %}<button class="btn full" type="submit">Pay / បង់ប្រាក់</button>{% else %}<button class="btn full" disabled type="button">Out of stock / មិនទាន់កំណត់តម្លៃ</button>{% endif %}
+    </form>
+  </div>
+</section>
+{% endblock %}

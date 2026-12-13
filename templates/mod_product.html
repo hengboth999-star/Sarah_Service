@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} | Free Fire MOD{% endblock %}
+{% block content %}
+<section class="container" style="padding:36px 0 64px;max-width:980px">
+  <p><a href="{{ url_for('mod_store.catalog') }}">← Free Fire MOD</a></p>
+  <div class="panel">
+    {% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.name }}" style="width:100%;max-height:360px;object-fit:contain;border-radius:14px">{% else %}<div style="height:210px;border-radius:14px;background:linear-gradient(135deg,#102b55,#2878f0);display:grid;place-items:center;color:white;font-size:64px">🔥</div>{% endif %}
+    <h1>{{ product.name }} MOD</h1><p style="white-space:pre-line">{{ product.description }}</p>
+    <h2>ជ្រើសរើសរយៈពេល / Choose duration</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
+      {% for v in variants %}
+      <a href="{{ url_for('mod_store.duration_detail', product_id=v.id) }}" class="panel" style="display:block;color:inherit;text-decoration:none;border:1px solid #dce6f5">
+        <h3>{{ v.duration }}</h3><p>USD: ${{ '%.2f'|format(v.price_usd) }}</p><p>KHR: {{ '%.0f'|format(v.price_khr) }} ៛</p>
+        {% if v.stock > 0 %}<b style="color:#15966b">Available stock: {{ v.stock }}</b>{% else %}<b style="color:#d33">Out of stock</b>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -108,10 +108,41 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
     @bp.get("/mods")
     def catalog():
         with db() as c:
-            products = c.execute("""SELECT p.*,(SELECT COUNT(*) FROM mod_keys k WHERE k.product_id=p.id
-                AND k.duration=p.duration AND k.status='AVAILABLE') stock
-                FROM mod_products p WHERE p.active=1 ORDER BY p.id DESC""").fetchall()
+            rows = c.execute("""SELECT p.* FROM mod_products p WHERE p.active=1
+                AND p.id=(SELECT MAX(p2.id) FROM mod_products p2
+                    WHERE p2.active=1 AND lower(trim(p2.name))=lower(trim(p.name)))
+                ORDER BY p.id DESC""").fetchall()
+            products = []
+            for row in rows:
+                stock = c.execute("""SELECT COUNT(*) FROM mod_keys k
+                    JOIN mod_products v ON v.id=k.product_id
+                    WHERE lower(trim(v.name))=lower(trim(?)) AND v.active=1
+                    AND k.duration=v.duration AND k.status='AVAILABLE'""",
+                    (row["name"],)).fetchone()[0]
+                item = dict(row)
+                item["stock"] = stock
+                products.append(item)
         return render_template("mods.html", products=products)
+
+    @bp.get("/mods/product/<int:product_id>")
+    def product_detail(product_id):
+        with db() as c:
+            product = c.execute("SELECT * FROM mod_products WHERE id=? AND active=1", (product_id,)).fetchone()
+            if not product: abort(404)
+            variants = c.execute("""SELECT p.*,(SELECT COUNT(*) FROM mod_keys k
+                WHERE k.product_id=p.id AND k.duration=p.duration AND k.status='AVAILABLE') stock
+                FROM mod_products p WHERE p.active=1 AND lower(trim(p.name))=lower(trim(?))
+                ORDER BY p.id ASC""", (product["name"],)).fetchall()
+        return render_template("mod_product.html", product=product, variants=variants)
+
+    @bp.get("/mods/item/<int:product_id>")
+    def duration_detail(product_id):
+        with db() as c:
+            product = c.execute("""SELECT p.*,(SELECT COUNT(*) FROM mod_keys k
+                WHERE k.product_id=p.id AND k.duration=p.duration AND k.status='AVAILABLE') stock
+                FROM mod_products p WHERE p.id=? AND p.active=1""", (product_id,)).fetchone()
+        if not product: abort(404)
+        return render_template("mod_item.html", product=product)
 
     @bp.post("/mods/buy/<int:product_id>")
     def buy(product_id):
@@ -120,7 +151,7 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
         currency = request.form.get("currency", "USD").upper()
         if not name or not contact or currency not in ("USD", "KHR"):
             flash("សូមបំពេញព័ត៌មានអតិថិជនឱ្យបានត្រឹមត្រូវ។", "error")
-            return redirect(url_for("mod_store.catalog"))
+            return redirect(url_for("mod_store.duration_detail", product_id=product_id))
         with db() as c:
             p = c.execute("SELECT * FROM mod_products WHERE id=? AND active=1", (product_id,)).fetchone()
             if not p: abort(404)
@@ -129,7 +160,7 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
                                (product_id, p["duration"])).fetchone()[0]
             if price <= 0 or stock < 1:
                 flash("ផលិតផលមិនទាន់កំណត់តម្លៃ ឬ Key អស់ស្តុក។", "error")
-                return redirect(url_for("mod_store.catalog"))
+                return redirect(url_for("mod_store.duration_detail", product_id=product_id))
             code = "MOD-" + secrets.token_hex(4).upper()
             c.execute("""INSERT INTO mod_orders(order_code,product_id,product_name,duration,customer_name,contact,
                 currency,amount,install_url,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)""",
@@ -151,7 +182,7 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
         except Exception as exc:
             with db() as c: c.execute("UPDATE mod_orders SET payment_status='PAYMENT_ERROR' WHERE order_code=?", (code,))
             flash(str(exc), "error")
-            return redirect(url_for("mod_store.catalog"))
+            return redirect(url_for("mod_store.duration_detail", product_id=product_id))
         return render_template("mod_payment.html", order={"order_code":code,"product_name":p["name"],
             "duration":p["duration"],"currency":currency,"amount":price,"qr_string":pay["qrString"],
             "deep_link":pay.get("deepLink") or ""})
