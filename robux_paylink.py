@@ -4,8 +4,6 @@ from datetime import datetime, timezone
 from flask import request, jsonify, render_template, redirect, url_for, abort, send_file, current_app
 
 def register_robux_paylink(app, db_path, telegram_notify):
-    base = os.getenv("PAYLINK_API_BASE_URL", "https://paylinkapibank.com").rstrip("/")
-    api_key = os.getenv("PAYLINK_API_KEY", "").strip()
     webhook_secret = os.getenv("PAYLINK_WEBHOOK_SECRET", "").strip()
     try:
         khr_rate = Decimal(os.getenv("PAYLINK_KHR_PER_USD", "4100").strip())
@@ -23,31 +21,9 @@ def register_robux_paylink(app, db_path, telegram_notify):
         return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
     def gateway(path, payload=None, idem=None, method="POST"):
-        """Use the same v2 API contract as the user's successful apisara test."""
-        if not api_key:
-            raise RuntimeError("Paylink API Key មិនទាន់បានកំណត់នៅ Render ទេ។")
-        headers = {"x-api-key": api_key, "Accept": "application/json"}
-        url = base + path
-        body = None
-        if method.upper() == "GET":
-            if payload:
-                url += "?" + urllib.parse.urlencode(payload)
-        else:
-            headers["Content-Type"] = "application/json"
-            body = json.dumps(payload or {}).encode("utf-8")
-        req = urllib.request.Request(url, data=body, headers=headers, method=method.upper())
-        try:
-            with urllib.request.urlopen(req, timeout=20) as response:
-                result = json.loads(response.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            current_app.logger.warning("Paylink HTTP error status=%s endpoint=%s method=%s", exc.code, path, method)
-            raise RuntimeError("Paylink បានបដិសេធសំណើ (HTTP %s)。" % exc.code)
-        except (urllib.error.URLError, ValueError) as exc:
-            current_app.logger.warning("Paylink request failed endpoint=%s error=%s", path, type(exc).__name__)
-            raise RuntimeError("មិនអាចភ្ជាប់ Paylink បានទេ។")
-        if not isinstance(result, dict):
-            raise RuntimeError("Paylink response មិនត្រឹមត្រូវ។")
-        return result
+        # Shared client mirrors the working Apisara Node.js v2 request contract.
+        from paylink_client import request as paylink_request
+        return paylink_request(path, payload, method)
 
     def expected_amount(order):
         usd = Decimal(str(order["price"]))
