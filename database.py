@@ -103,7 +103,9 @@ class ConnectionAdapter:
         return CursorAdapter(cursor, self.is_postgres)
 
     def executemany(self, sql, params):
-        cursor = self._connection.executemany(self._sql(sql), params)
+        # psycopg 3 exposes executemany() on Cursor, not Connection.
+        cursor = self._connection.cursor()
+        cursor.executemany(self._sql(sql), params)
         return CursorAdapter(cursor, self.is_postgres)
 
     def commit(self):
