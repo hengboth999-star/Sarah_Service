@@ -149,4 +149,5 @@ def connect_db():
         timeout=20
     )
     raw.row_factory = sqlite3.Row
+    raw.execute("PRAGMA foreign_keys=ON")
     return ConnectionAdapter(raw, postgres=False)
