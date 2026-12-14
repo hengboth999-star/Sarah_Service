@@ -737,6 +737,8 @@ def _notify_khqr_paid_order(order_code):
         if not order:
             return
 
+        paid_currency = str(order["paylink_currency"] or "USD").upper()
+        paid_amount = order["paylink_amount"] or f"{float(order['price']):.2f}"
         paid_raw = str(order["payment_verified_at"] or order["updated_at"] or "")
         try:
             if paid_raw.endswith(" UTC"):
@@ -756,7 +758,7 @@ def _notify_khqr_paid_order(order_code):
             f"<b>Game / Product:</b> {html.escape(str(order['game']))}\n"
             f"<b>Product chosen:</b> {html.escape(str(order['product']))}\n"
             f"<b>Amount:</b> {html.escape(str(order['amount']))}\n"
-            f"<b>Price:</b> " + "$" + f"{float(order['price']):.2f} USD\n"
+            f"<b>Price:</b> {html.escape(str(paid_amount))} {html.escape(paid_currency)}\n"
             f"<b>Paid time:</b> {paid_time} (Cambodia)\n"
             "<b>Payment status:</b> PAID ✓"
         )
