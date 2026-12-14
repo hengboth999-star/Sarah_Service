@@ -6,6 +6,9 @@ Without DATABASE_URL, local development continues to use sarah_store.db.
 import os
 import re
 import sqlite3
+import json
+import threading
+from pathlib import Path
 
 try:
     import psycopg
@@ -151,3 +154,106 @@ def connect_db():
     raw.row_factory = sqlite3.Row
     raw.execute("PRAGMA foreign_keys=ON")
     return ConnectionAdapter(raw, postgres=False)
+
+
+_legacy_import_lock = threading.Lock()
+_legacy_import_checked = False
+
+def migrate_legacy_sqlite_to_postgres(sqlite_path):
+    """Import existing Render SQLite data once, if the old database file still exists."""
+    global _legacy_import_checked
+    if not (os.getenv("DATABASE_URL") or "").strip():
+        return None
+
+    path = Path(sqlite_path)
+    with _legacy_import_lock:
+        if _legacy_import_checked:
+            return None
+        if not path.is_file():
+            _legacy_import_checked = True
+            return None
+
+        allowed_tables = (
+            "settings", "games", "orders", "packages", "game_stock", "stock_logs",
+            "khqrpay_events", "dalo_events", "mod_products", "mod_keys",
+            "mod_orders", "mod_payment_events"
+        )
+        imported = {}
+        with connect_db() as target:
+            target.execute(
+                """CREATE TABLE IF NOT EXISTS _sarah_sqlite_imports (
+                    source_path TEXT PRIMARY KEY,
+                    imported_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                    row_counts TEXT NOT NULL
+                )"""
+            )
+            already_done = target.execute(
+                "SELECT 1 FROM _sarah_sqlite_imports WHERE source_path=?",
+                (str(path.resolve()),)
+            ).fetchone()
+            if already_done:
+                _legacy_import_checked = True
+                return None
+
+            with sqlite3.connect(str(path), timeout=20) as source:
+                source.row_factory = sqlite3.Row
+                source_tables = {
+                    row["name"] for row in source.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table'"
+                    ).fetchall()
+                }
+                for table in allowed_tables:
+                    if table not in source_tables:
+                        continue
+                    source_columns = [
+                        row["name"] for row in source.execute(
+                            f'PRAGMA table_info("{table}")'
+                        ).fetchall()
+                    ]
+                    target_columns = [
+                        row["column_name"] for row in target.execute(
+                            "SELECT column_name FROM information_schema.columns "
+                            "WHERE table_schema=current_schema() AND table_name=? "
+                            "ORDER BY ordinal_position",
+                            (table,)
+                        ).fetchall()
+                    ]
+                    columns = [name for name in source_columns if name in target_columns]
+                    if not columns:
+                        continue
+
+                    quoted_table = '"' + table + '"'
+                    quoted_columns = ", ".join('"' + name + '"' for name in columns)
+                    placeholders = ", ".join(["%s"] * len(columns))
+                    insert_sql = (
+                        f"INSERT INTO {quoted_table} ({quoted_columns}) "
+                        f"VALUES ({placeholders}) ON CONFLICT DO NOTHING"
+                    )
+                    rows = source.execute(
+                        f"SELECT {quoted_columns} FROM {quoted_table}"
+                    ).fetchall()
+                    if rows:
+                        target.executemany(
+                            insert_sql,
+                            [tuple(row[name] for name in columns) for row in rows]
+                        )
+                    imported[table] = len(rows)
+
+                    if "id" in columns:
+                        maximum = target.execute(
+                            f"SELECT MAX(id) AS max_id FROM {quoted_table}"
+                        ).fetchone()["max_id"]
+                        if maximum is not None:
+                            target.execute(
+                                "SELECT setval(pg_get_serial_sequence(?, 'id')::regclass, ?, true)",
+                                (table, maximum)
+                            )
+
+            target.execute(
+                "INSERT INTO _sarah_sqlite_imports(source_path,row_counts) VALUES(?,?) "
+                "ON CONFLICT(source_path) DO NOTHING",
+                (str(path.resolve()), json.dumps(imported, sort_keys=True))
+            )
+
+        _legacy_import_checked = True
+        return imported

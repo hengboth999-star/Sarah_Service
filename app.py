@@ -6,7 +6,7 @@ from pathlib import Path
 from flask import Flask, render_template, request, redirect, url_for, session, flash, abort, send_from_directory, jsonify
 from dotenv import load_dotenv
 from werkzeug.utils import secure_filename
-from database import connect_db, DatabaseIntegrityError
+from database import connect_db, DatabaseIntegrityError, migrate_legacy_sqlite_to_postgres
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
@@ -2069,6 +2069,13 @@ register_mod_store(app, DB_PATH, verify_csrf, csrf_token, notify_telegram)
 
 from robux_paylink import register_robux_paylink
 register_robux_paylink(app, DB_PATH, notify_telegram)
+
+@app.before_request
+def import_legacy_sqlite_orders_once():
+    imported = migrate_legacy_sqlite_to_postgres(DB_PATH)
+    if imported:
+        app.logger.info("Imported legacy SQLite rows into Neon: %s", imported)
+
 
 if __name__ == "__main__":
     app.run(
