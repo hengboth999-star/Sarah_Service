@@ -32,8 +32,11 @@ def register_robux_paylink(app, db_path, telegram_notify):
         try:
             with urllib.request.urlopen(req, timeout=20) as response:
                 result = json.loads(response.read().decode("utf-8"))
-        except (urllib.error.URLError, urllib.error.HTTPError, ValueError) as exc:
-            current_app.logger.warning("Paylink request failed: %s", type(exc).__name__)
+        except urllib.error.HTTPError as exc:
+            current_app.logger.warning("Paylink HTTP error status=%s endpoint=%s", exc.code, path)
+            raise RuntimeError("Paylink បានបដិសេធសំណើ (HTTP %s)។ សូមពិនិត្យ API permission ឬទាក់ទង Paylink Support។" % exc.code)
+        except (urllib.error.URLError, ValueError) as exc:
+            current_app.logger.warning("Paylink request failed endpoint=%s error=%s", path, type(exc).__name__)
             raise RuntimeError("មិនអាចភ្ជាប់ Paylink បានទេ។")
         if not isinstance(result, dict):
             raise RuntimeError("Paylink response មិនត្រឹមត្រូវ។")
@@ -105,7 +108,7 @@ def register_robux_paylink(app, db_path, telegram_notify):
                 }, order["order_code"])
                 tran_id = str(result.get("tranId") or result.get("transactionId") or "")
                 qr_string = str(result.get("qrString") or "")
-                if result.get("success") is not True or not tran_id or not qr_string:
+                if result.get("success") is False or not tran_id or not qr_string:
                     raise RuntimeError("Paylink មិនបានផ្ញើ QR ឬ Transaction ID ត្រឹមត្រូវ។")
                 with db() as con:
                     con.execute("""UPDATE orders SET paylink_tran_id=?, paylink_qr_string=?,
@@ -143,7 +146,8 @@ def register_robux_paylink(app, db_path, telegram_notify):
         if not order["paylink_tran_id"]:
             return jsonify(ok=True, paid=False)
         try:
-            result = gateway("/api/payment/check", {"tranId": order["paylink_tran_id"], "orderId": order["order_code"]})
+            # Paylink's supplied Python example checks settlement using tranId only.
+            result = gateway("/api/payment/check", {"tranId": order["paylink_tran_id"]})
             status = str(result.get("status") or result.get("paymentStatus") or "").upper()
             if status == "PAID" and mark_paid(code.upper(), result):
                 return jsonify(ok=True, paid=True)
@@ -158,7 +162,8 @@ def register_robux_paylink(app, db_path, telegram_notify):
             return jsonify(ok=False), 413
         if not webhook_secret:
             return jsonify(ok=False, error="not_configured"), 503
-        signature = request.headers.get("X-Signature", "").strip()
+        signature = (request.headers.get("X-Signature") or request.headers.get("X-Paylink-Signature") or request.headers.get("X-Webhook-Signature") or "").strip()
+        signature = signature.removeprefix("sha256=").strip()
         expected = hmac.new(webhook_secret.encode(), raw, hashlib.sha256).hexdigest()
         if not signature or not hmac.compare_digest(expected, signature):
             return jsonify(ok=False), 401
@@ -170,11 +175,13 @@ def register_robux_paylink(app, db_path, telegram_notify):
             return jsonify(ok=False), 400
         data = event.get("data") if isinstance(event.get("data"), dict) else {}
         payment = data.get("payment") if isinstance(data.get("payment"), dict) else data
+        if not payment:
+            payment = event
         code = str(event.get("orderId") or event.get("order_id") or data.get("orderId") or data.get("order_id") or payment.get("orderId") or payment.get("order_id") or "")
-        status = str(event.get("status") or payment.get("status") or "").upper()
+        status = str(event.get("status") or event.get("event") or payment.get("status") or payment.get("orderStatus") or "").upper()
         if not code:
             return jsonify(ok=False), 400
-        if status != "PAID":
+        if not ("PAID" in status or "SUCCESS" in status or "COMPLETED" in status or "SETTLED" in status):
             return jsonify(ok=True, ignored=True)
         if not mark_paid(code.upper(), payment):
             return jsonify(ok=False, error="payment_not_verified"), 409

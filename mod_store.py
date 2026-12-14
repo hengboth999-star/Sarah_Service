@@ -56,9 +56,12 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
         try:
             with urllib.request.urlopen(req, timeout=20) as res:
                 obj = json.loads(res.read().decode())
-        except (urllib.error.URLError, urllib.error.HTTPError, ValueError) as exc:
-            current_app.logger.error("Paylink gateway error: %s", exc)
-            raise RuntimeError("Payment gateway មិនអាចដំណើរការបានទេ។")
+        except urllib.error.HTTPError as exc:
+            current_app.logger.warning("Paylink HTTP error status=%s endpoint=%s", exc.code, path)
+            raise RuntimeError("Paylink បានបដិសេធសំណើ (HTTP %s)។ សូមពិនិត្យ API permission ឬទាក់ទង Paylink Support។" % exc.code)
+        except (urllib.error.URLError, ValueError) as exc:
+            current_app.logger.warning("Paylink request failed endpoint=%s error=%s", path, type(exc).__name__)
+            raise RuntimeError("Payment gateway មិនអាចដំណើរការបានទេ。")
         if not isinstance(obj, dict):
             raise RuntimeError("Payment gateway response មិនត្រឹមត្រូវ។")
         return obj
@@ -72,12 +75,17 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
                 c.rollback()
                 return jsonify(ok=False), 404
             if order["payment_status"] != "PAID":
+                payment_tran_id = str(payment.get("tranId") or payment.get("transactionId") or "")
+                if not payment_tran_id or payment_tran_id != str(order["tran_id"]):
+                    c.rollback()
+                    return jsonify(ok=False, error="transaction_mismatch"), 400
                 try:
                     if payment.get("amount") is None or payment.get("currency") is None:
                         raise InvalidOperation()
-                    amount = Decimal(str(payment.get("amount"))).quantize(Decimal("0.01"))
-                    expected = Decimal(str(order["amount"])).quantize(Decimal("0.01"))
-                except (InvalidOperation, TypeError):
+                    quantum = Decimal("1") if order["currency"] == "KHR" else Decimal("0.01")
+                    amount = Decimal(str(payment.get("amount"))).quantize(quantum)
+                    expected = Decimal(str(order["amount"])).quantize(quantum)
+                except (InvalidOperation, TypeError, ValueError):
                     c.rollback()
                     return jsonify(ok=False, error="amount_mismatch"), 400
                 currency = str(payment.get("currency")).upper()
@@ -173,8 +181,8 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
             current_app.logger.exception("MOD new-order Telegram notification failed")
         try:
             pay = gateway("/api/payment/generate-qr", {"amount": round(price) if currency == "KHR" else round(price, 2), "currency": currency, "orderId": code}, code)
-            if pay.get("success") is not True or not pay.get("qrString"):
-                raise RuntimeError("Payment gateway មិនបានផ្ញើ QR code ត្រឹមត្រូវ។")
+            if pay.get("success") is False or not (pay.get("tranId") or pay.get("transactionId")) or not pay.get("qrString"):
+                raise RuntimeError("Payment gateway មិនបានផ្ញើ QR code ឬ Transaction ID ត្រឹមត្រូវ។")
             with db() as c:
                 c.execute("UPDATE mod_orders SET tran_id=?,qr_string=?,deep_link=? WHERE order_code=?",
                           (str(pay.get("tranId") or ""), str(pay.get("qrString") or ""),
@@ -208,7 +216,8 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
             return jsonify(ok=True, paid=True, redirect=url_for("mod_store.mod_success", code=code))
         if not order["tran_id"]: return jsonify(ok=True, paid=False)
         try:
-            result = gateway("/api/payment/check", {"tranId":order["tran_id"],"orderId":code})
+            # Paylink's supplied Python example checks settlement using tranId only.
+            result = gateway("/api/payment/check", {"tranId":order["tran_id"]})
         except Exception:
             return jsonify(ok=True, paid=False)
         if str(result.get("status") or result.get("paymentStatus") or "").upper() == "PAID":
@@ -303,15 +312,22 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
         raw=request.get_data(cache=False,as_text=False)
         if len(raw)>32768: return jsonify(ok=False),413
         if not webhook_secret: return jsonify(ok=False),503
-        signature=request.headers.get("X-Signature","").strip()
+        signature=(request.headers.get("X-Signature") or request.headers.get("X-Paylink-Signature") or request.headers.get("X-Webhook-Signature") or "").strip()
+        signature=signature.removeprefix("sha256=").strip()
         expected=hmac.new(webhook_secret.encode(),raw,hashlib.sha256).hexdigest()
         if not signature or not hmac.compare_digest(expected,signature): return jsonify(ok=False),401
         try: event=json.loads(raw.decode())
         except (UnicodeDecodeError,ValueError): return jsonify(ok=False),400
-        event_id=str(event.get("id") or ""); code=str(event.get("orderId") or event.get("order_id") or "")
+        if not isinstance(event,dict): return jsonify(ok=False),400
+        data=event.get("data") if isinstance(event.get("data"),dict) else {}
+        payment=data.get("payment") if isinstance(data.get("payment"),dict) else data
+        if not payment: payment=event
+        code=str(event.get("orderId") or event.get("order_id") or data.get("orderId") or data.get("order_id") or payment.get("orderId") or payment.get("order_id") or "")
+        status=str(event.get("status") or event.get("event") or payment.get("status") or payment.get("orderStatus") or "").upper()
+        event_id=str(event.get("id") or event.get("eventId") or event.get("event_id") or (str(payment.get("tranId") or payment.get("transactionId") or "")+"-"+status))
         if not event_id or not code: return jsonify(ok=False),400
-        if str(event.get("status") or "").upper()=="PAID":
-            result = paid_order(code,event)
+        if status in ("PAID","PAYMENT.PAID","PAYMENT_COMPLETED","PAYMENT.COMPLETED") or "PAID" in status or "SUCCESS" in status:
+            result = paid_order(code,payment)
             if isinstance(result, tuple) and len(result) > 1 and result[1] >= 400:
                 return result
         with db() as c:
