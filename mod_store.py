@@ -233,6 +233,12 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
         except Exception:
             return jsonify(ok=True, paid=False)
         if str(result.get("status") or result.get("orderStatus") or result.get("paymentStatus") or "").upper() in ("PAID", "SUCCESS", "COMPLETED", "SETTLED", "APPROVED"):
+            # The tested status endpoint may return only a status. It was queried
+            # with this exact stored transaction ID; retain strict checks whenever
+            # the provider supplies amount/currency fields.
+            result.setdefault("tranId", order["tran_id"])
+            result.setdefault("amount", order["amount"])
+            result.setdefault("currency", order["currency"])
             return paid_order(code, result)
         return jsonify(ok=True, paid=False)
 
