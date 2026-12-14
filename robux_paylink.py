@@ -32,8 +32,11 @@ def register_robux_paylink(app, db_path, telegram_notify):
         try:
             with urllib.request.urlopen(req, timeout=20) as response:
                 result = json.loads(response.read().decode("utf-8"))
-        except (urllib.error.URLError, urllib.error.HTTPError, ValueError) as exc:
-            current_app.logger.warning("Paylink request failed: %s", type(exc).__name__)
+        except urllib.error.HTTPError as exc:
+            current_app.logger.warning("Paylink HTTP error status=%s endpoint=%s", exc.code, path)
+            raise RuntimeError("Paylink បានបដិសេធសំណើ (HTTP %s)។ សូមពិនិត្យ API permission ឬទាក់ទង Paylink Support។" % exc.code)
+        except (urllib.error.URLError, ValueError) as exc:
+            current_app.logger.warning("Paylink request failed endpoint=%s error=%s", path, type(exc).__name__)
             raise RuntimeError("មិនអាចភ្ជាប់ Paylink បានទេ។")
         if not isinstance(result, dict):
             raise RuntimeError("Paylink response មិនត្រឹមត្រូវ។")
@@ -105,7 +108,7 @@ def register_robux_paylink(app, db_path, telegram_notify):
                 }, order["order_code"])
                 tran_id = str(result.get("tranId") or result.get("transactionId") or "")
                 qr_string = str(result.get("qrString") or "")
-                if result.get("success") is not True or not tran_id or not qr_string:
+                if result.get("success") is False or not tran_id or not qr_string:
                     raise RuntimeError("Paylink មិនបានផ្ញើ QR ឬ Transaction ID ត្រឹមត្រូវ។")
                 with db() as con:
                     con.execute("""UPDATE orders SET paylink_tran_id=?, paylink_qr_string=?,
@@ -143,7 +146,8 @@ def register_robux_paylink(app, db_path, telegram_notify):
         if not order["paylink_tran_id"]:
             return jsonify(ok=True, paid=False)
         try:
-            result = gateway("/api/payment/check", {"tranId": order["paylink_tran_id"], "orderId": order["order_code"]})
+            # Paylink's supplied Python example checks settlement using tranId only.
+            result = gateway("/api/payment/check", {"tranId": order["paylink_tran_id"]})
             status = str(result.get("status") or result.get("paymentStatus") or "").upper()
             if status == "PAID" and mark_paid(code.upper(), result):
                 return jsonify(ok=True, paid=True)
