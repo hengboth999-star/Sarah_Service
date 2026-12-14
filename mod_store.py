@@ -1,15 +1,17 @@
-import os, secrets, json, hmac, hashlib, urllib.request, urllib.error, urllib.parse, html
+import os, sqlite3, secrets, json, hmac, hashlib, urllib.request, urllib.error, urllib.parse, html
 from datetime import datetime, timezone, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify, session, current_app, send_file
 import io
-from database import connect_db, DatabaseIntegrityError
 
 def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
     bp = Blueprint("mod_store", __name__)
     webhook_secret = os.getenv("PAYLINK_WEBHOOK_SECRET", "").strip()
 
     def db():
-        return connect_db()
+        c = sqlite3.connect(db_path, timeout=20)
+        c.row_factory = sqlite3.Row
+        c.execute("PRAGMA foreign_keys=ON")
+        return c
 
     def now():
         return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
@@ -51,8 +53,8 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
         from decimal import Decimal, InvalidOperation
         newly_paid = False
         with db() as c:
-            c.execute("BEGIN")
-            order = c.execute("SELECT * FROM mod_orders WHERE order_code=? FOR UPDATE", (code,)).fetchone()
+            c.execute("BEGIN IMMEDIATE")
+            order = c.execute("SELECT * FROM mod_orders WHERE order_code=?", (code,)).fetchone()
             if not order:
                 c.rollback()
                 return jsonify(ok=False), 404
@@ -74,7 +76,7 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
                 if amount != expected or currency != order["currency"]:
                     c.rollback()
                     return jsonify(ok=False, error="amount_mismatch"), 400
-                key = c.execute("SELECT * FROM mod_keys WHERE product_id=? AND duration=? AND status='AVAILABLE' ORDER BY id LIMIT 1 FOR UPDATE",
+                key = c.execute("SELECT * FROM mod_keys WHERE product_id=? AND duration=? AND status='AVAILABLE' ORDER BY id LIMIT 1",
                                 (order["product_id"], order["duration"])).fetchone()
                 if not key:
                     c.rollback()
@@ -259,7 +261,7 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
                 c.execute("""INSERT INTO mod_products(slug,name,description,image_url,duration,price_usd,price_khr,install_url,created_at)
                     VALUES(?,?,?,?,?,?,?,?,?)""",(slug,name,description,image,duration,usd,khr,install,now()))
             flash("បានបន្ថែម MOD ថ្មី។","success")
-        except (ValueError, DatabaseIntegrityError): flash("ព័ត៌មានផលិតផលមិនត្រឹមត្រូវ។","error")
+        except (ValueError, sqlite3.IntegrityError): flash("ព័ត៌មានផលិតផលមិនត្រឹមត្រូវ។","error")
         return redirect(url_for("mod_store.admin"))
 
     @bp.post("/mods/admin/products/<int:pid>")
@@ -295,7 +297,7 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
                 try:
                     c.execute("INSERT INTO mod_keys(product_id,duration,license_key,created_at) VALUES(?,?,?,?)",
                               (pid,duration,key[:300],now())); added+=1
-                except DatabaseIntegrityError: pass
+                except sqlite3.IntegrityError: pass
         flash(f"បានបញ្ចូល Key ថ្មី {added}។ Key ស្ទួនត្រូវបានរំលង។","success")
         return redirect(url_for("mod_store.admin"))
 
@@ -333,7 +335,7 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
                 return result
         with db() as c:
             try: c.execute("INSERT INTO mod_payment_events VALUES(?,?,?)",(event_id,now(),raw.decode()))
-            except DatabaseIntegrityError: return jsonify(ok=True,duplicate=True)
+            except sqlite3.IntegrityError: return jsonify(ok=True,duplicate=True)
         return jsonify(ok=True)
 
     app.register_blueprint(bp)
