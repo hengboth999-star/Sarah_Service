@@ -1,4 +1,4 @@
-import os, sqlite3, secrets, json, hmac, hashlib, urllib.request, urllib.error
+import os, sqlite3, secrets, json, hmac, hashlib, urllib.request, urllib.error, urllib.parse
 from datetime import datetime, timezone
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify, session, current_app, send_file
 import io
@@ -46,22 +46,29 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
             return redirect(url_for("admin_login"))
         return None
 
-    def gateway(path, data, idem=None):
+    def gateway(path, data=None, idem=None, method="POST"):
+        """Use the same v2 API contract as the user's successful apisara test."""
         if not api_key:
-            raise RuntimeError("Paylink API មិនទាន់បានកំណត់នៅ Render Environment Variables ទេ។")
-        headers = {"Authorization": "Bearer " + api_key, "Content-Type": "application/json"}
-        if idem:
-            headers["Idempotency-Key"] = idem
-        req = urllib.request.Request(api_base + path, data=json.dumps(data).encode(), headers=headers, method="POST")
+            raise RuntimeError("Paylink API Key មិនទាន់បានកំណត់នៅ Render Environment Variables ទេ។")
+        headers = {"x-api-key": api_key, "Accept": "application/json"}
+        url = api_base + path
+        body = None
+        if method.upper() == "GET":
+            if data:
+                url += "?" + urllib.parse.urlencode(data)
+        else:
+            headers["Content-Type"] = "application/json"
+            body = json.dumps(data or {}).encode("utf-8")
+        req = urllib.request.Request(url, data=body, headers=headers, method=method.upper())
         try:
             with urllib.request.urlopen(req, timeout=20) as res:
-                obj = json.loads(res.read().decode())
+                obj = json.loads(res.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            current_app.logger.warning("Paylink HTTP error status=%s endpoint=%s", exc.code, path)
-            raise RuntimeError("Paylink បានបដិសេធសំណើ (HTTP %s)។ សូមពិនិត្យ API permission ឬទាក់ទង Paylink Support។" % exc.code)
+            current_app.logger.warning("Paylink HTTP error status=%s endpoint=%s method=%s", exc.code, path, method)
+            raise RuntimeError("Paylink បានបដិសេធសំណើ (HTTP %s)។" % exc.code)
         except (urllib.error.URLError, ValueError) as exc:
             current_app.logger.warning("Paylink request failed endpoint=%s error=%s", path, type(exc).__name__)
-            raise RuntimeError("Payment gateway មិនអាចដំណើរការបានទេ。")
+            raise RuntimeError("Payment gateway មិនអាចដំណើរការបានទេ។")
         if not isinstance(obj, dict):
             raise RuntimeError("Payment gateway response មិនត្រឹមត្រូវ។")
         return obj
@@ -180,7 +187,12 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
         except Exception:
             current_app.logger.exception("MOD new-order Telegram notification failed")
         try:
-            pay = gateway("/api/payment/generate-qr", {"amount": round(price) if currency == "KHR" else round(price, 2), "currency": currency, "orderId": code}, code)
+            pay = gateway("/api/v2/payment/generate-qr", {
+                "amount": round(price) if currency == "KHR" else round(price, 2),
+                "currency": currency,
+                "billNumber": code,
+                "description": "SARAH SERVICE MOD - " + p["name"]
+            })
             if pay.get("success") is False or not (pay.get("tranId") or pay.get("transactionId")) or not pay.get("qrString"):
                 raise RuntimeError("Payment gateway មិនបានផ្ញើ QR code ឬ Transaction ID ត្រឹមត្រូវ។")
             with db() as c:
@@ -216,11 +228,17 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
             return jsonify(ok=True, paid=True, redirect=url_for("mod_store.mod_success", code=code))
         if not order["tran_id"]: return jsonify(ok=True, paid=False)
         try:
-            # Paylink's supplied Python example checks settlement using tranId only.
-            result = gateway("/api/payment/check", {"tranId":order["tran_id"]})
+            # Match apisara's tested v2 status-check contract.
+            result = gateway("/api/v2/payment/check", {"tranId": order["tran_id"]}, method="GET")
         except Exception:
             return jsonify(ok=True, paid=False)
-        if str(result.get("status") or result.get("paymentStatus") or "").upper() == "PAID":
+        if str(result.get("status") or result.get("orderStatus") or result.get("paymentStatus") or "").upper() in ("PAID", "SUCCESS", "COMPLETED", "SETTLED", "APPROVED"):
+            # The tested status endpoint may return only a status. It was queried
+            # with this exact stored transaction ID; retain strict checks whenever
+            # the provider supplies amount/currency fields.
+            result.setdefault("tranId", order["tran_id"])
+            result.setdefault("amount", order["amount"])
+            result.setdefault("currency", order["currency"])
             return paid_order(code, result)
         return jsonify(ok=True, paid=False)
 

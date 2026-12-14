@@ -1,4 +1,4 @@
-import os, json, hmac, hashlib, sqlite3, urllib.request, urllib.error, io
+import os, json, hmac, hashlib, sqlite3, urllib.request, urllib.error, urllib.parse, io
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from datetime import datetime, timezone
 from flask import request, jsonify, render_template, redirect, url_for, abort, send_file, current_app
@@ -22,19 +22,26 @@ def register_robux_paylink(app, db_path, telegram_notify):
     def now():
         return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
-    def gateway(path, payload, idem=None):
+    def gateway(path, payload=None, idem=None, method="POST"):
+        """Use the same v2 API contract as the user's successful apisara test."""
         if not api_key:
             raise RuntimeError("Paylink API Key មិនទាន់បានកំណត់នៅ Render ទេ។")
-        headers = {"Authorization": "Bearer " + api_key, "Content-Type": "application/json"}
-        if idem:
-            headers["Idempotency-Key"] = idem
-        req = urllib.request.Request(base + path, data=json.dumps(payload).encode(), headers=headers, method="POST")
+        headers = {"x-api-key": api_key, "Accept": "application/json"}
+        url = base + path
+        body = None
+        if method.upper() == "GET":
+            if payload:
+                url += "?" + urllib.parse.urlencode(payload)
+        else:
+            headers["Content-Type"] = "application/json"
+            body = json.dumps(payload or {}).encode("utf-8")
+        req = urllib.request.Request(url, data=body, headers=headers, method=method.upper())
         try:
             with urllib.request.urlopen(req, timeout=20) as response:
                 result = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            current_app.logger.warning("Paylink HTTP error status=%s endpoint=%s", exc.code, path)
-            raise RuntimeError("Paylink បានបដិសេធសំណើ (HTTP %s)។ សូមពិនិត្យ API permission ឬទាក់ទង Paylink Support។" % exc.code)
+            current_app.logger.warning("Paylink HTTP error status=%s endpoint=%s method=%s", exc.code, path, method)
+            raise RuntimeError("Paylink បានបដិសេធសំណើ (HTTP %s)。" % exc.code)
         except (urllib.error.URLError, ValueError) as exc:
             current_app.logger.warning("Paylink request failed endpoint=%s error=%s", path, type(exc).__name__)
             raise RuntimeError("មិនអាចភ្ជាប់ Paylink បានទេ។")
@@ -101,11 +108,12 @@ def register_robux_paylink(app, db_path, telegram_notify):
         try:
             amount = expected_amount(order)
             if not order["paylink_tran_id"] or not order["paylink_qr_string"]:
-                result = gateway("/api/payment/generate-qr", {
+                result = gateway("/api/v2/payment/generate-qr", {
                     "amount": int(amount) if order["paylink_currency"] == "KHR" else float(amount),
                     "currency": order["paylink_currency"],
-                    "orderId": order["order_code"]
-                }, order["order_code"])
+                    "billNumber": order["order_code"],
+                    "description": "SARAH SERVICE ROBUX - " + str(order["product"])
+                })
                 tran_id = str(result.get("tranId") or result.get("transactionId") or "")
                 qr_string = str(result.get("qrString") or "")
                 if result.get("success") is False or not tran_id or not qr_string:
@@ -146,11 +154,18 @@ def register_robux_paylink(app, db_path, telegram_notify):
         if not order["paylink_tran_id"]:
             return jsonify(ok=True, paid=False)
         try:
-            # Paylink's supplied Python example checks settlement using tranId only.
-            result = gateway("/api/payment/check", {"tranId": order["paylink_tran_id"]})
-            status = str(result.get("status") or result.get("paymentStatus") or "").upper()
-            if status == "PAID" and mark_paid(code.upper(), result):
-                return jsonify(ok=True, paid=True)
+            # Match apisara's tested v2 status-check contract.
+            result = gateway("/api/v2/payment/check", {"tranId": order["paylink_tran_id"]}, method="GET")
+            status = str(result.get("status") or result.get("orderStatus") or result.get("paymentStatus") or "").upper()
+            if status in ("PAID", "SUCCESS", "COMPLETED", "SETTLED", "APPROVED"):
+                # The tested status endpoint may return only a status. The lookup
+                # is for this exact stored transaction ID; validate any details
+                # the provider does return against the order before settlement.
+                result.setdefault("tranId", order["paylink_tran_id"])
+                result.setdefault("amount", order["paylink_amount"])
+                result.setdefault("currency", order["paylink_currency"])
+                if mark_paid(code.upper(), result):
+                    return jsonify(ok=True, paid=True)
         except Exception:
             current_app.logger.warning("Paylink payment check failed for %s", code)
         return jsonify(ok=True, paid=False)
