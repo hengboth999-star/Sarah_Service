@@ -1,6 +1,6 @@
-import os, json, hmac, hashlib, sqlite3, urllib.request, urllib.error, urllib.parse, io
+import os, json, hmac, hashlib, sqlite3, urllib.request, urllib.error, urllib.parse, io, html
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from flask import request, jsonify, render_template, redirect, url_for, abort, send_file, current_app
 
 def register_robux_paylink(app, db_path, telegram_notify):
@@ -43,6 +43,7 @@ def register_robux_paylink(app, db_path, telegram_notify):
             return False
 
     def mark_paid(code, payment):
+        paid_at = now()
         with db() as con:
             con.execute("BEGIN IMMEDIATE")
             order = con.execute("SELECT * FROM orders WHERE order_code=?", (code,)).fetchone()
@@ -59,14 +60,25 @@ def register_robux_paylink(app, db_path, telegram_notify):
             con.execute("""UPDATE orders SET payment_status='PAID', payment_verified_at=?,
                 paylink_status='PAID', payment_reference=?, order_status='PROCESSING', updated_at=?
                 WHERE order_code=? AND payment_status!='PAID'""",
-                (now(), tran_id, now(), code))
+                (paid_at, tran_id, paid_at, code))
             con.commit()
         try:
-            telegram_notify("✅ <b>ROBUX PAYMENT RECEIVED</b>\n"
-                f"Order: <code>{code}</code>\nCustomer: {order['customer_name']}\n"
-                f"Username: {order['game_username']}\nPackage: {order['product']}\n"
-                f"Amount: {order['paylink_amount']} {order['paylink_currency']}\n"
-                "<b>PAID ✓ — Admin manual Robux top-up</b>")
+            paid_raw = paid_at
+            paid_dt = datetime.strptime(paid_raw, "%Y-%m-%d %H:%M:%S UTC").replace(tzinfo=timezone.utc)
+            paid_time = paid_dt.astimezone(timezone(timedelta(hours=7))).strftime("%H:%M:%S")
+            message = (
+                "✅ <b>SARAH SERVICE — PAYMENT RECEIVED</b>\n"
+                f"<b>Order:</b> <code>{html.escape(str(code))}</code>\n"
+                f"<b>Customer name:</b> {html.escape(str(order['customer_name']))}\n"
+                f"<b>Game / Product:</b> {html.escape(str(order['game']))}\n"
+                f"<b>Product chosen:</b> {html.escape(str(order['product']))}\n"
+                f"<b>Amount:</b> {html.escape(str(order['amount']))}\n"
+                f"<b>Price:</b> {html.escape(str(order['paylink_amount']))} {html.escape(str(order['paylink_currency']))}\n"
+                f"<b>Paid time:</b> {paid_time} (Cambodia)\n"
+                "<b>Payment status:</b> PAID ✓\n"
+                "<i>Robux fulfillment: Admin manual top-up</i>"
+            )
+            telegram_notify(message)
         except Exception:
             current_app.logger.exception("Robux payment Telegram notification failed")
         return True

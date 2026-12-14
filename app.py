@@ -737,14 +737,30 @@ def _notify_khqr_paid_order(order_code):
         if not order:
             return
 
+        paid_currency = str(order["paylink_currency"] or "USD").upper()
+        paid_amount = order["paylink_amount"] or f"{float(order['price']):.2f}"
+        paid_raw = str(order["payment_verified_at"] or order["updated_at"] or "")
+        try:
+            if paid_raw.endswith(" UTC"):
+                paid_dt = datetime.strptime(paid_raw, "%Y-%m-%d %H:%M:%S UTC").replace(tzinfo=timezone.utc)
+            else:
+                paid_dt = datetime.fromisoformat(paid_raw.replace("Z", "+00:00"))
+                if paid_dt.tzinfo is None:
+                    paid_dt = paid_dt.replace(tzinfo=timezone.utc)
+            paid_time = paid_dt.astimezone(timezone(timedelta(hours=7))).strftime("%H:%M:%S")
+        except (TypeError, ValueError):
+            paid_time = datetime.now(timezone(timedelta(hours=7))).strftime("%H:%M:%S")
+
         paid_caption = (
-            "✅ <b>PAYMENT AUTOMATICALLY CONFIRMED</b>\n"
+            "✅ <b>SARAH SERVICE — PAYMENT RECEIVED</b>\n"
             f"<b>Order:</b> <code>{html.escape(str(order['order_code']))}</code>\n"
-            f"<b>Customer:</b> {html.escape(str(order['customer_name']))}\n"
-            f"<b>Game:</b> {html.escape(str(order['game']))} · {html.escape(str(order['product']))}\n"
-            f"<b>Username:</b> {html.escape(str(order['game_username']))}\n"
-            f"<b>Amount:</b> ${float(order['price']):.2f}\n"
-            "<b>Status:</b> PAID ✓"
+            f"<b>Customer name:</b> {html.escape(str(order['customer_name']))}\n"
+            f"<b>Game / Product:</b> {html.escape(str(order['game']))}\n"
+            f"<b>Product chosen:</b> {html.escape(str(order['product']))}\n"
+            f"<b>Amount:</b> {html.escape(str(order['amount']))}\n"
+            f"<b>Price:</b> {html.escape(str(paid_amount))} {html.escape(paid_currency)}\n"
+            f"<b>Paid time:</b> {paid_time} (Cambodia)\n"
+            "<b>Payment status:</b> PAID ✓"
         )
 
         if not (
@@ -1290,8 +1306,7 @@ def create_order():
             "SELECT * FROM orders WHERE order_code=?", (code,)
         ).fetchone()
 
-    notify_order(created)
-
+    # Telegram payment notifications are sent only after the gateway verifies payment.
     return redirect(url_for("order_detail", code=code))
 
 
