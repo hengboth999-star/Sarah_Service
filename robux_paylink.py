@@ -157,8 +157,15 @@ def register_robux_paylink(app, db_path, telegram_notify):
             # Match apisara's tested v2 status-check contract.
             result = gateway("/api/v2/payment/check", {"tranId": order["paylink_tran_id"]}, method="GET")
             status = str(result.get("status") or result.get("orderStatus") or result.get("paymentStatus") or "").upper()
-            if status in ("PAID", "SUCCESS", "COMPLETED", "SETTLED", "APPROVED") and mark_paid(code.upper(), result):
-                return jsonify(ok=True, paid=True)
+            if status in ("PAID", "SUCCESS", "COMPLETED", "SETTLED", "APPROVED"):
+                # The tested status endpoint may return only a status. The lookup
+                # is for this exact stored transaction ID; validate any details
+                # the provider does return against the order before settlement.
+                result.setdefault("tranId", order["paylink_tran_id"])
+                result.setdefault("amount", order["paylink_amount"])
+                result.setdefault("currency", order["paylink_currency"])
+                if mark_paid(code.upper(), result):
+                    return jsonify(ok=True, paid=True)
         except Exception:
             current_app.logger.warning("Paylink payment check failed for %s", code)
         return jsonify(ok=True, paid=False)
