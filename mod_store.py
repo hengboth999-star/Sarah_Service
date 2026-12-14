@@ -51,6 +51,7 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
 
     def paid_order(code, payment):
         from decimal import Decimal, InvalidOperation
+        newly_paid = False
         with db() as c:
             c.execute("BEGIN IMMEDIATE")
             order = c.execute("SELECT * FROM mod_orders WHERE order_code=?", (code,)).fetchone()
@@ -85,25 +86,27 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
                           (code, now(), key["id"]))
                 c.execute("UPDATE mod_orders SET payment_status='PAID',order_status='DELIVERED',license_key=?,paid_at=? WHERE order_code=?",
                           (key["license_key"], now(), code))
+                newly_paid = True
             c.commit()
             final = c.execute("SELECT * FROM mod_orders WHERE order_code=?", (code,)).fetchone()
-        try:
-            paid_dt = datetime.strptime(final["paid_at"], "%Y-%m-%d %H:%M:%S UTC").replace(tzinfo=timezone.utc)
-            paid_time = paid_dt.astimezone(timezone(timedelta(hours=7))).strftime("%H:%M:%S")
-            message = (
-                "✅ <b>SARAH SERVICE — PAYMENT RECEIVED</b>\n"
-                f"<b>Order:</b> <code>{html.escape(str(final['order_code']))}</code>\n"
-                f"<b>Customer name:</b> {html.escape(str(final['customer_name']))}\n"
-                "<b>Game / Product:</b> Free Fire MOD\n"
-                f"<b>Product chosen:</b> {html.escape(str(final['product_name']))} — {html.escape(str(final['duration']))}\n"
-                "<b>Amount:</b> 1\n"
-                f"<b>Price:</b> {float(final['amount']):.2f} {html.escape(str(final['currency']))}\n"
-                f"<b>Paid time:</b> {paid_time} (Cambodia)\n"
-                "<b>Payment status:</b> PAID ✓"
-            )
-            telegram_notify(message)
-        except Exception:
-            current_app.logger.exception("MOD Telegram notification failed")
+        if newly_paid:
+            try:
+                paid_dt = datetime.strptime(final["paid_at"], "%Y-%m-%d %H:%M:%S UTC").replace(tzinfo=timezone.utc)
+                paid_time = paid_dt.astimezone(timezone(timedelta(hours=7))).strftime("%H:%M:%S")
+                message = (
+                    "✅ <b>SARAH SERVICE — PAYMENT RECEIVED</b>\n"
+                    f"<b>Order:</b> <code>{html.escape(str(final['order_code']))}</code>\n"
+                    f"<b>Customer name:</b> {html.escape(str(final['customer_name']))}\n"
+                    "<b>Game / Product:</b> Free Fire MOD\n"
+                    f"<b>Product chosen:</b> {html.escape(str(final['product_name']))} — {html.escape(str(final['duration']))}\n"
+                    "<b>Amount:</b> 1\n"
+                    f"<b>Price:</b> {float(final['amount']):.2f} {html.escape(str(final['currency']))}\n"
+                    f"<b>Paid time:</b> {paid_time} (Cambodia)\n"
+                    "<b>Payment status:</b> PAID ✓"
+                )
+                telegram_notify(message)
+            except Exception:
+                current_app.logger.exception("MOD Telegram notification failed")
         return jsonify(ok=True, paid=True, redirect=url_for("mod_store.mod_success", code=code))
 
     @bp.get("/mods")
