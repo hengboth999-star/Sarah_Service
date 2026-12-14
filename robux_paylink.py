@@ -43,6 +43,7 @@ def register_robux_paylink(app, db_path, telegram_notify):
             return False
 
     def mark_paid(code, payment):
+        paid_at = now()
         with db() as con:
             con.execute("BEGIN IMMEDIATE")
             order = con.execute("SELECT * FROM orders WHERE order_code=?", (code,)).fetchone()
@@ -59,10 +60,10 @@ def register_robux_paylink(app, db_path, telegram_notify):
             con.execute("""UPDATE orders SET payment_status='PAID', payment_verified_at=?,
                 paylink_status='PAID', payment_reference=?, order_status='PROCESSING', updated_at=?
                 WHERE order_code=? AND payment_status!='PAID'""",
-                (now(), tran_id, now(), code))
+                (paid_at, tran_id, paid_at, code))
             con.commit()
         try:
-            paid_raw = str(order["payment_verified_at"] or now())
+            paid_raw = paid_at
             paid_dt = datetime.strptime(paid_raw, "%Y-%m-%d %H:%M:%S UTC").replace(tzinfo=timezone.utc)
             paid_time = paid_dt.astimezone(timezone(timedelta(hours=7))).strftime("%H:%M:%S")
             message = (
