@@ -1,5 +1,5 @@
-import os, sqlite3, secrets, json, hmac, hashlib, urllib.request, urllib.error, urllib.parse
-from datetime import datetime, timezone
+import os, sqlite3, secrets, json, hmac, hashlib, urllib.request, urllib.error, urllib.parse, html
+from datetime import datetime, timezone, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify, session, current_app, send_file
 import io
 
@@ -88,10 +88,20 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
             c.commit()
             final = c.execute("SELECT * FROM mod_orders WHERE order_code=?", (code,)).fetchone()
         try:
-            telegram_notify("💳 <b>MOD PAYMENT RECEIVED</b>\n"
-                f"Order: <code>{final['order_code']}</code>\nProduct: {final['product_name']}\n"
-                f"Duration: {final['duration']}\nAmount: {final['amount']} {final['currency']}\n"
-                f"Customer: {final['customer_name']}\nContact: {final['contact']}\nKey: <code>{final['license_key']}</code>")
+            paid_dt = datetime.strptime(final["paid_at"], "%Y-%m-%d %H:%M:%S UTC").replace(tzinfo=timezone.utc)
+            paid_time = paid_dt.astimezone(timezone(timedelta(hours=7))).strftime("%H:%M:%S")
+            message = (
+                "✅ <b>SARAH SERVICE — PAYMENT RECEIVED</b>\n"
+                f"<b>Order:</b> <code>{html.escape(str(final['order_code']))}</code>\n"
+                f"<b>Customer name:</b> {html.escape(str(final['customer_name']))}\n"
+                "<b>Game / Product:</b> Free Fire MOD\n"
+                f"<b>Product chosen:</b> {html.escape(str(final['product_name']))} — {html.escape(str(final['duration']))}\n"
+                "<b>Amount:</b> 1\n"
+                f"<b>Price:</b> {float(final['amount']):.2f} {html.escape(str(final['currency']))}\n"
+                f"<b>Paid time:</b> {paid_time} (Cambodia)\n"
+                "<b>Payment status:</b> PAID ✓"
+            )
+            telegram_notify(message)
         except Exception:
             current_app.logger.exception("MOD Telegram notification failed")
         return jsonify(ok=True, paid=True, redirect=url_for("mod_store.mod_success", code=code))
@@ -156,12 +166,8 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
             c.execute("""INSERT INTO mod_orders(order_code,product_id,product_name,duration,customer_name,contact,
                 currency,amount,install_url,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)""",
                 (code, product_id, p["name"], p["duration"], name, contact, currency, price, p["install_url"], now()))
-        try:
-            telegram_notify("🛒 NEW MOD ORDER\\nOrder: " + code + "\\nProduct: " + p["name"] +
-                "\\nDuration: " + p["duration"] + "\\nAmount: " + str(price) + " " + currency +
-                "\\nCustomer: " + name + "\\nContact: " + contact)
-        except Exception:
-            current_app.logger.exception("MOD new-order Telegram notification failed")
+        # Telegram notifications are sent only after Paylink confirms this order is PAID.
+
         try:
             pay = gateway("/api/v2/payment/generate-qr", {
                 "amount": round(price) if currency == "KHR" else round(price, 2),
