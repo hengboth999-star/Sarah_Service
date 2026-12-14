@@ -32,3 +32,15 @@ A key is issued only after a gateway response reports `PAID` and its amount and 
 The integration document supplied by the store owner is not proof that this gateway is an official ABA-operated or ABA-authorized API. Confirm the provider and settlement arrangement directly with ABA and the gateway provider. First run a small controlled test payment and verify the actual settlement in ABA Merchant App. Do not launch live sales until this is confirmed.
 
 The existing Roblox routes and database tables are kept separate from the new MOD tables.
+
+
+## Telegram order notifications
+The app sends two separate messages to your private Telegram group:
+- **New MOD order:** sent after Paylink successfully creates the payment QR; status is shown as PENDING.
+- **Payment received:** sent only after the Paylink webhook verifies the payment and the order is marked PAID.
+
+Configure these Render Environment variables (never commit real values to GitHub):
+- `TELEGRAM_BOT_TOKEN` = token created with Telegram's official `@BotFather`.
+- `TELEGRAM_CHAT_ID` = chat ID of your private notification group. Add the bot to that group and make sure it is allowed to send messages.
+
+After saving both variables, manually redeploy the Render service if it does not deploy automatically. Do not paste the bot token or private chat ID into a public GitHub file, screenshot, or chat message.
