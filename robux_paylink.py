@@ -1,7 +1,8 @@
-import os, json, hmac, hashlib, sqlite3, urllib.request, urllib.error, urllib.parse, io, html
+import os, json, hmac, hashlib, urllib.request, urllib.error, urllib.parse, io, html
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from datetime import datetime, timezone, timedelta
 from flask import request, jsonify, render_template, redirect, url_for, abort, send_file, current_app
+from database import connect_db
 
 def register_robux_paylink(app, db_path, telegram_notify):
     webhook_secret = os.getenv("PAYLINK_WEBHOOK_SECRET", "").strip()
@@ -13,9 +14,7 @@ def register_robux_paylink(app, db_path, telegram_notify):
         khr_rate = None
 
     def db():
-        con = sqlite3.connect(db_path, timeout=20)
-        con.row_factory = sqlite3.Row
-        return con
+        return connect_db()
 
     def now():
         return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
@@ -45,8 +44,8 @@ def register_robux_paylink(app, db_path, telegram_notify):
     def mark_paid(code, payment):
         paid_at = now()
         with db() as con:
-            con.execute("BEGIN IMMEDIATE")
-            order = con.execute("SELECT * FROM orders WHERE order_code=?", (code,)).fetchone()
+            con.execute("BEGIN")
+            order = con.execute("SELECT * FROM orders WHERE order_code=? FOR UPDATE", (code,)).fetchone()
             if not order:
                 con.rollback()
                 return False
