@@ -1,12 +1,11 @@
 
-import os, secrets, string, json, urllib.request, urllib.parse, urllib.error, hmac, hashlib, html, re, threading
+import os, sqlite3, secrets, string, json, urllib.request, urllib.parse, urllib.error, hmac, hashlib, html, re, threading
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
 from flask import Flask, render_template, request, redirect, url_for, session, flash, abort, send_from_directory, jsonify
 from dotenv import load_dotenv
 from werkzeug.utils import secure_filename
-from database import connect_db, DatabaseIntegrityError, migrate_legacy_sqlite_to_postgres
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
@@ -45,17 +44,12 @@ NOW = lambda: datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
 
 
 def db():
-    return connect_db()
+    con = sqlite3.connect(DB_PATH)
+    con.row_factory = sqlite3.Row
+    return con
 
 
 def column_exists(con, table, column):
-    if getattr(con, "is_postgres", False):
-        row = con.execute(
-            "SELECT 1 FROM information_schema.columns "
-            "WHERE table_schema = current_schema() AND table_name = %s AND column_name = %s",
-            (table, column)
-        ).fetchone()
-        return row is not None
     return any(r["name"] == column for r in con.execute(f"PRAGMA table_info({table})"))
 
 
@@ -694,7 +688,7 @@ def dalo_webhook():
         try:
             con.execute("""INSERT INTO dalo_events(delivery_id,event_id,event_type,payment_id,payload,received_at,processed)
                 VALUES(?,?,?,?,?,?,0)""",(delivery,str(event["id"]),etype,pid,raw.decode(),NOW()))
-        except DatabaseIntegrityError: return jsonify(ok=True,duplicate=True),200
+        except sqlite3.IntegrityError: return jsonify(ok=True,duplicate=True),200
         live = event.get("livemode") is True and payment.get("livemode") is True and request.headers.get("X-KHQR-Livemode","").lower()=="true"
         if etype != "payment.completed" or not live or payment.get("test") is True or payment.get("status")!="paid":
             con.execute("UPDATE dalo_events SET processed=1 WHERE delivery_id=?",(delivery,))
@@ -886,7 +880,7 @@ def khqrpay_webhook():
                 )
             )
 
-        except DatabaseIntegrityError:
+        except sqlite3.IntegrityError:
             return jsonify(ok=True, duplicate=True), 200
 
         # Test dashboard events must never fulfil. Production ignores all test-mode
@@ -1805,19 +1799,18 @@ def admin_game_add():
             with db() as con:
                 cur = con.execute(
                     """INSERT INTO games(slug,name,description,image,active,created_at)
-                       VALUES(?,?,?,?,1,?) RETURNING id""",
+                       VALUES(?,?,?,?,1,?)""",
                     (slug, name, desc, image, NOW())
                 )
-                new_game_id = cur.fetchone()["id"]
 
                 con.execute(
                     "INSERT INTO game_stock(game_id,quantity,updated_at) VALUES(?,0,?)",
-                    (new_game_id, NOW())
+                    (cur.lastrowid, NOW())
                 )
 
             flash("បានបន្ថែមហ្គេមថ្មី។", "success")
 
-        except DatabaseIntegrityError:
+        except sqlite3.IntegrityError:
             flash("Slug នេះមានរួចហើយ។", "error")
 
     return redirect(url_for("admin_catalog"))
@@ -1914,7 +1907,7 @@ def admin_package_add():
 
         flash("បានបន្ថែម Package។", "success")
 
-    except (ValueError, KeyError, DatabaseIntegrityError):
+    except (ValueError, KeyError, sqlite3.IntegrityError):
         flash("ព័ត៌មាន Package មិនត្រឹមត្រូវ។", "error")
 
     return redirect(url_for("admin_catalog"))
@@ -2033,7 +2026,7 @@ def save_settings():
 
     with db() as con:
         con.execute(
-            "INSERT INTO settings(key,value) VALUES('aba_instructions',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            "INSERT OR REPLACE INTO settings(key,value) VALUES('aba_instructions',?)",
             (instructions,)
         )
 
@@ -2069,13 +2062,6 @@ register_mod_store(app, DB_PATH, verify_csrf, csrf_token, notify_telegram)
 
 from robux_paylink import register_robux_paylink
 register_robux_paylink(app, DB_PATH, notify_telegram)
-
-@app.before_request
-def import_legacy_sqlite_orders_once():
-    imported = migrate_legacy_sqlite_to_postgres(DB_PATH)
-    if imported:
-        app.logger.info("Imported legacy SQLite rows into Neon: %s", imported)
-
 
 if __name__ == "__main__":
     app.run(
