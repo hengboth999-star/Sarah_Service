@@ -1,7 +1,7 @@
 import os, sqlite3, secrets, json, hmac, hashlib, urllib.request, urllib.error, urllib.parse, html
 from datetime import datetime, timezone, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify, session, current_app, send_file
-import io, threading
+import io
 
 def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
     bp = Blueprint("mod_store", __name__)
@@ -187,17 +187,6 @@ def register_mod_store(app, db_path, csrf_check, csrf_getter, telegram_notify):
             with db() as c: c.execute("UPDATE mod_orders SET payment_status='PAYMENT_ERROR' WHERE order_code=?", (code,))
             flash(str(exc), "error")
             return redirect(url_for("mod_store.duration_detail", product_id=product_id))
-        pending_message = (
-            "🛒 <b>SARAH SERVICE — NEW MOD ORDER</b>\n"
-            f"<b>Order:</b> <code>{html.escape(str(code))}</code>\n"
-            f"<b>Customer:</b> {html.escape(str(name))}\n"
-            f"<b>Contact:</b> {html.escape(str(contact))}\n"
-            f"<b>Product:</b> {html.escape(str(p['name']))} — {html.escape(str(p['duration']))}\n"
-            f"<b>Price:</b> {price:.2f} {html.escape(str(currency))}\n"
-            "<b>Payment status:</b> PENDING — waiting for Paylink confirmation"
-        )
-        threading.Thread(target=telegram_notify, args=(pending_message,), daemon=True).start()
-
         return render_template("mod_payment.html", order={"order_code":code,"product_name":p["name"],
             "duration":p["duration"],"currency":currency,"amount":price,"qr_string":pay["qrString"],
             "deep_link":pay.get("deepLink") or ""})
