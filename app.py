@@ -305,7 +305,7 @@ def enforce_store_open():
     allowed_prefixes = (
         "/admin", "/static/", "/uploads/", "/webhook", "/webhooks/",
         "/khqrpay/webhook", "/paylink/callback", "/payway/callback",
-        "/telegram/", "/service-worker.js", "/manifest.json", "/favicon.ico"
+        "/telegram/", "/service-worker.js", "/manifest.json", "/favicon.ico", "/health"
     )
     if path.startswith(allowed_prefixes):
         return None
