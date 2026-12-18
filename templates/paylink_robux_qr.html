@@ -5,7 +5,9 @@
   <div class="page-title"><h1>បង់ប្រាក់តាម ABA PayWay</h1><p>សូមស្កេន QR ដោយប្រើ ABA Mobile។</p></div>
   <section class="panel" style="max-width:620px;margin:auto;text-align:center">
     <div class="summary-line"><span>Order</span><b>{{ order.order_code }}</b></div>
-    <div class="summary-line"><span>ផលិតផល</span><b>{{ order.product }}</b></div>
+    <div class="summary-line"><span>Package</span><b>{{ order.product }}</b></div>
+    <div class="summary-line"><span>Roblox Username</span><b>{{ order.game_username }}</b></div>
+    <div class="summary-line"><span>Robux Amount</span><b>{{ order.amount }}</b></div>
     <div class="summary-total"><span>ត្រូវបង់</span><strong>{{ order.paylink_amount or "—" }} {{ order.paylink_currency }}</strong></div>
     {% if qr_error %}
       <div class="notice error">{{ qr_error }}</div>
@@ -13,8 +15,9 @@
     {% elif order.payment_status == 'PAID' %}
       <div class="notice success"><h2>✓ Payment Received!</h2><p>Admin នឹងបំពេញ Robux ដោយដៃ។</p></div>
     {% elif order.paylink_qr_string %}
-      <img src="{{ url_for('robux_paylink_qr',code=order.order_code) }}" alt="ABA PayWay QR" style="width:min(100%,330px);background:#fff;padding:12px;border-radius:12px">
-      <p class="notice info">សូមស្កេន QR និងបង់ប្រាក់តាម ABA Mobile។</p>
+      <img src="{{ url_for('robux_paylink_qr',code=order.order_code) }}" alt="Payment QR" style="width:min(100%,330px);background:#fff;padding:12px;border-radius:12px">
+      <p class="notice info">សូមស្កេន QR និងបង់ប្រាក់តាមកម្មវិធីដែលគាំទ្រ KHQR/Paylink។</p>
+      <a class="btn btn-soft" href="{{ url_for('robux_paylink_qr',code=order.order_code) }}" download="SARAH-{{ order.order_code }}-QR.png">Save QR image</a>
       {% if order.paylink_deep_link %}<a class="btn full" href="{{ order.paylink_deep_link }}">បើក ABA Mobile</a>{% endif %}
       <p id="payStatus">កំពុងរង់ចាំការបង់ប្រាក់...</p>
     {% endif %}
