@@ -1668,6 +1668,10 @@ def admin():
                 WHERE payment_status='PAID'
                 AND date(substr(paid_at,1,19), '+7 hours') = date('now','+7 hours')""").fetchone()[0]
                 if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='wallet_topups'").fetchone() else 0,
+            "today_topup_amount": con.execute("""SELECT COALESCE(SUM(CAST(amount_usd AS REAL)),0) FROM wallet_topups
+                WHERE payment_status='PAID'
+                AND date(substr(paid_at,1,19), '+7 hours') = date('now','+7 hours')""").fetchone()[0]
+                if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='wallet_topups'").fetchone() else 0,
             "wallet_total": con.execute("SELECT COALESCE(SUM(CAST(balance_usd AS REAL)),0) FROM customers").fetchone()[0]
                 if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='customers'").fetchone() else 0,
             "total": con.execute("SELECT COUNT(*) FROM orders").fetchone()[0],
