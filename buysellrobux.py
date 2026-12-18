@@ -327,6 +327,12 @@ def register_buysellrobux(app, db_path, telegram_notify):
             )
             if cost > Decimal(str(order["price"])).quantize(Decimal("0.01")):
                 raise BuySellRobuxError("price_not_profitable", "Supplier cost is now higher than the customer's paid price.", 409)
+            if get_balance() < cost:
+                raise BuySellRobuxError(
+                    "insufficient_balance",
+                    "Supplier USDT balance is not enough to fulfill this order.",
+                    402,
+                )
 
             payload = {
                 "username": str(order["game_username"]),
