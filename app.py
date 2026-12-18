@@ -1210,14 +1210,19 @@ def create_order():
         if not package:
             abort(400)
 
-        stock = con.execute(
-            "SELECT quantity FROM game_stock WHERE game_id=?",
-            (package["game_id"],)
-        ).fetchone()["quantity"]
+        # Robux Send is fulfilled manually by the store owner and does not
+        # use stock reservations. Other games keep their existing stock checks.
+        stock = None
+        if package["slug"] != "roblox":
+            stock_row = con.execute(
+                "SELECT quantity FROM game_stock WHERE game_id=?",
+                (package["game_id"],)
+            ).fetchone()
+            stock = stock_row["quantity"] if stock_row else 0
 
-        if stock < int(package["amount"]):
-            flash("ស្តុកមិនគ្រប់គ្រាន់សម្រាប់កញ្ចប់នេះទេ។", "error")
-            return redirect(url_for("game_page", slug=package["slug"]))
+            if stock < int(package["amount"]):
+                flash("ស្តុកមិនគ្រប់គ្រាន់សម្រាប់កញ្ចប់នេះទេ។", "error")
+                return redirect(url_for("game_page", slug=package["slug"]))
 
         if not all([customer, contact, username]):
             flash("សូមបំពេញព័ត៌មានទាំងអស់។", "error")
@@ -1274,30 +1279,33 @@ def create_order():
             )
         )
 
-        new_balance = stock - int(package["amount"])
+        # Reserve stock only for products that actually use inventory.
+        # Robux Send has no stock limit or automatic stock deduction.
+        if package["slug"] != "roblox":
+            new_balance = stock - int(package["amount"])
 
-        con.execute(
-            "UPDATE game_stock SET quantity=?,updated_at=? WHERE game_id=?",
-            (new_balance, now, package["game_id"])
-        )
-
-        con.execute(
-            """INSERT INTO stock_logs
-               (game_id,change_amount,balance_after,note,created_at)
-               VALUES(?,?,?,?,?)""",
-            (
-                package["game_id"],
-                -int(package["amount"]),
-                new_balance,
-                f"Reserved for order {code}",
-                now
+            con.execute(
+                "UPDATE game_stock SET quantity=?,updated_at=? WHERE game_id=?",
+                (new_balance, now, package["game_id"])
             )
-        )
 
-        con.execute(
-            "UPDATE orders SET stock_deducted=1 WHERE order_code=?",
-            (code,)
-        )
+            con.execute(
+                """INSERT INTO stock_logs
+                   (game_id,change_amount,balance_after,note,created_at)
+                   VALUES(?,?,?,?,?)""",
+                (
+                    package["game_id"],
+                    -int(package["amount"]),
+                    new_balance,
+                    f"Reserved for order {code}",
+                    now
+                )
+            )
+
+            con.execute(
+                "UPDATE orders SET stock_deducted=1 WHERE order_code=?",
+                (code,)
+            )
 
     session["last_order"] = code
 
