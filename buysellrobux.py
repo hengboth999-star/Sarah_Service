@@ -81,6 +81,16 @@ def get_catalog():
     return body.get("robux") or {}
 
 
+def get_balance():
+    body = _request("GET", "/balance")
+    if str(body.get("currency") or "").upper() != "USDT":
+        raise BuySellRobuxError("invalid_balance", "Supplier balance currency is not USDT.", 502)
+    try:
+        return Decimal(str(body.get("balance")))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise BuySellRobuxError("invalid_balance", "Could not read supplier balance.", 502) from exc
+
+
 def lookup_player(username):
     body = _request("GET", "/robux/users", params={"username": username})
     user = body.get("user")
@@ -124,6 +134,13 @@ def preflight(username, amount, selling_price):
             "price_not_profitable",
             "This package price is currently lower than the supplier cost. Please contact the store.",
             409,
+        )
+
+    if get_balance() < supplier_cost:
+        raise BuySellRobuxError(
+            "insufficient_balance",
+            "Automatic Robux delivery is temporarily unavailable. Please contact the store.",
+            402,
         )
 
     player = lookup_player(username)
