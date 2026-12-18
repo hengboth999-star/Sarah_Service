@@ -1659,7 +1659,7 @@ def admin():
                 WHERE date(substr(created_at,1,19), '+7 hours') = date('now','+7 hours')""").fetchone()[0],
             "week_revenue": con.execute("""SELECT COALESCE(SUM(price),0) FROM orders
                 WHERE payment_status='PAID'
-                AND date(substr(COALESCE(payment_verified_at,updated_at,created_at),1,19), '+7 hours')
+                AND date(substr(COALESCE(NULLIF(payment_verified_at,''),NULLIF(updated_at,''),created_at),1,19), '+7 hours')
                     BETWEEN date('now','+7 hours','-6 days') AND date('now','+7 hours')""").fetchone()[0],
             "week_orders": con.execute("""SELECT COUNT(*) FROM orders
                 WHERE date(substr(created_at,1,19), '+7 hours')
