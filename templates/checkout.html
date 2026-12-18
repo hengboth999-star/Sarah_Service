@@ -41,15 +41,15 @@
         <div class="field">
           <label>Payment method · វិធីបង់ប្រាក់</label>
           <div class="payment-method-grid">
-            <label class="payment-option selected" data-payment-option>
-              <input type="radio" name="payment_method" value="ABA" checked>
+            <label class="payment-option {% if not wallet_insufficient %}selected{% endif %}" data-payment-option>
+              <input type="radio" name="payment_method" value="ABA" {% if not wallet_insufficient %}checked{% endif %}>
               <span class="payment-option-icon">▦</span>
               <span class="payment-option-copy"><b>ABA KHQR</b><small>ស្កេន QR ដើម្បីបង់ប្រាក់ភ្លាមៗ</small></span>
               <span class="payment-option-check">✓</span>
             </label>
             {% if signed_in_customer %}
-            <label class="payment-option" data-payment-option>
-              <input type="radio" name="payment_method" value="WALLET">
+            <label class="payment-option {% if wallet_insufficient %}selected{% endif %}" data-payment-option>
+              <input type="radio" name="payment_method" value="WALLET" {% if wallet_insufficient %}checked{% endif %}>
               <span class="payment-option-icon">▣</span>
               <span class="payment-option-copy"><b>Wallet</b><small>សមតុល្យ USD {{ '%.2f'|format(signed_in_customer.balance_usd|float) }}</small></span>
               <span class="payment-option-check">✓</span>
