@@ -2,7 +2,7 @@
 <div class="admin-stats">
 <div class="stat"><small>ថ្ងៃនេះ · ចំណូល Order</small><b>$ {{ "%.2f"|format(stats.today_revenue) }}</b><small>ចំនួន Order: {{ stats.today_orders }}</small></div>
 <div class="stat"><small>៧ ថ្ងៃចុងក្រោយ · ចំណូល Order</small><b>$ {{ "%.2f"|format(stats.week_revenue) }}</b><small>ចំនួន Order: {{ stats.week_orders }}</small></div>
-<div class="stat"><small>អតិថិជនដាក់ប្រាក់ថ្ងៃនេះ</small><b>{{ stats.today_topup_customers }}</b><small>Customers</small></div>
+<div class="stat"><small>ដាក់ប្រាក់ថ្ងៃនេះ · Deposit</small><b>$ {{ "%.2f"|format(stats.today_topup_amount) }}</b><small>អតិថិជន: {{ stats.today_topup_customers }} នាក់</small></div>
 <div class="stat"><small>សមតុល្យ Wallet សរុប</small><b>$ {{ "%.2f"|format(stats.wallet_total) }}</b><small>អតិថិជនទាំងអស់</small></div>
 </div>
 <form method="get" class="panel" style="display:flex;gap:10px;margin-bottom:17px"><input name="q" value="{{ q }}" placeholder="ស្វែងរក Order / Contact / Username" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px"><button class="btn">ស្វែងរក</button></form>
