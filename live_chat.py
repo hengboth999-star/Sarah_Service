@@ -414,9 +414,9 @@ def register_live_chat(app, db_path, csrf_getter):
         for entry in payload.get("entry") or []:
             for event in entry.get("messaging") or []:
                 sender_id = str((event.get("sender") or {}).get("id") or "")
-                if not sender_id or event.get("message", {}).get("is_echo"):
-                    continue
                 msg = event.get("message") or {}
+                if not sender_id or msg.get("is_echo"):
+                    continue
                 text = str(msg.get("text") or "").strip()
                 if not text:
                     attachments = msg.get("attachments") or []
