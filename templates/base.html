@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="km">
+<html lang="{{ session.get('language', 'km') }}">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#08142f">
@@ -16,6 +16,7 @@
     <button class="ss-menu-toggle" id="ssMenuOpen" type="button" aria-label="Open navigation menu" aria-controls="ssNavDrawer" aria-expanded="false"><span></span><span></span><span></span></button>
     <a class="brand" href="{{ url_for('home') }}"><img src="{{ url_for('static',filename='store-logo.jpg') }}" alt="SARAH STORE"><span>SARAH STORE<small>GAME TOP-UP STORE</small></span></a>
     <nav class="navlinks"><a href="{{ url_for('home') }}">ទំព័រដើម</a><a href="{{ url_for('track') }}">ពិនិត្យការបញ្ជាទិញ</a></nav>
+    <a class="nav-cta" href="{{ url_for('customer.account') }}">Account ↗</a>
     <a class="nav-cta" href="{{ url_for('track') }}"><span class="nav-cta-icon">↗</span> ការបញ្ជាទិញ</a>
   </div></header>
   <div class="ss-drawer-backdrop" id="ssDrawerBackdrop" hidden></div>
@@ -29,6 +30,10 @@
       <a href="{{ url_for('home') }}"><span>⌂</span> ទំព័រដើម <small>Home</small></a>
       <a href="{{ url_for('home') }}#ssx-services"><span>🎮</span> ហ្គេម <small>Games</small></a>
       <a href="{{ url_for('track') }}"><span>▤</span> ពិនិត្យការបញ្ជាទិញ <small>Check Order</small></a>
+      <a href="{{ url_for('customer.account') }}"><span>◉</span> គណនី / My Orders <small>Customer Account</small></a>
+      <a href="{{ url_for('customer.topup') }}"><span>＋</span> បញ្ចូលទឹកប្រាក់ <small>Top Up Balance</small></a>
+      <a href="{{ url_for('customer.leaderboard') }}"><span>🏆</span> ចំណាត់ថ្នាក់ <small>Leaderboard</small></a>
+      <a href="{{ url_for('customer.search') }}"><span>⌕</span> ស្វែងរក <small>Search</small></a>
       <a href="https://t.me/sarah168hd" target="_blank" rel="noopener"><span>✉</span> មជ្ឈមណ្ឌលជំនួយ <small>Help Center</small></a>
     </nav>
     <div class="ss-drawer-footer"><span>Need help?</span><a href="https://t.me/sarah168hd" target="_blank" rel="noopener">Telegram Support ↗</a></div>
