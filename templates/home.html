@@ -61,8 +61,9 @@
     display: block;
     flex: 0 0 100%;
     min-width: 100%;
-    height: 340px;
-    min-height: 340px;
+    height: clamp(150px, 27vw, 270px);
+    min-height: 0;
+    aspect-ratio: 16 / 5;
     padding: 0;
     overflow: hidden;
     background: #102d65;
@@ -506,11 +507,12 @@
                     <h2>Our Services</h2>
                     <p>ជ្រើសរើសសេវាកម្មដែលអ្នកចង់ប្រើប្រាស់</p>
                 </div>
-                <div class="ssx-count">{{ games|length + 1 }} AVAILABLE</div>
+                <div class="ssx-count">1 AVAILABLE</div>
             </div>
 
             <div class="ssx-service-grid">
                 {% for game in games %}
+                {% if game.slug == 'roblox' %}
                 <a class="ssx-service-card ssx-reveal" href="{{ url_for('game_page', slug=game.slug) }}">
                     <div class="ssx-service-mark">
                         {% if game.slug == 'roblox' %}
@@ -531,14 +533,15 @@
                     </div>
                     <span class="ssx-service-arrow">↗</span>
                 </a>
+                {% endif %}
                 {% endfor %}
-                <a class="ssx-service-card ssx-reveal" href="{{ url_for('mod_store.catalog') }}">
-                    <div class="ssx-service-mark"><strong>🔥</strong></div>
+                <a class="ssx-service-card ssx-reveal" href="{{ url_for('game_page', slug='roblox') }}">
+                    <div class="ssx-service-mark"><strong>R$</strong></div>
                     <div class="ssx-service-copy">
-                        <div class="ssx-service-kicker">SARAH SERVICE / FREE FIRE</div>
-                        <h3>FREE FIRE MOD</h3>
-                        <p>ជ្រើសរើស MOD, រយៈពេលប្រើប្រាស់ និងពិនិត្យស្តុកមុនពេលទិញ។</p>
-                        <span class="ssx-service-tag">មើល MOD ទាំងអស់</span>
+                        <div class="ssx-service-kicker">SARAH SERVICE / ROBLOX</div>
+                        <h3>ROBUX SEND</h3>
+                        <p>ជ្រើសរើសកញ្ចប់ Robux ដែលអ្នកចង់បាន។</p>
+                        <span class="ssx-service-tag">Robux packages</span>
                     </div>
                     <span class="ssx-service-arrow">↗</span>
                 </a>
