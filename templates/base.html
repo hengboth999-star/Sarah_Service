@@ -13,12 +13,56 @@
 <body>
   <div class="announcement"><span class="announcement-dot"></span> SARAH STORE <span class="announcement-divider">/</span> GAME TOP-UP MADE SIMPLE <span class="announcement-spark">✦</span></div>
   <header class="topbar"><div class="container nav">
+    <button class="ss-menu-toggle" id="ssMenuOpen" type="button" aria-label="Open navigation menu" aria-controls="ssNavDrawer" aria-expanded="false"><span></span><span></span><span></span></button>
     <a class="brand" href="{{ url_for('home') }}"><img src="{{ url_for('static',filename='store-logo.jpg') }}" alt="SARAH STORE"><span>SARAH STORE<small>GAME TOP-UP STORE</small></span></a>
     <nav class="navlinks"><a href="{{ url_for('home') }}">ទំព័រដើម</a><a href="{{ url_for('track') }}">ពិនិត្យការបញ្ជាទិញ</a></nav>
     <a class="nav-cta" href="{{ url_for('track') }}"><span class="nav-cta-icon">↗</span> ការបញ្ជាទិញ</a>
   </div></header>
+  <div class="ss-drawer-backdrop" id="ssDrawerBackdrop" hidden></div>
+  <aside class="ss-nav-drawer" id="ssNavDrawer" aria-label="Main navigation" aria-hidden="true">
+    <div class="ss-drawer-head">
+      <a class="ss-drawer-brand" href="{{ url_for('home') }}"><img src="{{ url_for('static',filename='store-logo.jpg') }}" alt=""><span>SARAH STORE<small>GAME TOP-UP STORE</small></span></a>
+      <button class="ss-drawer-close" id="ssMenuClose" type="button" aria-label="Close navigation menu">×</button>
+    </div>
+    <div class="ss-drawer-welcome"><strong>សូមស្វាគមន៍!</strong><small>Welcome to SARAH SERVICE</small></div>
+    <nav class="ss-drawer-links">
+      <a href="{{ url_for('home') }}"><span>⌂</span> ទំព័រដើម <small>Home</small></a>
+      <a href="{{ url_for('home') }}#ssx-services"><span>🎮</span> ហ្គេម <small>Games</small></a>
+      <a href="{{ url_for('track') }}"><span>▤</span> ពិនិត្យការបញ្ជាទិញ <small>Check Order</small></a>
+      <a href="https://t.me/sarah168hd" target="_blank" rel="noopener"><span>✉</span> មជ្ឈមណ្ឌលជំនួយ <small>Help Center</small></a>
+    </nav>
+    <div class="ss-drawer-footer"><span>Need help?</span><a href="https://t.me/sarah168hd" target="_blank" rel="noopener">Telegram Support ↗</a></div>
+  </aside>
   <div class="container flash-wrap">{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="notice {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}</div>
   <main>{% block content %}{% endblock %}</main>
   <footer class="footer"><div class="container footer-inner"><div><b>SARAH STORE</b><br><small>GAME TOP-UP STORE · Cambodia</small></div><div><small>មានសំណួរ? ទាក់ទងមកយើង</small><br><a href="https://t.me/{{ contact_handle }}" target="_blank" rel="noopener">Telegram: @{{ contact_handle }}</a></div><small>© 2026 SARAH STORE. All rights reserved.</small></div></footer>
+
+  <script>
+  (() => {
+    const drawer = document.getElementById('ssNavDrawer');
+    const backdrop = document.getElementById('ssDrawerBackdrop');
+    const openButton = document.getElementById('ssMenuOpen');
+    const closeButton = document.getElementById('ssMenuClose');
+    if (!drawer || !backdrop || !openButton || !closeButton) return;
+    const setOpen = (open) => {
+      drawer.classList.toggle('is-open', open);
+      backdrop.hidden = !open;
+      drawer.setAttribute('aria-hidden', String(!open));
+      openButton.setAttribute('aria-expanded', String(open));
+      document.body.classList.toggle('ss-drawer-open', open);
+      if (open) closeButton.focus();
+      else openButton.focus();
+    };
+    openButton.addEventListener('click', () => setOpen(true));
+    closeButton.addEventListener('click', () => setOpen(false));
+    backdrop.addEventListener('click', () => setOpen(false));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && drawer.classList.contains('is-open')) setOpen(false);
+    });
+    drawer.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => setOpen(false));
+    });
+  })();
+  </script>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(()=>{}));}</script>
 </body></html>
