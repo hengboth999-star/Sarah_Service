@@ -513,26 +513,7 @@
             <div class="ssx-service-grid">
                 {% for game in games %}
                 {% if game.slug == 'roblox' %}
-                <a class="ssx-service-card ssx-reveal" href="{{ url_for('game_page', slug=game.slug) }}">
-                    <div class="ssx-service-mark">
-                        {% if game.slug == 'roblox' %}
-                            <strong>R$</strong>
-                        {% else %}
-                            <img src="{{ url_for('static', filename=game.image or 'store-logo.jpg') }}" alt="{{ game.name }} logo" loading="lazy">
-                        {% endif %}
-                    </div>
-                    <div class="ssx-service-copy">
-                        <div class="ssx-service-kicker">SARAH SERVICE / DIGITAL TOP-UP</div>
-                        <h3>{% if game.slug == 'roblox' %}ROBUX SEND{% else %}{{ game.name|upper }}{% endif %}</h3>
-                        <p>{% if game.slug == 'roblox' %}ជ្រើសរើសកញ្ចប់ Robux និងបញ្ជាទិញនៅទីនេះ។{% else %}{{ game.description }}{% endif %}</p>
-                        {% if package_counts.get(game.id, 0) > 0 %}
-                            <span class="ssx-service-tag">មាន {{ package_counts[game.id] }} កញ្ចប់</span>
-                        {% else %}
-                            <span class="ssx-service-tag soon">Coming Soon</span>
-                        {% endif %}
-                    </div>
-                    <span class="ssx-service-arrow">↗</span>
-                </a>
+
                 {% endif %}
                 {% endfor %}
                 <a class="ssx-service-card ssx-reveal" href="{{ url_for('game_page', slug='roblox') }}">
