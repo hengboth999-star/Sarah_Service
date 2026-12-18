@@ -1,40 +1,120 @@
 {% extends "base.html" %}
-{% block title %}Live Chat | SARAH STORE Admin{% endblock %}
+{% block title %}Unified Live Chat | SARAH STORE Admin{% endblock %}
 {% block content %}
-<div class="container" style="padding-top:24px;padding-bottom:40px">
-  <div class="page-title"><h1>Live Chat</h1><p>Read and reply to customer messages from your website.</p><a href="{{ url_for('admin') }}">← Admin Dashboard</a></div>
-  <div class="ss-chat-admin" style="display:grid;grid-template-columns:minmax(230px,320px) minmax(0,1fr);gap:16px;min-height:560px">
-    <section class="panel" style="padding:14px;min-width:0">
-      <h2 style="margin:0 0 12px;font-size:18px">Conversations</h2>
-      <div id="chatConversationList" aria-live="polite"><p class="muted">Loading chats…</p></div>
-    </section>
-    <section class="panel" style="padding:14px;display:flex;flex-direction:column;min-width:0">
-      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px">
-        <div><h2 id="chatActiveName" style="margin:0;font-size:18px">Select a conversation</h2><small id="chatActiveStatus" class="muted">Customer messages will appear here.</small></div>
+<div class="container ss-inbox-wrap">
+  <div class="ss-inbox-heading">
+    <div>
+      <span class="ss-inbox-kicker">SARAH SERVICE SUPPORT</span>
+      <h1>Unified Live Inbox</h1>
+      <p>Website, Telegram and Facebook Messenger conversations in one place.</p>
+    </div>
+    <a class="btn btn-soft" href="{{ url_for('admin') }}">← Admin Dashboard</a>
+  </div>
+
+  <div class="ss-inbox-stats">
+    <div><span>●</span><strong id="ssInboxOnline">Connected</strong><small>Auto updates enabled</small></div>
+    <div><strong id="ssInboxTotal">0</strong><small>Conversations</small></div>
+    <div><strong id="ssInboxUnread">0</strong><small>Unread messages</small></div>
+  </div>
+
+  <div class="ss-inbox-grid">
+    <aside class="ss-inbox-sidebar">
+      <div class="ss-inbox-list-head">
+        <div><h2>Inbox</h2><small>Latest customer messages</small></div>
+        <span class="ss-inbox-live"><i></i> LIVE</span>
+      </div>
+      <div class="ss-inbox-filters" id="ssInboxFilters">
+        <button type="button" class="active" data-filter="ALL">All</button>
+        <button type="button" data-filter="WEBSITE">Website</button>
+        <button type="button" data-filter="TELEGRAM">Telegram</button>
+        <button type="button" data-filter="MESSENGER">Messenger</button>
+      </div>
+      <div id="chatConversationList" class="ss-inbox-list" aria-live="polite">
+        <p class="ss-inbox-empty">Loading conversations…</p>
+      </div>
+    </aside>
+
+    <section class="ss-inbox-chat">
+      <header class="ss-inbox-chat-head">
+        <div class="ss-inbox-avatar" id="ssInboxAvatar">S</div>
+        <div class="ss-inbox-person">
+          <strong id="chatActiveName">Choose a conversation</strong>
+          <small id="chatActiveStatus">Customer messages will appear here automatically.</small>
+        </div>
+        <span class="ss-inbox-channel" id="ssInboxChannel">INBOX</span>
         <button id="chatCloseConversation" class="btn btn-soft" type="button" disabled>Close chat</button>
+      </header>
+
+      <div id="chatAdminMessages" class="ss-inbox-messages" aria-live="polite">
+        <div class="ss-inbox-welcome"><div>✦</div><strong>Your support inbox</strong><p>Select a customer on the left to read and reply.</p></div>
       </div>
-      <div id="chatAdminMessages" style="flex:1;min-height:360px;max-height:520px;overflow:auto;padding:14px 2px;display:flex;flex-direction:column;gap:10px">
-        <p class="muted">Choose a customer conversation on the left.</p>
-      </div>
-      <form id="chatAdminReply" style="display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px">
-        <input id="chatAdminInput" maxlength="1000" placeholder="Write a reply…" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px" disabled>
-        <button class="btn" type="submit" disabled id="chatAdminSend">Send</button>
+
+      <form id="chatAdminReply" class="ss-inbox-compose">
+        <input id="chatAdminInput" maxlength="1000" placeholder="Write a helpful reply…" autocomplete="off" disabled>
+        <button type="submit" id="chatAdminSend" disabled><span>Send reply</span> ➤</button>
       </form>
-      <p id="chatAdminError" role="status" style="color:#c0392b;margin:8px 0 0"></p>
+      <p id="chatAdminError" class="ss-inbox-error" role="status"></p>
     </section>
   </div>
+  <p class="ss-inbox-footnote">Messages refresh automatically every 1.5 seconds. Keep this page open to receive new chats.</p>
 </div>
+
 <style>
-@media(max-width:680px){.ss-chat-admin{grid-template-columns:1fr!important}.ss-chat-admin #chatAdminMessages{min-height:260px!important}}
-.ss-chat-conversation{width:100%;text-align:left;border:1px solid var(--line);background:var(--surface,#fff);border-radius:12px;padding:11px;margin:0 0 8px;cursor:pointer;color:inherit}
-.ss-chat-conversation.active{border-color:#2878ef;box-shadow:0 0 0 2px #2878ef18}
-.ss-chat-bubble{max-width:84%;padding:10px 12px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
-.ss-chat-bubble.customer{align-self:flex-start;background:#eef2f8;color:#172033;border-bottom-left-radius:4px}
-.ss-chat-bubble.admin{align-self:flex-end;background:#1769df;color:#fff;border-bottom-right-radius:4px}
+.ss-inbox-wrap{padding-top:26px;padding-bottom:46px;color:var(--text,#172033)}
+.ss-inbox-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.ss-inbox-kicker{font-size:10px;font-weight:900;letter-spacing:2px;color:#2878ef}
+.ss-inbox-heading h1{font-size:clamp(25px,4vw,34px);margin:5px 0}
+.ss-inbox-heading p{margin:0;color:var(--muted,#748096);font-size:14px}
+.ss-inbox-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.ss-inbox-stats>div{background:var(--surface,#fff);border:1px solid var(--line,#e4eaf3);border-radius:15px;padding:13px 16px;box-shadow:0 5px 20px #14294b08}
+.ss-inbox-stats strong{display:block;font-size:21px}.ss-inbox-stats small{font-size:11px;color:var(--muted,#748096)}
+.ss-inbox-stats>div:first-child span{color:#16a36a;margin-right:6px}
+.ss-inbox-grid{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:14px;min-height:650px}
+.ss-inbox-sidebar,.ss-inbox-chat{background:var(--surface,#fff);border:1px solid var(--line,#e4eaf3);border-radius:18px;overflow:hidden;box-shadow:0 8px 28px #14294b0b}
+.ss-inbox-sidebar{display:flex;flex-direction:column;min-width:0}
+.ss-inbox-list-head{display:flex;justify-content:space-between;align-items:center;padding:17px 16px 12px}
+.ss-inbox-list-head h2{font-size:17px;margin:0 0 3px}.ss-inbox-list-head small{font-size:11px;color:var(--muted,#748096)}
+.ss-inbox-live{font-size:9px;font-weight:900;letter-spacing:1px;color:#0b9960;background:#e7f8ef;padding:6px 8px;border-radius:30px}
+.ss-inbox-live i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#13a66b;margin-right:4px}
+.ss-inbox-filters{display:flex;gap:5px;overflow:auto;padding:0 12px 12px;border-bottom:1px solid var(--line,#e4eaf3)}
+.ss-inbox-filters button{white-space:nowrap;border:1px solid var(--line,#e4eaf3);background:transparent;color:inherit;border-radius:20px;padding:6px 9px;font-size:10px;font-weight:800;cursor:pointer}
+.ss-inbox-filters button.active{background:#1769df;color:white;border-color:#1769df}
+.ss-inbox-list{overflow:auto;max-height:620px;padding:8px}
+.ss-inbox-item{width:100%;display:flex;gap:10px;align-items:flex-start;text-align:left;padding:12px;border:1px solid transparent;border-radius:13px;background:transparent;color:inherit;cursor:pointer;margin-bottom:4px}
+.ss-inbox-item:hover{background:#f4f7fc}.ss-inbox-item.active{background:#edf4ff;border-color:#cfe0ff}
+.ss-inbox-item-avatar,.ss-inbox-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#1769df,#59a5ff);color:white;font-weight:900}
+.ss-inbox-item-body{min-width:0;flex:1}.ss-inbox-item-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.ss-inbox-item-top strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-inbox-item-top time{font-size:9px;color:var(--muted,#748096);white-space:nowrap}
+.ss-inbox-preview{font-size:11px;color:var(--muted,#748096);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:5px 0}
+.ss-inbox-item-bottom{display:flex;justify-content:space-between;align-items:center}
+.ss-inbox-tag{font-size:9px;font-weight:900;letter-spacing:.4px;border-radius:20px;padding:4px 7px;background:#edf2fa;color:#52627a}
+.ss-inbox-tag.telegram{background:#e5f4ff;color:#0878bd}.ss-inbox-tag.messenger{background:#f0eaff;color:#6840bf}.ss-inbox-tag.website{background:#e8f8ef;color:#16804e}
+.ss-inbox-unread{background:#1769df;color:white;border-radius:20px;min-width:19px;text-align:center;padding:3px 6px;font-size:9px;font-weight:900}
+.ss-inbox-chat{display:flex;flex-direction:column;min-width:0;min-height:650px}
+.ss-inbox-chat-head{display:flex;align-items:center;gap:11px;padding:14px 17px;border-bottom:1px solid var(--line,#e4eaf3)}
+.ss-inbox-person{min-width:0;flex:1}.ss-inbox-person strong{display:block;font-size:14px}.ss-inbox-person small{font-size:10px;color:var(--muted,#748096)}
+.ss-inbox-channel{font-size:9px;letter-spacing:.7px;font-weight:900;color:#1769df;background:#edf4ff;padding:6px 8px;border-radius:20px}
+.ss-inbox-messages{flex:1;min-height:420px;max-height:620px;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,#f8faff,#f3f6fc)}
+.ss-inbox-bubble{max-width:min(78%,560px);padding:11px 14px;border-radius:15px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5;box-shadow:0 2px 6px #172c4d0a}
+.ss-inbox-bubble.customer{align-self:flex-start;background:#fff;color:#1c2940;border:1px solid #e8edf5;border-bottom-left-radius:4px}
+.ss-inbox-bubble.admin{align-self:flex-end;background:#1769df;color:#fff;border-bottom-right-radius:4px}
+.ss-inbox-bubble small{display:block;font-size:9px;opacity:.65;margin-top:5px}
+.ss-inbox-welcome{margin:auto;text-align:center;color:#75839a}.ss-inbox-welcome>div{font-size:30px;color:#2878ef}.ss-inbox-welcome strong{display:block;color:#263750}.ss-inbox-welcome p{font-size:12px}
+.ss-inbox-compose{display:flex;gap:9px;padding:13px;border-top:1px solid var(--line,#e4eaf3)}
+.ss-inbox-compose input{flex:1;min-width:0;border:1px solid var(--line,#dce4ef);border-radius:12px;padding:13px;font:inherit;font-size:13px}
+.ss-inbox-compose button{border:0;border-radius:12px;background:#1769df;color:white;padding:0 17px;font-weight:900;cursor:pointer}
+.ss-inbox-compose button:disabled{opacity:.5;cursor:not-allowed}
+.ss-inbox-error{color:#c0392b;font-size:11px;padding:0 14px;min-height:15px;margin:0 0 8px}
+.ss-inbox-empty{padding:18px;text-align:center;color:var(--muted,#748096);font-size:12px}
+.ss-inbox-footnote{font-size:10px;color:var(--muted,#748096);text-align:right;margin:10px 2px}
+@media(max-width:760px){.ss-inbox-grid{grid-template-columns:1fr}.ss-inbox-list{max-height:250px}.ss-inbox-chat{min-height:560px}.ss-inbox-messages{min-height:320px}.ss-inbox-stats>div{padding:10px}.ss-inbox-stats strong{font-size:17px}}
+@media(max-width:420px){.ss-inbox-stats{gap:6px}.ss-inbox-stats small{font-size:9px}.ss-inbox-chat-head{padding:11px}.ss-inbox-channel{display:none}.ss-inbox-compose{padding:9px}.ss-inbox-compose button{padding:0 11px}.ss-inbox-bubble{max-width:90%}}
 </style>
+
 <script>
 (() => {
-  const csrf = {{ csrf_token()|tojson }};
+  const csrf = {{ live_chat_csrf|tojson }};
   const list = document.getElementById('chatConversationList');
   const messages = document.getElementById('chatAdminMessages');
   const name = document.getElementById('chatActiveName');
@@ -44,9 +124,12 @@
   const form = document.getElementById('chatAdminReply');
   const close = document.getElementById('chatCloseConversation');
   const error = document.getElementById('chatAdminError');
-  let activeId = null;
-  let lastMessageId = 0;
-  let conversations = [];
+  const total = document.getElementById('ssInboxTotal');
+  const unread = document.getElementById('ssInboxUnread');
+  const avatar = document.getElementById('ssInboxAvatar');
+  const channelLabel = document.getElementById('ssInboxChannel');
+  const online = document.getElementById('ssInboxOnline');
+  let activeId = null, lastMessageId = 0, conversations = [], filter = 'ALL', refreshing = false;
 
   const api = async (url, options={}) => {
     const response = await fetch(url, {credentials:'same-origin', ...options});
@@ -54,94 +137,89 @@
     if (!response.ok || data.ok === false) throw new Error(data.error || 'Request failed.');
     return data;
   };
-  const addMessage = (message) => {
-    const bubble = document.createElement('div');
-    bubble.className = 'ss-chat-bubble ' + (message.sender === 'ADMIN' ? 'admin' : 'customer');
-    const body = document.createElement('div');
-    body.textContent = message.message;
-    const time = document.createElement('small');
-    time.textContent = message.created_at;
-    time.style.cssText = 'display:block;opacity:.72;font-size:10px;margin-top:5px';
-    bubble.append(body,time);
-    messages.appendChild(bubble);
-    messages.scrollTop = messages.scrollHeight;
-    lastMessageId = Math.max(lastMessageId, Number(message.id));
-  };
-  const loadConversations = async () => {
-    const data = await api('/api/admin/live-chat/conversations');
-    conversations = data.conversations;
+  const channelName = (channel) => ({WEBSITE:'WEBSITE',TELEGRAM:'TELEGRAM',MESSENGER:'MESSENGER'}[channel] || 'WEBSITE');
+  const renderList = () => {
     list.replaceChildren();
-    if (!conversations.length) {
-      const empty = document.createElement('p'); empty.textContent = 'No customer chats yet.'; list.append(empty); return;
+    const visible = conversations.filter(c => filter === 'ALL' || c.channel === filter);
+    if (!visible.length) {
+      const empty=document.createElement('p');empty.className='ss-inbox-empty';empty.textContent='No conversations in this channel yet.';list.append(empty);return;
     }
-    conversations.forEach((item) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'ss-chat-conversation' + (Number(item.id) === Number(activeId) ? ' active' : '');
-      const title = document.createElement('strong');
-      title.textContent = item.display_name || 'Customer';
-      const preview = document.createElement('div');
-      preview.textContent = item.last_message || 'No messages yet';
-      preview.style.cssText = 'font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px';
-      const meta = document.createElement('small');
-      meta.textContent = (item.status || 'OPEN') + (item.admin_unread ? ' · ' + item.admin_unread + ' new' : '');
-      meta.style.cssText = 'display:block;font-size:11px;margin-top:5px;color:' + (item.admin_unread ? '#1769df' : 'inherit');
-      button.append(title,preview,meta);
-      button.addEventListener('click', () => selectConversation(item.id));
-      list.append(button);
+    visible.forEach(item => {
+      const button=document.createElement('button');button.type='button';
+      button.className='ss-inbox-item'+(Number(item.id)===Number(activeId)?' active':'');
+      const av=document.createElement('span');av.className='ss-inbox-item-avatar';av.textContent=(item.display_name||'C').trim().charAt(0).toUpperCase();
+      const body=document.createElement('span');body.className='ss-inbox-item-body';
+      const top=document.createElement('span');top.className='ss-inbox-item-top';
+      const title=document.createElement('strong');title.textContent=item.display_name||'Customer';
+      const time=document.createElement('time');time.textContent=(item.updated_at||'').replace(' UTC','').slice(11,16);
+      top.append(title,time);
+      const preview=document.createElement('span');preview.className='ss-inbox-preview';preview.textContent=item.last_message||'No messages yet';
+      const bottom=document.createElement('span');bottom.className='ss-inbox-item-bottom';
+      const tag=document.createElement('span');tag.className='ss-inbox-tag '+String(item.channel||'WEBSITE').toLowerCase();tag.textContent=channelName(item.channel);
+      bottom.append(tag);
+      if(item.admin_unread){const badge=document.createElement('span');badge.className='ss-inbox-unread';badge.textContent=String(item.admin_unread);bottom.append(badge);}
+      body.append(top,preview,bottom);button.append(av,body);
+      button.addEventListener('click',()=>selectConversation(item.id));list.append(button);
     });
   };
+  const addMessage = (m) => {
+    const bubble=document.createElement('div');bubble.className='ss-inbox-bubble '+(m.sender==='ADMIN'?'admin':'customer');
+    const body=document.createElement('div');body.textContent=m.message;
+    const time=document.createElement('small');time.textContent=m.created_at+(m.delivery_status==='FAILED'?' · Not delivered':'');
+    bubble.append(body,time);messages.append(bubble);messages.scrollTop=messages.scrollHeight;
+    lastMessageId=Math.max(lastMessageId,Number(m.id));
+  };
   const loadMessages = async (reset=false) => {
-    if (!activeId) return;
-    const url = '/api/admin/live-chat/conversations/' + activeId + '/messages?after=' + (reset ? 0 : lastMessageId);
-    const data = await api(url);
-    if (reset) { messages.replaceChildren(); lastMessageId = 0; }
+    if(!activeId)return;
+    const data=await api('/api/admin/live-chat/conversations/'+activeId+'/messages?after='+(reset?0:lastMessageId));
+    if(reset){messages.replaceChildren();lastMessageId=0;}
     data.messages.forEach(addMessage);
   };
+  const loadConversations = async () => {
+    const data=await api('/api/admin/live-chat/conversations');
+    conversations=data.conversations||[];
+    total.textContent=String(conversations.length);
+    unread.textContent=String(conversations.reduce((sum,c)=>sum+Number(c.admin_unread||0),0));
+    renderList();
+  };
   const selectConversation = async (id) => {
-    activeId = Number(id);
-    const item = conversations.find(row => Number(row.id) === activeId);
-    name.textContent = item ? item.display_name : 'Customer';
-    status.textContent = item ? item.status : 'OPEN';
-    input.disabled = false; send.disabled = false; close.disabled = false;
-    await loadMessages(true);
-    await loadConversations();
+    activeId=Number(id);
+    const item=conversations.find(c=>Number(c.id)===activeId);
+    name.textContent=item?.display_name||'Customer';
+    status.textContent=(item?.status||'OPEN')+' · Replies go back through '+channelName(item?.channel);
+    avatar.textContent=(item?.display_name||'C').trim().charAt(0).toUpperCase();
+    channelLabel.textContent=channelName(item?.channel);
+    input.disabled=false;send.disabled=false;close.disabled=false;
+    error.textContent='';
+    await loadMessages(true);await loadConversations();
   };
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const message = input.value.trim();
-    if (!activeId || !message) return;
-    send.disabled = true; error.textContent = '';
-    try {
-      await api('/api/admin/live-chat/conversations/' + activeId + '/messages', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({message,csrf_token:csrf})
-      });
-      input.value = '';
-      await loadMessages();
-      await loadConversations();
-    } catch (err) { error.textContent = err.message; }
-    finally { send.disabled = false; }
+  document.getElementById('ssInboxFilters').addEventListener('click',e=>{
+    const button=e.target.closest('button[data-filter]');if(!button)return;
+    filter=button.dataset.filter;
+    document.querySelectorAll('#ssInboxFilters button').forEach(b=>b.classList.toggle('active',b===button));
+    renderList();
   });
-  close.addEventListener('click', async () => {
-    if (!activeId) return;
-    try {
-      await api('/api/admin/live-chat/conversations/' + activeId + '/close', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({csrf_token:csrf})
-      });
-      status.textContent = 'CLOSED';
-      await loadConversations();
-    } catch (err) { error.textContent = err.message; }
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();const message=input.value.trim();if(!activeId||!message)return;
+    send.disabled=true;error.textContent='';
+    try{
+      await api('/api/admin/live-chat/conversations/'+activeId+'/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,csrf_token:csrf})});
+      input.value='';await loadMessages();await loadConversations();
+    }catch(err){error.textContent=err.message;}
+    finally{send.disabled=false;input.focus();}
   });
-  const refresh = async () => {
-    try {
-      await loadConversations();
-      if (activeId) await loadMessages();
-    } catch (err) { error.textContent = err.message; }
+  close.addEventListener('click',async()=>{
+    if(!activeId)return;
+    try{await api('/api/admin/live-chat/conversations/'+activeId+'/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csrf_token:csrf})});await loadConversations();}
+    catch(err){error.textContent=err.message;}
+  });
+  const refresh=async()=>{
+    if(refreshing)return;refreshing=true;
+    try{await loadConversations();if(activeId)await loadMessages();online.textContent='Connected';}
+    catch(err){online.textContent='Reconnecting';error.textContent=err.message;}
+    finally{refreshing=false;}
   };
-  refresh();
-  window.setInterval(refresh, 4000);
+  refresh();window.setInterval(refresh,1500);
 })();
 </script>
 {% endblock %}
