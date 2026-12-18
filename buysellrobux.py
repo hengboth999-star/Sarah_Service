@@ -265,8 +265,8 @@ def register_buysellrobux(app, db_path, telegram_notify):
             "buysell_next_attempt_at": next_attempt if retry else "",
         }
         save_fields(code, **fields)
-        if not retry:
-            notify_admin_once(code, load_order(code), "FAILED: " + error.code, error.message)
+        if not retry or error.code == "insufficient_balance":
+            notify_admin_once(code, load_order(code), ("RETRY_WAIT: " if retry else "FAILED: ") + error.code, error.message)
 
     def recover_by_external_id(external_id):
         body = _request(
@@ -386,7 +386,7 @@ def register_buysellrobux(app, db_path, telegram_notify):
         if not order["buysell_order_number"] and order["buysell_status"] != "FAILED":
             submit_order(order)
             order = load_order(code)
-        elif order["buysell_order_number"] and not order["buysell_final"]:
+        elif order["buysell_order_number"] and not order["buysell_final"] and order["buysell_status"] != "FAILED":
             poll_order(order)
             order = load_order(code)
 
