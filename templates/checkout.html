@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Order Information | SARAH STORE{% endblock %}
-{% block head_extra %}{{ super() }}<style>
+
+{% block content %}
+<style>
 .payment-method-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:10px}
 .payment-option{display:flex;align-items:center;gap:13px;padding:15px;border:1.5px solid var(--line);border-radius:16px;background:var(--surface,#fff);cursor:pointer;transition:border-color .18s,box-shadow .18s,transform .18s}
 .payment-option:hover{transform:translateY(-1px);border-color:var(--primary,#3978db)}
@@ -12,8 +14,7 @@
 .payment-option-copy small{color:var(--muted);font-size:12px}
 .payment-option-check{display:none;color:#2162bd;font-weight:900;font-size:19px}
 .payment-option.selected .payment-option-check{display:block}
-</style>{% endblock %}
-{% block content %}
+</style>
 <div class="container">
   <div class="page-title">
     <h1>ព័ត៌មានការបញ្ជាទិញ · Order Information</h1>
@@ -73,7 +74,8 @@
     </aside>
   </div>
 </div>
-{% block scripts %}<script>
+
+<script>
 document.querySelectorAll('[data-payment-option]').forEach(option=>{
  option.addEventListener('click',()=>{
   document.querySelectorAll('[data-payment-option]').forEach(item=>item.classList.remove('selected'));
@@ -81,5 +83,5 @@ document.querySelectorAll('[data-payment-option]').forEach(option=>{
   const radio=option.querySelector('input[type="radio"]'); if(radio) radio.checked=true;
  });
 });
-</script>{% endblock %}
+</script>
 {% endblock %}
