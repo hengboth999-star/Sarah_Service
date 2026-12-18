@@ -738,13 +738,6 @@
                 </article>
             </div>
 
-            <div class="ssx-promo-controls">
-                <div class="ssx-promo-dots" id="ssxPromoDots" aria-label="Choose promotion banner"></div>
-                <div class="ssx-promo-arrows">
-                    <button class="ssx-promo-arrow" type="button" id="ssxPromoPrev" aria-label="Previous banner">‹</button>
-                    <button class="ssx-promo-arrow" type="button" id="ssxPromoNext" aria-label="Next banner">›</button>
-                </div>
-            </div>
         </section>
 
         <!-- Store benefits: all three messages in one single box and one line -->
@@ -842,38 +835,14 @@
     /* Promotional carousel: arrows, dots, autoplay and touch swipe */
     const track = root.querySelector("#ssxPromoTrack");
     const slides = track ? Array.from(track.children) : [];
-    const dotsWrap = root.querySelector("#ssxPromoDots");
-    const prev = root.querySelector("#ssxPromoPrev");
-    const next = root.querySelector("#ssxPromoNext");
-
     if (track && slides.length) {
         let current = 0;
         let timer = null;
-        let touchStartX = 0;
-        let touchEndX = 0;
-
-        slides.forEach((slide, index) => {
-            const dot = document.createElement("button");
-            dot.type = "button";
-            dot.className = "ssx-promo-dot";
-            dot.setAttribute("aria-label", "Show banner " + (index + 1));
-            dot.addEventListener("click", () => {
-                showSlide(index);
-                restartAutoplay();
-            });
-            dotsWrap.appendChild(dot);
-        });
-
-        const dots = Array.from(dotsWrap.children);
 
         function showSlide(index) {
             current = (index + slides.length) % slides.length;
             track.style.transform = "translate3d(-" + (current * 100) + "%,0,0)";
             slides.forEach((slide, i) => slide.setAttribute("aria-hidden", i === current ? "false" : "true"));
-            dots.forEach((dot, i) => {
-                dot.classList.toggle("active", i === current);
-                dot.setAttribute("aria-current", i === current ? "true" : "false");
-            });
         }
 
         function stopAutoplay() {
@@ -889,23 +858,6 @@
         }
 
         function restartAutoplay() { startAutoplay(); }
-
-        if (prev) prev.addEventListener("click", () => { showSlide(current - 1); restartAutoplay(); });
-        if (next) next.addEventListener("click", () => { showSlide(current + 1); restartAutoplay(); });
-
-        track.addEventListener("touchstart", event => {
-            touchStartX = event.changedTouches[0].screenX;
-            stopAutoplay();
-        }, { passive: true });
-
-        track.addEventListener("touchend", event => {
-            touchEndX = event.changedTouches[0].screenX;
-            const distance = touchEndX - touchStartX;
-            if (Math.abs(distance) > 45) {
-                showSlide(current + (distance < 0 ? 1 : -1));
-            }
-            startAutoplay();
-        }, { passive: true });
 
         const carousel = root.querySelector(".ssx-promo");
         carousel.addEventListener("mouseenter", stopAutoplay);
