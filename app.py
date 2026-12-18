@@ -87,6 +87,23 @@ def init_db():
 
         if not column_exists(con, "orders", "stock_deducted"):
             con.execute("ALTER TABLE orders ADD COLUMN stock_deducted INTEGER NOT NULL DEFAULT 0")
+        if not column_exists(con, "orders", "coupon_code"):
+            con.execute("ALTER TABLE orders ADD COLUMN coupon_code TEXT DEFAULT ''")
+        if not column_exists(con, "orders", "discount_amount"):
+            con.execute("ALTER TABLE orders ADD COLUMN discount_amount REAL NOT NULL DEFAULT 0")
+        con.execute("""CREATE TABLE IF NOT EXISTS promotions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL,
+            discount_type TEXT NOT NULL, discount_value REAL NOT NULL,
+            applies_to TEXT NOT NULL DEFAULT 'all', expires_on TEXT DEFAULT '',
+            usage_limit INTEGER NOT NULL DEFAULT 0, used_count INTEGER NOT NULL DEFAULT 0,
+            active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS coupon_redemptions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, promotion_id INTEGER NOT NULL,
+            order_code TEXT UNIQUE NOT NULL, customer_id INTEGER,
+            discount_amount REAL NOT NULL, created_at TEXT NOT NULL,
+            FOREIGN KEY(promotion_id) REFERENCES promotions(id)
+        )""")
 
         for column, definition in [
             ("roblox_user_id", "TEXT DEFAULT ''"),
@@ -1199,6 +1216,7 @@ def create_order():
     currency = request.form.get("currency", "USD").upper()
     if currency not in {"USD", "KHR"}:
         abort(400)
+    coupon_code = request.form.get("coupon_code", "").strip().upper()[:32]
     roblox_profile = None
 
     with db() as con:
@@ -1211,6 +1229,31 @@ def create_order():
 
         if not package:
             abort(400)
+
+        original_price = round(float(package["price"]), 2)
+        final_price = original_price
+        discount_amount = 0.0
+        promotion = None
+        if coupon_code:
+            promotion = con.execute(
+                "SELECT * FROM promotions WHERE code=? AND active=1",
+                (coupon_code,)
+            ).fetchone()
+            today = NOW()[:10]
+            if (
+                not promotion
+                or (promotion["expires_on"] and promotion["expires_on"] < today)
+                or (promotion["usage_limit"] > 0 and promotion["used_count"] >= promotion["usage_limit"])
+                or promotion["applies_to"] not in ("all", package["slug"])
+            ):
+                flash("Coupon code is invalid, expired, or not available for this package.", "error")
+                return redirect(url_for("game_page", slug=package["slug"]))
+            if promotion["discount_type"] == "percentage":
+                discount_amount = round(original_price * float(promotion["discount_value"]) / 100, 2)
+            else:
+                discount_amount = round(float(promotion["discount_value"]), 2)
+            discount_amount = min(discount_amount, max(0.0, original_price - 0.01))
+            final_price = round(original_price - discount_amount, 2)
 
         # Robux Send is fulfilled manually by the store owner and does not
         # use stock reservations. Other games keep their existing stock checks.
@@ -1259,15 +1302,16 @@ def create_order():
         con.execute(
             """INSERT INTO orders(
                    order_code,game,product,amount,price,customer_name,contact,game_username,
-                   payment_method,created_at,updated_at,roblox_user_id,roblox_avatar,customer_token,paylink_currency,customer_id
+                   payment_method,created_at,updated_at,roblox_user_id,roblox_avatar,customer_token,
+                   paylink_currency,customer_id,coupon_code,discount_amount
                )
-               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 code,
                 package["game_name"],
                 package["name"],
                 str(package["amount"]),
-                package["price"],
+                final_price,
                 customer,
                 contact,
                 username,
@@ -1278,9 +1322,29 @@ def create_order():
                 roblox_profile["avatar"] if roblox_profile else "",
                 customer_token,
                 currency,
-                customer_id
+                customer_id,
+                coupon_code if promotion else "",
+                discount_amount
             )
         )
+
+        if promotion and discount_amount > 0:
+            claimed = con.execute(
+                """UPDATE promotions SET used_count=used_count+1
+                   WHERE id=? AND active=1
+                   AND (usage_limit=0 OR used_count<usage_limit)""",
+                (promotion["id"],)
+            ).rowcount
+            if claimed != 1:
+                con.execute("DELETE FROM orders WHERE order_code=?", (code,))
+                flash("This coupon has just reached its usage limit. Please try another code.", "error")
+                return redirect(url_for("game_page", slug=package["slug"]))
+            con.execute(
+                """INSERT INTO coupon_redemptions
+                   (promotion_id,order_code,customer_id,discount_amount,created_at)
+                   VALUES(?,?,?,?,?)""",
+                (promotion["id"], code, customer_id, discount_amount, now)
+            )
 
         # Reserve stock only for products that actually use inventory.
         # Robux Send has no stock limit or automatic stock deduction.
@@ -2012,6 +2076,91 @@ def admin_stock_update(game_id):
         flash("ចំនួនស្តុកមិនត្រឹមត្រូវ។", "error")
 
     return redirect(url_for("admin_catalog"))
+
+
+@app.get("/admin/promotions")
+@require_admin
+def admin_promotions():
+    with db() as con:
+        promotions = con.execute(
+            """SELECT p.*, (SELECT COUNT(*) FROM coupon_redemptions r
+               WHERE r.promotion_id=p.id) redemption_count
+               FROM promotions p ORDER BY p.id DESC"""
+        ).fetchall()
+        games = con.execute("SELECT slug,name FROM games ORDER BY name").fetchall()
+    return render_template("admin_promotions.html", promotions=promotions, games=games)
+
+
+def _promotion_values(form):
+    code = form.get("code", "").strip().upper()[:32]
+    discount_type = form.get("discount_type", "percentage")
+    applies_to = form.get("applies_to", "all").strip().lower()
+    expires_on = form.get("expires_on", "").strip()
+    try:
+        value = float(form.get("discount_value", "0"))
+        usage_limit = int(form.get("usage_limit", "0"))
+    except (TypeError, ValueError):
+        raise ValueError("Discount value or usage limit is invalid.")
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9_-]{2,31}", code):
+        raise ValueError("Coupon code must be 3–32 letters, numbers, hyphens or underscores.")
+    if discount_type not in ("percentage", "fixed") or value <= 0:
+        raise ValueError("Choose a valid discount type and a value above zero.")
+    if discount_type == "percentage" and value > 100:
+        raise ValueError("Percentage discount cannot exceed 100%.")
+    if discount_type == "fixed" and value > 10000:
+        raise ValueError("Fixed discount is too large.")
+    if usage_limit < 0 or usage_limit > 10000000:
+        raise ValueError("Usage limit must be zero (unlimited) or a positive number.")
+    if expires_on:
+        try:
+            datetime.strptime(expires_on, "%Y-%m-%d")
+        except ValueError:
+            raise ValueError("Expiry date must be a valid date.")
+    with db() as con:
+        valid_slugs = {row["slug"] for row in con.execute("SELECT slug FROM games")}
+    if applies_to != "all" and applies_to not in valid_slugs:
+        raise ValueError("Selected game does not exist.")
+    return code, discount_type, value, applies_to, expires_on, usage_limit
+
+
+@app.post("/admin/promotions/create")
+@require_admin
+def admin_promotion_create():
+    verify_csrf()
+    try:
+        values = _promotion_values(request.form)
+        with db() as con:
+            con.execute(
+                """INSERT INTO promotions
+                   (code,discount_type,discount_value,applies_to,expires_on,usage_limit,created_at)
+                   VALUES(?,?,?,?,?,?,?)""",
+                (*values, NOW())
+            )
+        flash("Promotion created successfully.", "success")
+    except (ValueError, sqlite3.IntegrityError) as exc:
+        flash(str(exc) or "That coupon code already exists.", "error")
+    return redirect(url_for("admin_promotions"))
+
+
+@app.post("/admin/promotions/<int:promotion_id>/update")
+@require_admin
+def admin_promotion_update(promotion_id):
+    verify_csrf()
+    try:
+        values = _promotion_values(request.form)
+        active = 1 if request.form.get("active") == "1" else 0
+        with db() as con:
+            if not con.execute("SELECT id FROM promotions WHERE id=?", (promotion_id,)).fetchone():
+                abort(404)
+            con.execute(
+                """UPDATE promotions SET code=?,discount_type=?,discount_value=?,applies_to=?,
+                   expires_on=?,usage_limit=?,active=? WHERE id=?""",
+                (*values, active, promotion_id)
+            )
+        flash("Promotion updated successfully.", "success")
+    except (ValueError, sqlite3.IntegrityError) as exc:
+        flash(str(exc) or "That coupon code already exists.", "error")
+    return redirect(url_for("admin_promotions"))
 
 
 @app.get("/admin/settings")
