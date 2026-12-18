@@ -21,7 +21,78 @@
 {% else %}<section class="panel" style="text-align:center;padding:40px"><div class="game-icon" style="margin:auto"><img src="{{ url_for('static',filename=game.image or 'store-logo.jpg') }}"></div><h2>កំពុងរៀបចំកញ្ចប់</h2><p>សូមត្រឡប់មកពិនិត្យម្ដងទៀតនៅពេលក្រោយ។</p><a class="btn" href="https://t.me/{{ contact_handle }}">ទាក់ទង Admin</a></section>{% endif %}
 </div>
 <script>
-const cards=[...document.querySelectorAll('.package')];function updatePackage(){let r=document.querySelector('input[name=package_id]:checked');if(!r)return;cards.forEach(c=>c.classList.toggle('selected',c.contains(r)));document.getElementById('sumAmount').textContent=r.dataset.name;document.getElementById('sumPrice').textContent='$'+r.dataset.price;}cards.forEach(c=>c.querySelector('input').addEventListener('change',updatePackage));
-const check=document.getElementById('checkRoblox');if(check){const usernameInput=document.getElementById('robloxUsername'),checkedInput=document.getElementById('checkedUsername'),continueButton=document.getElementById('continueToCheckout'),form=check.closest('form');usernameInput.addEventListener('input',()=>{checkedInput.value='';continueButton.disabled=true;});check.addEventListener('click',async()=>{const username=usernameInput.value.trim(),box=document.getElementById('robloxResult');checkedInput.value='';continueButton.disabled=true;box.hidden=false;if(!username){box.textContent='សូមបញ្ចូល Roblox Username ជាមុនសិន។';return;}box.textContent='កំពុងពិនិត្យ...';check.disabled=true;const fd=new FormData();fd.append('username',username);try{const r=await fetch('/api/roblox/check',{method:'POST',body:fd});const d=await r.json();if(!d.ok){box.textContent=d.error;return;}box.innerHTML=`<b>✓ ${d.display_name}</b><br>@${d.name} · User ID: ${d.id}`;if(d.avatar)box.innerHTML+=`<br><img src="${d.avatar}" width="72" style="border-radius:50%;margin-top:8px">`;checkedInput.value=d.name;continueButton.disabled=false;}catch(e){box.textContent='មានបញ្ហាក្នុងការពិនិត្យ។';}finally{check.disabled=false;}});form.addEventListener('submit',event=>{if(!checkedInput.value||checkedInput.value.trim().toLowerCase()!==usernameInput.value.trim().toLowerCase()){event.preventDefault();const box=document.getElementById('robloxResult');box.hidden=false;box.textContent='សូមពិនិត្យ Roblox Username ជាមុនសិន។';}});}
+const cards=[...document.querySelectorAll('.package')];
+function updatePackage(){
+  const selected=document.querySelector('input[name=package_id]:checked');
+  if(!selected)return;
+  cards.forEach(card=>card.classList.toggle('selected',card.contains(selected)));
+  document.getElementById('sumAmount').textContent=selected.dataset.name;
+  document.getElementById('sumPrice').textContent='$'+selected.dataset.price;
+}
+cards.forEach(card=>card.querySelector('input').addEventListener('change',()=>{
+  updatePackage();
+  const checked=document.getElementById('checkedUsername');
+  const next=document.getElementById('continueToCheckout');
+  const box=document.getElementById('robloxResult');
+  if(checked&&next){
+    checked.value='';
+    next.disabled=true;
+    if(box){box.hidden=true;box.textContent='';}
+  }
+}));
+const check=document.getElementById('checkRoblox');
+if(check){
+  const usernameInput=document.getElementById('robloxUsername');
+  const checkedInput=document.getElementById('checkedUsername');
+  const continueButton=document.getElementById('continueToCheckout');
+  const form=check.closest('form');
+  usernameInput.addEventListener('input',()=>{
+    checkedInput.value='';
+    continueButton.disabled=true;
+  });
+  check.addEventListener('click',async()=>{
+    const username=usernameInput.value.trim();
+    const box=document.getElementById('robloxResult');
+    checkedInput.value='';
+    continueButton.disabled=true;
+    box.hidden=false;
+    if(!username){box.textContent='សូមបញ្ចូល Roblox Username ជាមុនសិន។';return;}
+    box.textContent='កំពុងពិនិត្យ...';
+    check.disabled=true;
+    const fd=new FormData();
+    fd.append('username',username);
+    fd.append('package_id',form.querySelector('input[name=package_id]:checked')?.value||'');
+    try{
+      const response=await fetch('/api/roblox/check',{method:'POST',body:fd});
+      const data=await response.json();
+      if(!data.ok){box.textContent=data.error;return;}
+      box.textContent='✓ '+data.display_name+'\n@'+data.name+' · User ID: '+data.id;
+      if(data.avatar){
+        const image=document.createElement('img');
+        image.src=data.avatar;
+        image.alt='Roblox Avatar';
+        image.width=72;
+        image.style.borderRadius='50%';
+        image.style.marginTop='8px';
+        box.appendChild(document.createElement('br'));
+        box.appendChild(image);
+      }
+      checkedInput.value=data.name;
+      continueButton.disabled=false;
+    }catch(error){
+      box.textContent='មានបញ្ហាក្នុងការពិនិត្យ។';
+    }finally{
+      check.disabled=false;
+    }
+  });
+  form.addEventListener('submit',event=>{
+    if(!checkedInput.value||checkedInput.value.trim().toLowerCase()!==usernameInput.value.trim().toLowerCase()){
+      event.preventDefault();
+      const box=document.getElementById('robloxResult');
+      box.hidden=false;
+      box.textContent='សូមពិនិត្យ Roblox Username ជាមុនសិន។';
+    }
+  });
+}
 updatePackage();
 </script>{% endblock %}

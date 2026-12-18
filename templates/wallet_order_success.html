@@ -14,8 +14,40 @@
       Amount paid: <b>${{ "%.2f"|format(order.price) }} USD</b><br>
       Remaining wallet balance: <b>${{ "%.2f"|format(wallet_balance|float) }} USD</b>
     </div>
+    {% if order.game|lower == 'roblox' %}
+    <div id="walletRobuxFulfillment" class="notice info" style="text-align:left;margin-top:14px">
+      <b>🤖 Automatic Robux Delivery</b>
+      <p id="walletRobuxFulfillmentText" style="margin:6px 0 0">ការបញ្ជាទិញកំពុងត្រៀមដឹកជញ្ជូនស្វ័យប្រវត្តិ...</p>
+      <small id="walletRobuxFulfillmentProgress"></small>
+    </div>
+    {% endif %}
     <a class="btn full" href="{{ url_for('track') }}" style="margin-top:18px">ពិនិត្យការបញ្ជាទិញ</a>
     <a class="btn btn-soft full" href="{{ url_for('home') }}" style="margin-top:10px">ត្រឡប់ទៅទំព័រដើម</a>
   </section>
 </div>
+{% if order.game|lower == 'roblox' %}
+<script>
+(() => {
+  const endpoint = {{ url_for('buysellrobux_fulfillment_status',code=order.order_code)|tojson }};
+  const message = document.getElementById('walletRobuxFulfillmentText');
+  const progress = document.getElementById('walletRobuxFulfillmentProgress');
+  let stopped = false;
+  async function refresh() {
+    if (stopped) return;
+    try {
+      const response = await fetch(endpoint, {cache:'no-store'});
+      const data = await response.json();
+      if (message) message.textContent = data.message || 'កំពុងពិនិត្យស្ថានភាពដឹកជញ្ជូន...';
+      if (progress) progress.textContent = data.amount ? ('បានផ្ញើ ' + data.delivered + ' / ' + data.amount + ' Robux') : '';
+      if (data.final || data.status === 'FAILED' || data.status === 'NOT_CONFIGURED') stopped = true;
+    } catch (error) {}
+  }
+  refresh();
+  const timer = setInterval(() => {
+    refresh();
+    if (stopped) clearInterval(timer);
+  }, 5000);
+})();
+</script>
+{% endif %}
 {% endblock %}

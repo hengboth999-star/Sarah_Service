@@ -1193,6 +1193,7 @@ def lookup_roblox_profile(username):
 @app.post("/api/roblox/check")
 def roblox_check():
     username = request.form.get("username", "").strip()
+    package_id = request.form.get("package_id", "").strip()
 
     if not username or len(username) > 20 or not all(
         c.isalnum() or c == "_" for c in username
@@ -1202,21 +1203,37 @@ def roblox_check():
             error="សូមបញ្ចូល Roblox Username ឱ្យបានត្រឹមត្រូវ។"
         ), 400
 
+    with db() as con:
+        package = con.execute(
+            """SELECT p.amount,p.price,g.slug FROM packages p
+               JOIN games g ON g.id=p.game_id
+               WHERE p.id=? AND p.active=1 AND g.active=1""",
+            (package_id,)
+        ).fetchone()
+
+    if not package or package["slug"] != "roblox":
+        return jsonify(ok=False, error="សូមជ្រើសរើសកញ្ចប់ Robux ជាមុនសិន។"), 400
+
     try:
+        supplier_check = buysell_preflight(username, package["amount"], package["price"])
         profile = lookup_roblox_profile(username)
-
-        if not profile:
-            return jsonify(
-                ok=False,
-                error="រកមិនឃើញ Roblox Username នេះទេ។"
-            )
-
-        return jsonify(ok=True, **profile)
-
+        if not profile or str(profile["id"]) != supplier_check["player"]["id"]:
+            return jsonify(ok=False, error="Roblox Username មិនត្រូវគ្នានឹងគណនីដែល Supplier បានផ្ទៀងផ្ទាត់ទេ។"), 400
+        profile["name"] = supplier_check["player"]["name"]
+        profile["display_name"] = supplier_check["player"]["display_name"]
+        return jsonify(
+            ok=True,
+            **profile,
+            supplier_rate=supplier_check["rate"],
+            supplier_cost=supplier_check["supplier_cost"]
+        )
+    except BuySellRobuxError as exc:
+        return jsonify(ok=False, error=exc.message), 503 if exc.status in (0, 500, 502, 503) else 400
     except Exception:
+        app.logger.exception("Roblox supplier username check failed")
         return jsonify(
             ok=False,
-            error="មិនអាចភ្ជាប់ Roblox បានទេ។ សូមសាកល្បងម្ដងទៀត។"
+            error="មិនអាចភ្ជាប់ Roblox ឬ Supplier បានទេ។ សូមសាកល្បងម្ដងទៀត។"
         ), 502
 
 
@@ -1356,6 +1373,19 @@ def create_order():
                 return redirect(url_for("game_page", slug=package["slug"]))
 
             username = roblox_profile["name"]
+            # Recheck the supplier's player identity, availability and margin before accepting payment.
+            try:
+                supplier_check = buysell_preflight(username, package["amount"], final_price)
+                if supplier_check["player"]["id"] != str(roblox_profile["id"]):
+                    raise BuySellRobuxError(
+                        "user_changed",
+                        "Roblox Username បានផ្លាស់ប្ដូរគណនី។ សូមពិនិត្យ Username ម្ដងទៀត។",
+                        409
+                    )
+            except BuySellRobuxError as exc:
+                flash(exc.message, "error")
+                return redirect(url_for("game_page", slug=package["slug"]))
+
             # Roblox checkout requires only the verified username.
             customer = username
             contact = ""
@@ -1491,6 +1521,10 @@ def create_order():
             _notify_verified_paid_order(code)
         except Exception:
             app.logger.exception("Wallet-paid order notification failed for %s", code)
+        if package["slug"] == "roblox":
+            trigger_supplier = app.extensions.get("buysellrobux_fulfill")
+            if callable(trigger_supplier):
+                trigger_supplier(code)
         return redirect(url_for("wallet_order_success", code=code))
 
     # Send ABA customers straight to the QR page; do not show the intermediate order-details page.
@@ -2395,6 +2429,16 @@ register_customer_accounts(
     telegram_notify=notify_telegram,
     notify_paid_order=_notify_verified_paid_order
 )
+
+from buysellrobux import (
+    BuySellRobuxError,
+    is_configured as buysellrobux_is_configured,
+    preflight as buysell_preflight,
+    register_buysellrobux,
+)
+# Ensure the base orders table exists before the supplier module adds its columns.
+init_db()
+register_buysellrobux(app, DB_PATH, notify_telegram)
 
 if __name__ == "__main__":
     app.run(
