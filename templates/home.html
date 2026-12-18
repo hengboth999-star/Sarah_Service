@@ -304,14 +304,43 @@
 .ssx-art-chip { position:absolute;padding:10px 13px;border:1px solid #e3edfa;border-radius:12px;background:#fff;box-shadow:0 10px 25px #1b477c12;color:#54708f;font-size:9px;font-weight:900;letter-spacing:1px; }
 .ssx-chip-top { top:14px;right:0; }.ssx-chip-bottom { bottom:10px;left:0; }
 
-/* Trust strip */
-.ssx-trust { display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin:0 0 55px; }
-.ssx-trust-item { display:flex;align-items:center;gap:13px;padding:17px 19px;border:1px solid #e8eef8;border-radius:16px;background:#fff;box-shadow:0 8px 22px #17345c08; }
-.ssx-trust-icon { width:39px;height:39px;flex:none;display:grid;place-items:center;border-radius:12px;background:#edf5ff;color:#2477e8;font-size:18px; }
-.ssx-trust-item:nth-child(2) .ssx-trust-icon { background:#eafaf5;color:#16a47b; }
-.ssx-trust-item:nth-child(3) .ssx-trust-icon { background:#fff5e9;color:#d58b31; }
-.ssx-trust-item b { display:block;font-size:11px;color:#1c3558; }
-.ssx-trust-item small { display:block;margin-top:4px;color:#8b9ab1;font-size:9px; }
+/* Single compact benefits box directly under the banner */
+.ssx-trust {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:clamp(10px, 2.4vw, 28px);
+    margin:0 0 55px;
+    padding:16px 20px;
+    border:1px solid #e8eef8;
+    border-radius:16px;
+    background:#fff;
+    box-shadow:0 8px 22px #17345c08;
+    color:#1c3558;
+    text-align:center;
+}
+.ssx-trust-item {
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    white-space:nowrap;
+}
+.ssx-trust-icon {
+    display:inline;
+    width:auto;
+    height:auto;
+    background:none;
+    color:inherit;
+    font-size:16px;
+    line-height:1;
+}
+.ssx-trust-item b {
+    display:inline;
+    font-size:12px;
+    color:#1c3558;
+}
+.ssx-trust-item small { display:none; }
 
 /* Game/service catalog */
 .ssx-services { scroll-margin-top:110px; }
@@ -706,20 +735,11 @@
             </div>
         </section>
 
-        <!-- Store benefits -->
-        <section class="ssx-trust ssx-reveal">
-            <div class="ssx-trust-item">
-                <div class="ssx-trust-icon">⚡</div>
-                <div><b>ដឹកជញ្ជូនលឿន</b><small>ទទួលបានសេវាកម្មយ៉ាងរហ័ស</small></div>
-            </div>
-            <div class="ssx-trust-item">
-                <div class="ssx-trust-icon">◇</div>
-                <div><b>ទុកចិត្តបាន 100%</b><small>ការបញ្ជាទិញមានភាពជឿជាក់</small></div>
-            </div>
-            <div class="ssx-trust-item">
-                <div class="ssx-trust-icon">⌁</div>
-                <div><b>បើក 24/7</b><small>អាចប្រើសេវាកម្មបានគ្រប់ពេល</small></div>
-            </div>
+        <!-- Store benefits: all three messages in one single box and one line -->
+        <section class="ssx-trust ssx-reveal" aria-label="Store benefits">
+            <span class="ssx-trust-item"><span class="ssx-trust-icon">⚡</span><b>ដឹកជញ្ជូនលឿន</b></span>
+            <span class="ssx-trust-item"><span class="ssx-trust-icon">◇</span><b>ទុកចិត្តបាន 100%</b></span>
+            <span class="ssx-trust-item"><span class="ssx-trust-icon">🕒</span><b>បើក 24/7</b></span>
         </section>
 
         <!-- Existing dynamic game catalog and route preserved -->
