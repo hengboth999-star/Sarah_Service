@@ -229,6 +229,9 @@ def inject_globals():
 
 @app.before_request
 def ensure_db():
+    # Convert any older permanent Flask session cookie into a browser-session cookie.
+    # This makes customer login end when the browser session is closed.
+    session.permanent = False
     init_db()
 
 
@@ -1201,9 +1204,8 @@ def checkout():
 def create_order():
     verify_csrf()
 
-    # Give this customer's browser a private, persistent order-history token.
-    # The token is created once and reused for future orders in this browser.
-    session.permanent = True
+    # Keep the order-history token only for this browser session.
+    # It is not retained as a persistent login after the browser is closed.
 
     if "customer_token" not in session:
         session["customer_token"] = secrets.token_urlsafe(32)

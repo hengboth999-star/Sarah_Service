@@ -198,7 +198,7 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
             browser_token = session.get("customer_token")
             language = session.get("language", "km")
             session.clear()
-            session.permanent = True
+            # Use a browser-session cookie: customers sign in again after closing the browser.
             session["language"] = language
             session["customer_id"] = customer["id"]
             if browser_token:
