@@ -111,6 +111,16 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
                 created_at TEXT NOT NULL,
                 FOREIGN KEY(customer_id) REFERENCES customers(id)
             )""")
+            con.execute("""CREATE TABLE IF NOT EXISTS wallet_admin_adjustments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                customer_id INTEGER NOT NULL,
+                amount_usd TEXT NOT NULL,
+                action TEXT NOT NULL,
+                note TEXT DEFAULT '',
+                admin_label TEXT DEFAULT 'admin',
+                created_at TEXT NOT NULL,
+                FOREIGN KEY(customer_id) REFERENCES customers(id)
+            )""")
 
     @bp.before_app_request
     def prepare_customer_tables():
@@ -365,15 +375,56 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
                     SELECT c.*,COUNT(o.id) order_count,COALESCE(SUM(CASE WHEN o.payment_status='PAID' THEN o.price ELSE 0 END),0) paid_total
                     FROM customers c LEFT JOIN orders o ON o.customer_id=c.id
                     WHERE c.username LIKE ? OR c.first_name LIKE ? OR c.telegram_id LIKE ?
-                    GROUP BY c.id ORDER BY c.id DESC LIMIT 200
+                    GROUP BY c.id ORDER BY c.id DESC
                 """, (like, like, like)).fetchall()
             else:
                 rows = con.execute("""
                     SELECT c.*,COUNT(o.id) order_count,COALESCE(SUM(CASE WHEN o.payment_status='PAID' THEN o.price ELSE 0 END),0) paid_total
                     FROM customers c LEFT JOIN orders o ON o.customer_id=c.id
-                    GROUP BY c.id ORDER BY c.id DESC LIMIT 200
+                    GROUP BY c.id ORDER BY c.id DESC
                 """).fetchall()
-        return render_template("admin_customers.html", customers=rows, q=q)
+        with db() as con:
+            wallet_total = con.execute("SELECT COALESCE(SUM(CAST(balance_usd AS REAL)),0) FROM customers").fetchone()[0]
+            adjustments = con.execute("""SELECT a.*,c.username,c.first_name FROM wallet_admin_adjustments a
+                JOIN customers c ON c.id=a.customer_id ORDER BY a.id DESC LIMIT 30""").fetchall()
+        return render_template("admin_customers.html", customers=rows, q=q,
+                               wallet_total=wallet_total, adjustments=adjustments)
+
+    @bp.post("/admin/customers/<int:customer_id>/wallet-adjust")
+    def admin_wallet_adjust(customer_id):
+        if not session.get("admin_logged_in"):
+            return redirect(url_for("admin_login"))
+        csrf_check()
+        action = request.form.get("action", "").strip().lower()
+        note = request.form.get("note", "").strip()[:200]
+        try:
+            amount = Decimal(request.form.get("amount", "")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            if amount <= 0 or amount > Decimal("10000.00") or action not in {"deposit", "withdraw"}:
+                raise InvalidOperation()
+        except (InvalidOperation, ValueError):
+            flash("សូមបញ្ចូលចំនួនប្រាក់ត្រឹមត្រូវ។", "error")
+            return redirect(url_for("customer.admin_customers"))
+        with db() as con:
+            con.execute("BEGIN IMMEDIATE")
+            customer = con.execute("SELECT balance_usd FROM customers WHERE id=?", (customer_id,)).fetchone()
+            if not customer:
+                con.rollback()
+                abort(404)
+            balance = Decimal(str(customer["balance_usd"] or "0.00")).quantize(Decimal("0.01"))
+            delta = amount if action == "deposit" else -amount
+            new_balance = balance + delta
+            if new_balance < 0:
+                con.rollback()
+                flash("សមតុល្យអតិថិជនមិនគ្រប់គ្រាន់សម្រាប់ដកប្រាក់ទេ។", "error")
+                return redirect(url_for("customer.admin_customers"))
+            changed_at = stamp()
+            con.execute("UPDATE customers SET balance_usd=?,updated_at=? WHERE id=?",
+                        (str(new_balance), changed_at, customer_id))
+            con.execute("""INSERT INTO wallet_admin_adjustments
+                (customer_id,amount_usd,action,note,admin_label,created_at) VALUES(?,?,?,?,?,?)""",
+                (customer_id, str(amount), action, note, "admin", changed_at))
+        flash("បានបញ្ចូលប្រាក់ជូនអតិថិជន។" if action == "deposit" else "បានដកប្រាក់ពី Wallet អតិថិជន។", "success")
+        return redirect(url_for("customer.admin_customers"))
 
     @bp.post("/wallet/top-up")
     def create_topup():
@@ -660,7 +711,7 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
             except Exception:
                 current_app.logger.exception("Wallet-paid order Telegram notification failed for %s", order_code)
 
-        flash("Wallet payment successful. Your order is now processing.", "success")
+        flash("The money has been deducted from your wallet. Payment received; your order is now processing.", "success")
         return redirect(url_for("order_detail", code=order_code))
 
     app.register_blueprint(bp)

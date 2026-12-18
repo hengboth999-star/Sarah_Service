@@ -19,7 +19,13 @@
         <div class="field"><label>Roblox Username</label><input name="game_username" value="{{ prefill_username }}" required maxlength="60" placeholder="Roblox Username"></div>
         <div class="field"><label>លេខទូរស័ព្ទ ឬ Telegram · Contact</label><input name="contact" value="{{ prefill_contact }}" required maxlength="100" placeholder="លេខទូរស័ព្ទ / @Telegram"></div>
         <div class="field"><label>Coupon / Promotion code</label><input name="coupon_code" maxlength="32" autocomplete="off" placeholder="Enter coupon code (optional)"><small>Discount is validated and applied securely when the order is created.</small></div>
-        <div class="field"><label>រូបិយប័ណ្ណបង់ប្រាក់ · Payment currency</label><select name="currency" required><option value="USD">USD ($)</option><option value="KHR">KHR (៛)</option></select><small>ការទូទាត់នឹងបន្តតាម payment provider ដែលបានកំណត់ក្នុង Store។</small></div>
+        <div class="field"><label>Payment method · វិធីបង់ប្រាក់</label>
+<label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px"><input type="radio" name="payment_method" value="ABA" checked> <b>ABA KHQR</b></label>
+{% if signed_in_customer %}
+<label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:8px"><input type="radio" name="payment_method" value="WALLET"> <b>Wallet</b> · Balance USD {{ '%.2f'|format(signed_in_customer.balance_usd|float) }}</label>
+{% else %}<div class="notice info">សូម Login គណនីអតិថិជន ដើម្បីប្រើ Wallet។</div>{% endif %}
+</div>
+<div class="field"><label>រូបិយប័ណ្ណបង់ប្រាក់ · Payment currency</label><select name="currency" required><option value="USD">USD ($)</option><option value="KHR">KHR (៛)</option></select><small>ABA KHQR ប្រើ currency ដែលបានជ្រើស។ Wallet កាត់ប្រាក់ជា USD។</small></div>
         <button class="btn full" type="submit">បង្កើត Order និងបន្ត →</button>
       </form>
     </section>
