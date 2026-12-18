@@ -674,15 +674,6 @@
     <div class="ssx-topline"></div>
     <main class="ssx-wrap">
 
-        <div class="ssx-theme-row">
-            <button class="ssx-theme-toggle" type="button" id="ssxThemeToggle"
-                    aria-label="Switch to dark mode" aria-pressed="false">
-                <span id="ssxThemeIcon" aria-hidden="true">☀️</span>
-                <span id="ssxThemeLabel">Light mode</span>
-                <span class="ssx-theme-switch" aria-hidden="true"></span>
-            </button>
-        </div>
-
         <!-- Quick navigation above the promotional banner -->
         <nav class="ssx-banner-nav" aria-label="Main navigation">
             <a href="{{ url_for('home') }}">{% if session.get('language') == 'en' %}Home{% else %}ទំព័រដើម{% endif %}</a>
@@ -798,37 +789,7 @@
     const root = document.querySelector(".ssx-home");
     if (!root) return;
 
-    /* Light / dark theme switch; remember the visitor's choice */
-    const themeButton = root.querySelector("#ssxThemeToggle");
-    const themeLabel = root.querySelector("#ssxThemeLabel");
-    const themeIcon = root.querySelector("#ssxThemeIcon");
-
-    function applyTheme(theme) {
-        const dark = theme === "dark";
-        root.classList.toggle("ssx-dark", dark);
-        if (themeButton) {
-            themeButton.setAttribute("aria-pressed", dark ? "true" : "false");
-            themeButton.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
-        }
-        if (themeLabel) themeLabel.textContent = dark ? "Dark mode" : "Light mode";
-        if (themeIcon) themeIcon.textContent = dark ? "🌙" : "☀️";
-    }
-
-    let savedTheme = "light";
-    try {
-        savedTheme = localStorage.getItem("sarah-service-home-theme") || "light";
-    } catch (error) {}
-    applyTheme(savedTheme);
-
-    if (themeButton) {
-        themeButton.addEventListener("click", function () {
-            const nextTheme = root.classList.contains("ssx-dark") ? "light" : "dark";
-            applyTheme(nextTheme);
-            try {
-                localStorage.setItem("sarah-service-home-theme", nextTheme);
-            } catch (error) {}
-        });
-    }
+    /* The site now uses one fixed light-green theme. */
 
     /* Reveal sections as they enter the screen */
     const revealItems = root.querySelectorAll(".ssx-reveal");
