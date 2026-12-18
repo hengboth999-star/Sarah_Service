@@ -103,11 +103,13 @@
     .ss-live-chat-form input{min-width:0;flex:1;border:1px solid #d5deeb;border-radius:10px;padding:10px}
     .ss-live-chat-form button{border:0;border-radius:10px;background:#1769df;color:#fff;padding:0 14px;font-weight:700}
     .ss-live-chat-name{padding:8px 12px 0;background:#fff}.ss-live-chat-name input{width:100%;padding:8px;border:1px solid #e0e6ef;border-radius:9px}
+    .ss-live-chat-channels{display:flex;gap:7px;padding:9px 12px 0;background:#fff}.ss-live-chat-channels a{flex:1;text-align:center;text-decoration:none;border:1px solid #dce5f2;border-radius:9px;padding:8px 5px;font-size:11px;font-weight:800;color:#1769df;background:#f8fbff}.ss-live-chat-channels a:hover{background:#edf4ff}
     @media(max-width:480px){.ss-live-chat-launch{right:14px;bottom:14px}.ss-live-chat-panel{right:10px;bottom:74px}}
   </style>
   <button type="button" class="ss-live-chat-launch" id="ssLiveChatLaunch" aria-expanded="false">💬 Live Chat</button>
   <section class="ss-live-chat-panel" id="ssLiveChatPanel" aria-label="Live chat">
     <div class="ss-live-chat-head"><div><strong>SARAH SERVICE</strong><div style="font-size:12px;opacity:.9">We are here to help · ជំនួយអតិថិជន</div></div><button type="button" id="ssLiveChatClose" aria-label="Close chat">×</button></div>
+    <div class="ss-live-chat-channels">{% if live_chat_telegram_url %}<a href="{{ live_chat_telegram_url }}" target="_blank" rel="noopener">✈ Telegram</a>{% endif %}{% if live_chat_messenger_url %}<a href="{{ live_chat_messenger_url }}" target="_blank" rel="noopener">● Messenger</a>{% endif %}</div>
     <div class="ss-live-chat-name"><input id="ssLiveChatName" maxlength="60" placeholder="Your name / ឈ្មោះ" value="{{ (signed_in_customer.first_name if signed_in_customer else '') }}"></div>
     <div class="ss-live-chat-log" id="ssLiveChatLog" aria-live="polite"><p style="color:#64748b;font-size:13px">Send us a message. Admin will reply here.</p></div>
     <form class="ss-live-chat-form" id="ssLiveChatForm"><input id="ssLiveChatInput" maxlength="1000" placeholder="Type your message…" autocomplete="off" required><button type="submit">Send</button></form>
@@ -124,7 +126,7 @@
     const toggle=(state)=>{opened=state;panel.classList.toggle('open',state);launch.setAttribute('aria-expanded',String(state));if(state){poll();input.focus();}};
     launch.addEventListener('click',()=>toggle(!opened));close.addEventListener('click',()=>toggle(false));
     form.addEventListener('submit',async(e)=>{e.preventDefault();const message=input.value.trim();if(!message||busy)return;busy=true;const button=form.querySelector('button');button.disabled=true;try{const r=await fetch('/api/live-chat/messages',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,name:name.value,csrf_token:csrf})});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Could not send message');input.value='';await poll();}catch(err){alert(err.message);}finally{busy=false;button.disabled=false;input.focus();}});
-    window.setInterval(poll,4000);
+    window.setInterval(poll,2000);
   })();
   </script>
   {% endif %}
