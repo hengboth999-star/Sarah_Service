@@ -15,7 +15,7 @@
   <header class="topbar"><div class="container nav">
     <button class="ss-menu-toggle" id="ssMenuOpen" type="button" aria-label="Open navigation menu" aria-controls="ssNavDrawer" aria-expanded="false"><span></span><span></span><span></span></button>
     <a class="brand" href="{{ url_for('home') }}"><img src="{{ url_for('static',filename='store-logo.jpg') }}" alt="SARAH STORE"><span>SARAH STORE<small>GAME TOP-UP STORE</small></span></a>
-    <nav class="navlinks"><a href="{{ url_for('home') }}">ទំព័រដើម</a><a href="{{ url_for('track') }}">ពិនិត្យការបញ្ជាទិញ</a></nav>
+    <nav class="navlinks"><a href="{{ url_for('home') }}">{% if session.get('language')=='en' %}Home{% else %}ទំព័រដើម{% endif %}</a><a href="{{ url_for('track') }}">{% if session.get('language')=='en' %}My Orders{% else %}ពិនិត្យការបញ្ជាទិញ{% endif %}</a></nav>
     <a class="nav-cta" href="{{ url_for('customer.account') }}">Account ↗</a>
     <a class="nav-cta" href="/language/km">ខ្មែរ</a><a class="nav-cta" href="/language/en">EN</a>
     <a class="nav-cta" href="{{ url_for('track') }}"><span class="nav-cta-icon">↗</span> ការបញ្ជាទិញ</a>
@@ -28,11 +28,11 @@
     </div>
     <div class="ss-drawer-welcome"><strong>សូមស្វាគមន៍!</strong><small>Welcome to SARAH SERVICE</small></div>
     <nav class="ss-drawer-links">
-      <a href="{{ url_for('home') }}"><span>⌂</span> ទំព័រដើម <small>Home</small></a>
+      <a href="{{ url_for('home') }}"><span>⌂</span> {% if session.get('language')=='en' %}Home{% else %}ទំព័រដើម{% endif %} <small>Home</small></a>
       <a href="{{ url_for('home') }}#ssx-services"><span>🎮</span> ហ្គេម <small>Games</small></a>
-      <a href="{{ url_for('track') }}"><span>▤</span> ពិនិត្យការបញ្ជាទិញ <small>Check Order</small></a>
-      <a href="{{ url_for('customer.account') }}"><span>◉</span> គណនី / My Orders <small>Customer Account</small></a>
-      <a href="{{ url_for('customer.topup') }}"><span>＋</span> បញ្ចូលទឹកប្រាក់ <small>Top Up Balance</small></a>
+      <a href="{{ url_for('track') }}"><span>▤</span> {% if session.get('language')=='en' %}Check Order{% else %}ពិនិត្យការបញ្ជាទិញ{% endif %} <small>Check Order</small></a>
+      <a href="{{ url_for('customer.account') }}"><span>◉</span> {% if session.get('language')=='en' %}My Account / Orders{% else %}គណនី / ការបញ្ជាទិញ{% endif %} <small>Customer Account</small></a>
+      <a href="{{ url_for('customer.topup') }}"><span>＋</span> {% if session.get('language')=='en' %}Top Up Balance{% else %}បញ្ចូលទឹកប្រាក់{% endif %} <small>Top Up Balance</small></a>
       <a href="{{ url_for('customer.leaderboard') }}"><span>🏆</span> ចំណាត់ថ្នាក់ <small>Leaderboard</small></a>
       <a href="{{ url_for('customer.search') }}"><span>⌕</span> ស្វែងរក <small>Search</small></a>
       <a href="https://t.me/sarah168hd" target="_blank" rel="noopener"><span>✉</span> មជ្ឈមណ្ឌលជំនួយ <small>Help Center</small></a>
