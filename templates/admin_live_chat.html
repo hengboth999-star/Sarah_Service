@@ -1,147 +1,162 @@
 {% extends "base.html" %}
-{% block title %}Live Chat | SARAH STORE Admin{% endblock %}
+{% block title %}Live Chat Inbox | SARAH STORE{% endblock %}
 {% block content %}
-<div class="container" style="padding-top:24px;padding-bottom:40px">
-  <div class="page-title"><h1>Live Chat</h1><p>Read and reply to customer messages from your website.</p><a href="{{ url_for('admin') }}">← Admin Dashboard</a></div>
-  <div class="ss-chat-admin" style="display:grid;grid-template-columns:minmax(230px,320px) minmax(0,1fr);gap:16px;min-height:560px">
-    <section class="panel" style="padding:14px;min-width:0">
-      <h2 style="margin:0 0 12px;font-size:18px">Conversations</h2>
-      <div id="chatConversationList" aria-live="polite"><p class="muted">Loading chats…</p></div>
-    </section>
-    <section class="panel" style="padding:14px;display:flex;flex-direction:column;min-width:0">
-      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px">
-        <div><h2 id="chatActiveName" style="margin:0;font-size:18px">Select a conversation</h2><small id="chatActiveStatus" class="muted">Customer messages will appear here.</small></div>
-        <button id="chatCloseConversation" class="btn btn-soft" type="button" disabled>Close chat</button>
-      </div>
-      <div id="chatAdminMessages" style="flex:1;min-height:360px;max-height:520px;overflow:auto;padding:14px 2px;display:flex;flex-direction:column;gap:10px">
-        <p class="muted">Choose a customer conversation on the left.</p>
-      </div>
-      <form id="chatAdminReply" style="display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px">
-        <input id="chatAdminInput" maxlength="1000" placeholder="Write a reply…" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px" disabled>
-        <button class="btn" type="submit" disabled id="chatAdminSend">Send</button>
-      </form>
-      <p id="chatAdminError" role="status" style="color:#c0392b;margin:8px 0 0"></p>
-    </section>
+<div class="container ss-admin-chat-page">
+  <div class="ss-chat-page-heading">
+    <div><a href="{{ url_for('admin') }}" class="ss-chat-back">← Admin Dashboard</a><h1>Live Chat Inbox</h1><p>Talk with your customers in real time. New messages appear automatically.</p></div>
+    <div class="ss-chat-live-pill"><span></span> LIVE · AUTO UPDATING</div>
   </div>
+  <section class="ss-chat-workspace">
+    <aside class="ss-chat-sidebar">
+      <div class="ss-chat-sidebar-head"><div><h2>Messages</h2><p id="ssChatInboxCount">Your customer conversations</p></div><span class="ss-chat-sidebar-icon">✉</span></div>
+      <div class="ss-chat-search"><span>⌕</span><input id="ssChatSearch" placeholder="Search conversations…" autocomplete="off"></div>
+      <div class="ss-chat-filter"><span>ALL CHATS</span><span id="ssChatUnreadTotal">0 unread</span></div>
+      <div id="chatConversationList" class="ss-chat-conversation-list" aria-live="polite"><div class="ss-chat-loading">Loading conversations…</div></div>
+    </aside>
+    <section class="ss-chat-main">
+      <div class="ss-chat-main-head">
+        <div class="ss-chat-contact-avatar" id="ssChatContactAvatar">S</div>
+        <div class="ss-chat-contact-copy"><h2 id="chatActiveName">Choose a conversation</h2><p id="chatActiveStatus">Select a customer to start chatting</p></div>
+        <button id="chatCloseConversation" class="ss-chat-close-button" type="button" disabled>Close chat</button>
+      </div>
+      <div id="chatAdminMessages" class="ss-chat-admin-log" aria-live="polite"><div class="ss-chat-start"><span>💬</span><strong>Your customer chats appear here</strong><p>Select a conversation on the left. New messages will appear automatically without refreshing.</p></div></div>
+      <div class="ss-chat-composer-wrap">
+        <form id="chatAdminReply" class="ss-chat-admin-composer">
+          <textarea id="chatAdminInput" maxlength="1000" rows="1" placeholder="Write a message…" disabled></textarea>
+          <button type="submit" id="chatAdminSend" disabled aria-label="Send message">➤</button>
+        </form>
+        <div class="ss-chat-composer-hint"><span>Enter to send · Shift + Enter for a new line</span><span id="ssChatConnection">● Connected</span></div>
+      </div>
+      <p id="chatAdminError" role="status" class="ss-chat-error"></p>
+    </section>
+  </section>
 </div>
 <style>
-@media(max-width:680px){.ss-chat-admin{grid-template-columns:1fr!important}.ss-chat-admin #chatAdminMessages{min-height:260px!important}}
-.ss-chat-conversation{width:100%;text-align:left;border:1px solid var(--line);background:var(--surface,#fff);border-radius:12px;padding:11px;margin:0 0 8px;cursor:pointer;color:inherit}
-.ss-chat-conversation.active{border-color:#2878ef;box-shadow:0 0 0 2px #2878ef18}
-.ss-chat-bubble{max-width:84%;padding:10px 12px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
-.ss-chat-bubble.customer{align-self:flex-start;background:#eef2f8;color:#172033;border-bottom-left-radius:4px}
-.ss-chat-bubble.admin{align-self:flex-end;background:#1769df;color:#fff;border-bottom-right-radius:4px}
+.ss-admin-chat-page{padding-top:24px;padding-bottom:40px;color:#182943}
+.ss-chat-page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.ss-chat-back{font-size:12px;color:#3978d7;text-decoration:none;font-weight:700}
+.ss-chat-page-heading h1{font-size:27px;margin:7px 0 4px;letter-spacing:-.5px}
+.ss-chat-page-heading p{margin:0;color:#8290a5;font-size:13px}
+.ss-chat-live-pill{display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #d7f3e4;background:#f0fbf5;color:#16834c;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.6px}
+.ss-chat-live-pill span,.ss-chat-connection-dot{width:7px;height:7px;border-radius:50%;background:#19bd72;box-shadow:0 0 0 3px #19bd7220}
+.ss-chat-workspace{display:grid;grid-template-columns:320px minmax(0,1fr);height:660px;min-height:480px;max-height:calc(100vh - 190px);overflow:hidden;border:1px solid #e1e8f2;border-radius:20px;background:#fff;box-shadow:0 12px 40px #1d355710}
+.ss-chat-sidebar{display:flex;flex-direction:column;min-width:0;border-right:1px solid #e8edf4;background:#fff}
+.ss-chat-sidebar-head{display:flex;justify-content:space-between;align-items:center;padding:20px 18px 14px}
+.ss-chat-sidebar-head h2{font-size:17px;margin:0}.ss-chat-sidebar-head p{font-size:11px;color:#92a0b3;margin:4px 0 0}
+.ss-chat-sidebar-icon{width:36px;height:36px;display:grid;place-items:center;background:#edf4ff;color:#2675e8;border-radius:12px;font-size:18px}
+.ss-chat-search{display:flex;align-items:center;gap:8px;margin:0 14px 15px;padding:9px 11px;border:1px solid #e8edf4;border-radius:10px;background:#f8faff;color:#8998ad}
+.ss-chat-search input{border:0;outline:0;background:transparent;min-width:0;width:100%;font-size:12px;color:#243752}
+.ss-chat-filter{display:flex;justify-content:space-between;padding:0 18px 9px;color:#8c9bb0;font-size:9px;font-weight:900;letter-spacing:.9px}
+#ssChatUnreadTotal{color:#2875e6;letter-spacing:0}
+.ss-chat-conversation-list{overflow:auto;flex:1;padding:0 8px 12px}
+.ss-chat-conversation{width:100%;display:flex;align-items:center;gap:11px;text-align:left;border:0;border-radius:13px;padding:11px 10px;margin:2px 0;background:transparent;cursor:pointer;color:#233550;transition:background .15s}
+.ss-chat-conversation:hover{background:#f5f8fd}.ss-chat-conversation.active{background:#edf4ff}
+.ss-chat-list-avatar{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#dbeaff,#b9d3ff);color:#2267c6;font-weight:900;font-size:15px}
+.ss-chat-list-copy{min-width:0;flex:1}.ss-chat-list-top{display:flex;justify-content:space-between;gap:6px;align-items:center}.ss-chat-list-top strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ss-chat-list-top time{font-size:9px;color:#9aa6b7;white-space:nowrap}
+.ss-chat-list-preview{font-size:10px;color:#8a98aa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:5px}
+.ss-chat-unread{min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center;border-radius:99px;background:#2675e8;color:white;font-size:9px;font-weight:900}
+.ss-chat-main{display:flex;flex-direction:column;min-width:0;background:#f7f9fd}
+.ss-chat-main-head{height:76px;flex:0 0 76px;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid #e8edf4;background:#fff}
+.ss-chat-contact-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#dbeaff,#b9d3ff);color:#2267c6;font-weight:900}
+.ss-chat-contact-copy{flex:1;min-width:0}.ss-chat-contact-copy h2{font-size:14px;margin:0}.ss-chat-contact-copy p{font-size:10px;color:#8a98aa;margin:4px 0 0}
+.ss-chat-close-button{border:1px solid #e1e8f2;border-radius:9px;background:#fff;padding:8px 11px;color:#66768d;font-size:10px;font-weight:700;cursor:pointer}.ss-chat-close-button:disabled{opacity:.4}
+.ss-chat-admin-log{flex:1;min-height:0;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:11px;background-color:#f7f9fd;background-image:radial-gradient(#dce5f2 0.7px,transparent .7px);background-size:17px 17px}
+.ss-chat-start{margin:auto;text-align:center;max-width:280px;color:#8290a5}.ss-chat-start span{display:block;font-size:38px;margin-bottom:10px}.ss-chat-start strong{display:block;color:#4b5d77;font-size:13px}.ss-chat-start p{font-size:11px;line-height:1.6}
+.ss-chat-admin-row{display:flex;flex-direction:column;max-width:76%;gap:4px}.ss-chat-admin-row.customer{align-self:flex-start;align-items:flex-start}.ss-chat-admin-row.admin{align-self:flex-end;align-items:flex-end}
+.ss-chat-admin-bubble{padding:11px 14px;border-radius:16px;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 2px 5px #203a5a0c}
+.ss-chat-admin-row.customer .ss-chat-admin-bubble{background:#fff;color:#263a57;border:1px solid #e7edf5;border-bottom-left-radius:4px}
+.ss-chat-admin-row.admin .ss-chat-admin-bubble{background:linear-gradient(135deg,#287cf2,#1762d4);color:#fff;border-bottom-right-radius:4px}
+.ss-chat-admin-meta{font-size:9px;color:#95a2b4;padding:0 3px}
+.ss-chat-composer-wrap{padding:12px 16px 9px;background:#fff;border-top:1px solid #e8edf4}
+.ss-chat-admin-composer{display:flex;align-items:flex-end;gap:9px}.ss-chat-admin-composer textarea{resize:none;max-height:100px;min-height:43px;flex:1;min-width:0;padding:12px 14px;border:1px solid #e1e8f2;border-radius:14px;outline:0;font:inherit;font-size:12px;line-height:1.5}.ss-chat-admin-composer textarea:focus{border-color:#78aaf0}
+.ss-chat-admin-composer button{width:43px;height:43px;border:0;border-radius:13px;background:#1769df;color:#fff;font-size:18px;cursor:pointer;box-shadow:0 5px 14px #1769df35}.ss-chat-admin-composer button:disabled{opacity:.4;cursor:wait}
+.ss-chat-composer-hint{display:flex;justify-content:space-between;padding:7px 3px 0;color:#a0aabc;font-size:9px}.ss-chat-error{color:#c0392b;font-size:11px;margin:0;padding:0 16px 8px}
+.ss-chat-loading{padding:20px;color:#92a0b3;font-size:12px;text-align:center}
+@media(max-width:760px){.ss-chat-workspace{grid-template-columns:240px minmax(0,1fr);height:calc(100dvh - 190px)}.ss-chat-main-head{padding:0 12px}.ss-chat-admin-log{padding:14px}.ss-chat-close-button{font-size:9px;padding:7px}}
+@media(max-width:580px){.ss-admin-chat-page{padding-top:14px}.ss-chat-page-heading h1{font-size:22px}.ss-chat-workspace{grid-template-columns:1fr;height:auto;max-height:none;min-height:0}.ss-chat-sidebar{height:230px;border-right:0;border-bottom:1px solid #e8edf4}.ss-chat-conversation-list{display:flex;overflow-x:auto;overflow-y:hidden;padding:0 8px 8px}.ss-chat-conversation{width:190px;min-width:190px;align-self:flex-start}.ss-chat-main{height:510px;min-height:510px}.ss-chat-main-head{height:65px;flex-basis:65px}.ss-chat-admin-row{max-width:88%}.ss-chat-live-pill{font-size:9px}}
 </style>
 <script>
 (() => {
-  const csrf = {{ csrf_token()|tojson }};
-  const list = document.getElementById('chatConversationList');
-  const messages = document.getElementById('chatAdminMessages');
-  const name = document.getElementById('chatActiveName');
-  const status = document.getElementById('chatActiveStatus');
-  const input = document.getElementById('chatAdminInput');
-  const send = document.getElementById('chatAdminSend');
-  const form = document.getElementById('chatAdminReply');
-  const close = document.getElementById('chatCloseConversation');
-  const error = document.getElementById('chatAdminError');
-  let activeId = null;
-  let lastMessageId = 0;
-  let conversations = [];
-
-  const api = async (url, options={}) => {
-    const response = await fetch(url, {credentials:'same-origin', ...options});
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.ok === false) throw new Error(data.error || 'Request failed.');
-    return data;
-  };
-  const addMessage = (message) => {
-    const bubble = document.createElement('div');
-    bubble.className = 'ss-chat-bubble ' + (message.sender === 'ADMIN' ? 'admin' : 'customer');
-    const body = document.createElement('div');
-    body.textContent = message.message;
-    const time = document.createElement('small');
-    time.textContent = message.created_at;
-    time.style.cssText = 'display:block;opacity:.72;font-size:10px;margin-top:5px';
-    bubble.append(body,time);
-    messages.appendChild(bubble);
-    messages.scrollTop = messages.scrollHeight;
-    lastMessageId = Math.max(lastMessageId, Number(message.id));
-  };
-  const loadConversations = async () => {
-    const data = await api('/api/admin/live-chat/conversations');
-    conversations = data.conversations;
+  const csrf={{ csrf_token()|tojson }};
+  const list=document.getElementById('chatConversationList'),messages=document.getElementById('chatAdminMessages');
+  const activeName=document.getElementById('chatActiveName'),activeStatus=document.getElementById('chatActiveStatus');
+  const avatar=document.getElementById('ssChatContactAvatar'),input=document.getElementById('chatAdminInput');
+  const send=document.getElementById('chatAdminSend'),form=document.getElementById('chatAdminReply');
+  const close=document.getElementById('chatCloseConversation'),error=document.getElementById('chatAdminError');
+  const search=document.getElementById('ssChatSearch'),unreadTotal=document.getElementById('ssChatUnreadTotal');
+  const connection=document.getElementById('ssChatConnection');
+  let activeId=null,lastMessageId=0,conversations=[],busy=false,refreshing=false,previousUnread=0;
+  const api=async(url,options={})=>{const response=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});const data=await response.json().catch(()=>({}));if(!response.ok||data.ok===false)throw new Error(data.error||'Request failed');return data;};
+  const initials=(name)=>String(name||'C').trim().slice(0,1).toUpperCase()||'C';
+  const renderList=()=>{
+    const query=search.value.trim().toLowerCase();
     list.replaceChildren();
-    if (!conversations.length) {
-      const empty = document.createElement('p'); empty.textContent = 'No customer chats yet.'; list.append(empty); return;
-    }
-    conversations.forEach((item) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'ss-chat-conversation' + (Number(item.id) === Number(activeId) ? ' active' : '');
-      const title = document.createElement('strong');
-      title.textContent = item.display_name || 'Customer';
-      const preview = document.createElement('div');
-      preview.textContent = item.last_message || 'No messages yet';
-      preview.style.cssText = 'font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px';
-      const meta = document.createElement('small');
-      meta.textContent = (item.status || 'OPEN') + (item.admin_unread ? ' · ' + item.admin_unread + ' new' : '');
-      meta.style.cssText = 'display:block;font-size:11px;margin-top:5px;color:' + (item.admin_unread ? '#1769df' : 'inherit');
-      button.append(title,preview,meta);
-      button.addEventListener('click', () => selectConversation(item.id));
-      list.append(button);
+    const filtered=conversations.filter(item=>(item.display_name+' '+(item.last_message||'')).toLowerCase().includes(query));
+    if(!filtered.length){const empty=document.createElement('div');empty.className='ss-chat-loading';empty.textContent=query?'No matching conversations.':'No customer messages yet. New chats will appear here automatically.';list.append(empty);return;}
+    filtered.forEach(item=>{
+      const button=document.createElement('button');button.type='button';button.className='ss-chat-conversation'+(Number(item.id)===Number(activeId)?' active':'');
+      const icon=document.createElement('span');icon.className='ss-chat-list-avatar';icon.textContent=initials(item.display_name);
+      const copy=document.createElement('span');copy.className='ss-chat-list-copy';
+      const top=document.createElement('span');top.className='ss-chat-list-top';
+      const title=document.createElement('strong');title.textContent=item.display_name||'Customer';
+      const time=document.createElement('time');time.textContent=(item.updated_at||'').replace(' UTC','').slice(11,16);
+      top.append(title,time);
+      const preview=document.createElement('span');preview.className='ss-chat-list-preview';preview.textContent=item.last_message||'Start conversation';
+      copy.append(top,preview);button.append(icon,copy);
+      if(item.admin_unread){const unread=document.createElement('span');unread.className='ss-chat-unread';unread.textContent=item.admin_unread>9?'9+':item.admin_unread;button.append(unread);}
+      button.addEventListener('click',()=>selectConversation(item.id));list.append(button);
     });
   };
-  const loadMessages = async (reset=false) => {
-    if (!activeId) return;
-    const url = '/api/admin/live-chat/conversations/' + activeId + '/messages?after=' + (reset ? 0 : lastMessageId);
-    const data = await api(url);
-    if (reset) { messages.replaceChildren(); lastMessageId = 0; }
+  const addMessage=(item)=>{
+    const side=item.sender==='ADMIN'?'admin':'customer';
+    const row=document.createElement('div');row.className='ss-chat-admin-row '+side;
+    const bubble=document.createElement('div');bubble.className='ss-chat-admin-bubble';bubble.textContent=item.message;
+    const meta=document.createElement('small');meta.className='ss-chat-admin-meta';meta.textContent=(side==='admin'?'You':'Customer')+' · '+item.created_at;
+    row.append(bubble,meta);messages.append(row);lastMessageId=Math.max(lastMessageId,Number(item.id));
+  };
+  const loadMessages=async(reset=false)=>{
+    if(!activeId)return;
+    const data=await api('/api/admin/live-chat/conversations/'+activeId+'/messages?after='+(reset?0:lastMessageId));
+    if(reset){messages.replaceChildren();lastMessageId=0;}
     data.messages.forEach(addMessage);
+    if(data.messages.length)messages.scrollTop=messages.scrollHeight;
   };
-  const selectConversation = async (id) => {
-    activeId = Number(id);
-    const item = conversations.find(row => Number(row.id) === activeId);
-    name.textContent = item ? item.display_name : 'Customer';
-    status.textContent = item ? item.status : 'OPEN';
-    input.disabled = false; send.disabled = false; close.disabled = false;
-    await loadMessages(true);
-    await loadConversations();
+  const selectConversation=async(id)=>{
+    activeId=Number(id);lastMessageId=0;
+    const item=conversations.find(row=>Number(row.id)===activeId);
+    activeName.textContent=item?.display_name||'Customer';avatar.textContent=initials(item?.display_name);
+    activeStatus.textContent=(item?.status||'OPEN')==='CLOSED'?'Conversation closed':'Customer · Messages update automatically';
+    input.disabled=false;send.disabled=false;close.disabled=false;
+    await loadMessages(true);await refresh();
   };
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const message = input.value.trim();
-    if (!activeId || !message) return;
-    send.disabled = true; error.textContent = '';
-    try {
-      await api('/api/admin/live-chat/conversations/' + activeId + '/messages', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({message,csrf_token:csrf})
-      });
-      input.value = '';
-      await loadMessages();
-      await loadConversations();
-    } catch (err) { error.textContent = err.message; }
-    finally { send.disabled = false; }
+  const refresh=async()=>{
+    if(refreshing||document.visibilityState!=='visible')return;refreshing=true;
+    try{
+      const data=await api('/api/admin/live-chat/conversations');conversations=data.conversations||[];
+      const unread=conversations.reduce((sum,item)=>sum+Number(item.admin_unread||0),0);
+      unreadTotal.textContent=unread+' unread';document.getElementById('ssChatInboxCount').textContent=conversations.length+' customer conversations';
+      renderList();
+      if(activeId){const active=conversations.find(item=>Number(item.id)===activeId);if(active){activeStatus.textContent=(active.status==='CLOSED'?'Conversation closed':'Customer · Messages update automatically');await loadMessages();}}
+      connection.textContent='● Connected';connection.style.color='#18a56a';previousUnread=unread;
+    }catch(err){connection.textContent='● Reconnecting…';connection.style.color='#d97706';error.textContent=err.message;}
+    finally{refreshing=false;}
+  };
+  form.addEventListener('submit',async(event)=>{
+    event.preventDefault();const message=input.value.trim();if(!activeId||!message||busy)return;
+    busy=true;send.disabled=true;error.textContent='';
+    try{await api('/api/admin/live-chat/conversations/'+activeId+'/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,csrf_token:csrf})});input.value='';input.style.height='auto';await loadMessages();await refresh();}
+    catch(err){error.textContent=err.message;}
+    finally{busy=false;send.disabled=false;input.focus();}
   });
-  close.addEventListener('click', async () => {
-    if (!activeId) return;
-    try {
-      await api('/api/admin/live-chat/conversations/' + activeId + '/close', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({csrf_token:csrf})
-      });
-      status.textContent = 'CLOSED';
-      await loadConversations();
-    } catch (err) { error.textContent = err.message; }
+  input.addEventListener('keydown',(event)=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();form.requestSubmit();}});
+  input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,100)+'px';});
+  close.addEventListener('click',async()=>{
+    if(!activeId)return;
+    try{await api('/api/admin/live-chat/conversations/'+activeId+'/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csrf_token:csrf})});activeStatus.textContent='Conversation closed';await refresh();}
+    catch(err){error.textContent=err.message;}
   });
-  const refresh = async () => {
-    try {
-      await loadConversations();
-      if (activeId) await loadMessages();
-    } catch (err) { error.textContent = err.message; }
-  };
-  refresh();
-  window.setInterval(refresh, 4000);
+  search.addEventListener('input',renderList);
+  refresh();window.setInterval(refresh,1000);
 })();
 </script>
 {% endblock %}
