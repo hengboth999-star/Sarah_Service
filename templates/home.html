@@ -442,6 +442,79 @@
     .ssx-theme-row { margin:12px 0 -7px; }
     .ssx-theme-toggle { padding:8px 11px;font-size:10px; }
 }
+/* Compact dynamic game tiles: logo + name only, in a side-by-side grid */
+.ssx-service-grid {
+    grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+    align-items: stretch;
+}
+.ssx-service-card {
+    min-height: 104px;
+    padding: 14px;
+    gap: 13px;
+}
+.ssx-service-mark {
+    width: 72px;
+    height: 72px;
+    min-height: 72px;
+    border-radius: 16px;
+}
+.ssx-service-mark img {
+    width: 100%;
+    height: 100%;
+    padding: 7px;
+    object-fit: contain;
+}
+.ssx-service-mark strong {
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
+}
+.ssx-service-copy h3 {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.35;
+}
+.ssx-empty-games {
+    color: #8392aa;
+    font-size: 12px;
+}
+@media (max-width: 650px) {
+    .ssx-service-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .ssx-service-card {
+        min-height: 88px;
+        padding: 10px;
+        gap: 8px;
+        border-radius: 15px;
+    }
+    .ssx-service-mark {
+        width: 48px;
+        height: 48px;
+        min-height: 48px;
+        border-radius: 12px;
+    }
+    .ssx-service-mark img {
+        padding: 4px;
+    }
+    .ssx-service-mark strong {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        font-size: 17px;
+    }
+    .ssx-service-copy h3 {
+        font-size: 11px;
+        overflow-wrap: anywhere;
+    }
+    .ssx-service-arrow {
+        right: 7px;
+        bottom: 5px;
+        font-size: 12px;
+    }
+}
+
 </style>
 
 <div class="ssx-home">
@@ -507,21 +580,30 @@
                     <h2>Our Services</h2>
                     <p>ជ្រើសរើសសេវាកម្មដែលអ្នកចង់ប្រើប្រាស់</p>
                 </div>
-                <div class="ssx-count">1 AVAILABLE</div>
+                <div class="ssx-count">{{ games|length }} AVAILABLE</div>
             </div>
 
             <div class="ssx-service-grid">
-                <a class="ssx-service-card ssx-reveal" href="{{ url_for('game_page', slug='roblox') }}">
-                    <div class="ssx-hot-badge">🔥 HOT</div>
-                    <div class="ssx-service-mark"><strong>R$</strong></div>
+                {% for game in games %}
+                <a class="ssx-service-card ssx-reveal" href="{{ url_for('game_page', slug=game.slug) }}" aria-label="{{ 'ROBUX SEND' if game.slug == 'roblox' else game.name }}">
+                    {% if game.slug == 'roblox' %}<div class="ssx-hot-badge">🔥 HOT</div>{% endif %}
+                    <div class="ssx-service-mark">
+                        {% if game.image %}
+                        <img src="{{ url_for('static', filename=game.image) }}" alt="{{ game.name }}" loading="lazy">
+                        {% elif game.slug == 'roblox' %}
+                        <img src="{{ url_for('static', filename='roblox-logo.png') }}" alt="Roblox" loading="lazy">
+                        {% else %}
+                        <strong>🎮</strong>
+                        {% endif %}
+                    </div>
                     <div class="ssx-service-copy">
-                        <div class="ssx-service-kicker">SARAH SERVICE / ROBLOX</div>
-                        <h3>ROBUX SEND</h3>
-                        <p>ជ្រើសរើសកញ្ចប់ Robux ដែលអ្នកចង់បាន។</p>
-                        <span class="ssx-service-tag">Robux packages</span>
+                        <h3>{% if game.slug == 'roblox' %}ROBUX SEND{% else %}{{ game.name }}{% endif %}</h3>
                     </div>
                     <span class="ssx-service-arrow">↗</span>
                 </a>
+                {% else %}
+                <p class="ssx-empty-games">No games are available right now.</p>
+                {% endfor %}
             </div>
         </section>
 
