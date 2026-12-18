@@ -50,29 +50,4 @@
 })();
 </script>
 {% endif %}
-{% if order.game|lower == 'roblox' %}
-<script>
-(() => {
-  const endpoint = {{ url_for('buysellrobux_fulfillment_status',code=order.order_code)|tojson }};
-  const message = document.getElementById('walletRobuxFulfillmentText');
-  const progress = document.getElementById('walletRobuxFulfillmentProgress');
-  let stopped = false;
-  async function refresh() {
-    if (stopped) return;
-    try {
-      const response = await fetch(endpoint, {cache:'no-store'});
-      const data = await response.json();
-      if (message) message.textContent = data.message || 'កំពុងពិនិត្យស្ថានភាពដឹកជញ្ជូន...';
-      if (progress) progress.textContent = data.amount ? ('បានផ្ញើ ' + data.delivered + ' / ' + data.amount + ' Robux') : '';
-      if (data.final || data.status === 'FAILED' || data.status === 'NOT_CONFIGURED') stopped = true;
-    } catch (error) {}
-  }
-  refresh();
-  const timer = setInterval(() => {
-    refresh();
-    if (stopped) clearInterval(timer);
-  }, 5000);
-})();
-</script>
-{% endif %}
 {% endblock %}
