@@ -66,6 +66,8 @@ def init_db():
 
         con.execute("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
         con.execute("INSERT OR IGNORE INTO settings(key,value) VALUES('aba_instructions','សូមទាក់ទង Admin ដើម្បីទទួលបានព័ត៌មានបង់ប្រាក់។')")
+        con.execute("INSERT OR IGNORE INTO settings(key,value) VALUES('store_closed','0')")
+        con.execute("INSERT OR IGNORE INTO settings(key,value) VALUES('store_closed_reason','Add stock')")
 
         con.execute("""CREATE TABLE IF NOT EXISTS games (
             id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
@@ -279,6 +281,45 @@ def ensure_db():
     # This makes customer login end when the browser session is closed.
     session.permanent = False
     init_db()
+
+
+def get_store_status():
+    with db() as con:
+        rows = {
+            row["key"]: row["value"]
+            for row in con.execute(
+                "SELECT key,value FROM settings WHERE key IN ('store_closed','store_closed_reason')"
+            ).fetchall()
+        }
+    return {
+        "closed": rows.get("store_closed", "0") == "1",
+        "reason": rows.get("store_closed_reason", "Add stock")
+    }
+
+
+@app.before_request
+def enforce_store_open():
+    # Keep the public maintenance page visible while allowing admins, assets,
+    # and payment/webhook callbacks to continue working.
+    path = request.path
+    allowed_prefixes = (
+        "/admin", "/static/", "/uploads/", "/webhook", "/webhooks/",
+        "/khqrpay/webhook", "/paylink/callback", "/payway/callback",
+        "/telegram/", "/service-worker.js", "/manifest.json", "/favicon.ico"
+    )
+    if path.startswith(allowed_prefixes):
+        return None
+    if session.get("admin_logged_in"):
+        return None
+    status = get_store_status()
+    if status["closed"]:
+        response = app.make_response(render_template(
+            "store_closed.html", store_closed_reason=status["reason"]
+        ))
+        response.status_code = 503
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        return response
+    return None
 
 
 def require_admin(fn):
@@ -1802,7 +1843,38 @@ def admin():
             ).fetchone()[0]
         }
 
-    return render_template("admin.html", orders=orders, stats=stats, q=q)
+    store_status = get_store_status()
+    return render_template(
+        "admin.html", orders=orders, stats=stats, q=q,
+        store_closed=store_status["closed"],
+        store_closed_reason=store_status["reason"]
+    )
+
+
+@app.post("/admin/store-status")
+@require_admin
+def admin_store_status():
+    verify_csrf()
+    action = request.form.get("action", "").strip().lower()
+    reason = request.form.get("reason", "").strip()[:300]
+    if action not in {"close", "open"}:
+        abort(400)
+    if action == "close" and not reason:
+        reason = "សូមផ្អាកដំណើរការជាបណ្ដោះអាសន្នសិន"
+    with db() as con:
+        con.execute(
+            "UPDATE settings SET value=? WHERE key='store_closed'",
+            ("1" if action == "close" else "0",)
+        )
+        con.execute(
+            "UPDATE settings SET value=? WHERE key='store_closed_reason'",
+            (reason or "Add stock",)
+        )
+    flash(
+        "បានបិទហាងជាបណ្ដោះអាសន្ន។" if action == "close" else "បានបើកហាងវិញហើយ។",
+        "success"
+    )
+    return redirect(url_for("admin"))
 
 
 @app.route("/admin/login", methods=["GET", "POST"])
