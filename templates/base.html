@@ -157,4 +157,43 @@
   </script>
   {% endif %}
 
+
+  {% if admin_logged_in %}
+  <style>
+    .ss-admin-chat-alert{position:fixed;right:20px;bottom:20px;z-index:1250;display:flex;align-items:center;gap:10px;padding:12px 16px;border:1px solid #d9e5f6;border-radius:15px;background:#fff;color:#17243b;box-shadow:0 12px 36px #102a5540;text-decoration:none;font-size:13px;font-weight:800}
+    .ss-admin-chat-alert:hover{transform:translateY(-2px)}.ss-admin-chat-alert-icon{width:34px;height:34px;border-radius:11px;background:#eaf2ff;color:#1769df;display:grid;place-items:center;font-size:18px}
+    .ss-admin-chat-count{display:none;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#ef4444;color:#fff;align-items:center;justify-content:center;font-size:11px}
+    .ss-admin-chat-count.show{display:inline-flex}
+    .ss-admin-chat-toast{position:fixed;right:20px;bottom:82px;z-index:1251;display:none;max-width:min(340px,calc(100vw - 32px));padding:13px 16px;border-radius:14px;background:#102344;color:#fff;box-shadow:0 12px 36px #102a5540;font-size:13px}
+    .ss-admin-chat-toast.show{display:block;animation:ssChatPop .2s ease-out}
+    @media(max-width:480px){.ss-admin-chat-alert{right:12px;bottom:12px}.ss-admin-chat-toast{right:12px;bottom:74px}}
+  </style>
+  <a class="ss-admin-chat-alert" href="{{ url_for('admin_live_chat') }}"><span class="ss-admin-chat-alert-icon">✉</span><span>Customer Chats</span><span class="ss-admin-chat-count" id="ssAdminChatCount">0</span></a>
+  <div class="ss-admin-chat-toast" id="ssAdminChatToast" role="status"></div>
+  <script>
+  (() => {
+    const badge=document.getElementById('ssAdminChatCount'),toast=document.getElementById('ssAdminChatToast');
+    let previousUnread=0,first=true,hideToast=null;
+    const refresh=async()=>{try{
+      const response=await fetch('/api/admin/live-chat/conversations',{credentials:'same-origin',cache:'no-store'});
+      if(!response.ok)return;
+      const data=await response.json(),items=data.conversations||[];
+      const unread=items.reduce((sum,item)=>sum+Number(item.admin_unread||0),0);
+      badge.textContent=unread>99?'99+':String(unread);badge.classList.toggle('show',unread>0);
+      if(!first&&unread>previousUnread){
+        const latest=items.find(item=>Number(item.admin_unread||0)>0);
+        toast.textContent='New customer message'+(latest?' from '+latest.display_name:'')+' · Open Live Chat to reply';
+        toast.classList.add('show');window.clearTimeout(hideToast);hideToast=window.setTimeout(()=>toast.classList.remove('show'),6000);
+        if(document.hidden&&'Notification'in window&&Notification.permission==='granted'){
+          try{new Notification('SARAH SERVICE · New message',{body:latest?.display_name+' sent you a message.'});}catch(e){}
+        }
+        document.title='('+unread+') Live Chat | SARAH STORE';
+      } else if(unread===0) document.title=document.title.replace(/^\(\d+\) /,'');
+      previousUnread=unread;first=false;
+    }catch(e){}};
+    refresh();window.setInterval(refresh,1000);
+  })();
+  </script>
+  {% endif %}
+
 </body></html>
