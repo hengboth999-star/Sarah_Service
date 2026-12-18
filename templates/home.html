@@ -541,6 +541,85 @@
     }
 }
 
+
+/* Game cards: centered logo, name below, and Khmer enter button */
+.ssx-service-grid {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+.ssx-service-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 0;
+    padding: 20px 14px 17px;
+    text-align: center;
+}
+.ssx-service-mark {
+    width: 94px;
+    height: 94px;
+    min-height: 94px;
+    margin: 0 auto;
+    border-radius: 20px;
+}
+.ssx-service-mark img {
+    width: 100%;
+    height: 100%;
+    padding: 8px;
+    object-fit: contain;
+}
+.ssx-service-mark strong {
+    width: 58px;
+    height: 58px;
+    border-radius: 17px;
+}
+.ssx-service-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    gap: 10px;
+}
+.ssx-service-copy h3 {
+    margin: 0;
+    color: #18365e;
+    font-size: 15px;
+    line-height: 1.35;
+    text-align: center;
+}
+.ssx-game-enter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 92px;
+    min-height: 34px;
+    padding: 7px 18px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #2789f5, #1762d5);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    box-shadow: 0 7px 16px #2679e533;
+}
+.ssx-service-arrow { display: none; }
+.ssx-home.ssx-dark .ssx-service-copy h3 { color: #edf5ff; }
+.ssx-home.ssx-dark .ssx-game-enter {
+    background: linear-gradient(135deg, #287fe9, #174eae);
+    color: #fff;
+}
+@media (max-width: 650px) {
+    .ssx-service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .ssx-service-card { min-height: 0; padding: 14px 8px 13px; gap: 8px; border-radius: 15px; }
+    .ssx-service-mark { width: 66px; height: 66px; min-height: 66px; border-radius: 14px; }
+    .ssx-service-mark img { padding: 5px; }
+    .ssx-service-mark strong { width: 44px; height: 44px; border-radius: 13px; font-size: 18px; }
+    .ssx-service-copy { gap: 8px; }
+    .ssx-service-copy h3 { font-size: 12px; }
+    .ssx-game-enter { min-width: 78px; min-height: 30px; padding: 6px 14px; font-size: 11px; }
+}
+
 </style>
 
 <div class="ssx-home">
@@ -630,8 +709,8 @@
                     </div>
                     <div class="ssx-service-copy">
                         <h3>{% if game.slug == 'roblox' %}ROBUX SEND{% else %}{{ game.name }}{% endif %}</h3>
+                        <span class="ssx-game-enter">បញ្ចូល</span>
                     </div>
-                    <span class="ssx-service-arrow">↗</span>
                 </a>
                 {% else %}
                 <p class="ssx-empty-games">No games are available right now.</p>
