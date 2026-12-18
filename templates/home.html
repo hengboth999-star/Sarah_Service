@@ -304,15 +304,16 @@
 .ssx-art-chip { position:absolute;padding:10px 13px;border:1px solid #e3edfa;border-radius:12px;background:#fff;box-shadow:0 10px 25px #1b477c12;color:#54708f;font-size:9px;font-weight:900;letter-spacing:1px; }
 .ssx-chip-top { top:14px;right:0; }.ssx-chip-bottom { bottom:10px;left:0; }
 
-/* Single compact benefits box directly under the banner */
+/* Single benefits box: spread all three messages across its full width */
 .ssx-trust {
     display:flex;
     align-items:center;
-    justify-content:center;
-    flex-wrap:wrap;
-    gap:clamp(10px, 2.4vw, 28px);
+    justify-content:space-between;
+    flex-wrap:nowrap;
+    gap:12px;
+    width:100%;
     margin:0 0 55px;
-    padding:16px 20px;
+    padding:17px clamp(14px, 3vw, 30px);
     border:1px solid #e8eef8;
     border-radius:16px;
     background:#fff;
@@ -321,26 +322,36 @@
     text-align:center;
 }
 .ssx-trust-item {
-    display:inline-flex;
+    display:flex;
     align-items:center;
-    gap:7px;
+    justify-content:center;
+    flex:1 1 0;
+    min-width:0;
+    gap:clamp(5px, 1vw, 10px);
     white-space:nowrap;
 }
 .ssx-trust-icon {
     display:inline;
+    flex:none;
     width:auto;
     height:auto;
     background:none;
     color:inherit;
-    font-size:16px;
+    font-size:clamp(16px, 2vw, 20px);
     line-height:1;
 }
 .ssx-trust-item b {
     display:inline;
-    font-size:12px;
+    font-size:clamp(11px, 1.45vw, 15px);
     color:#1c3558;
 }
 .ssx-trust-item small { display:none; }
+@media (max-width: 480px) {
+    .ssx-trust { gap:5px; padding:14px 8px; }
+    .ssx-trust-item { gap:4px; }
+    .ssx-trust-item b { font-size:clamp(9px, 2.7vw, 12px); }
+    .ssx-trust-icon { font-size:14px; }
+}
 
 /* Game/service catalog */
 .ssx-services { scroll-margin-top:110px; }
