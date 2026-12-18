@@ -1,1 +1,70 @@
-{% extends "base.html" %}{% block title %}Customers | SARAH SERVICE Admin{% endblock %}{% block content %}<div class="container"><div class="page-title"><h1>Customer Management</h1><p>Telegram customer accounts and confirmed purchase history.</p><a href="{{ url_for('admin') }}">← Admin Dashboard</a></div><form class="panel" method="get" style="display:flex;gap:8px"><input name="q" value="{{ q }}" placeholder="Search name, Telegram username or ID" style="flex:1;min-width:0"><button class="btn">Search</button></form><section class="panel"><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Telegram ID</th><th>Balance</th><th>Orders</th><th>Paid Total</th></tr></thead><tbody>{% for c in customers %}<tr><td>{{ c.first_name }} {{ c.last_name }}<br>@{{ c.username }}</td><td>{{ c.telegram_id }}</td><td>USD {{ '%.2f'|format(c.balance_usd|float) }}</td><td>{{ c.order_count }}</td><td>USD {{ '%.2f'|format(c.paid_total) }}</td></tr>{% else %}<tr><td colspan="5">No customers yet.</td></tr>{% endfor %}</tbody></table></div></section></div>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Customers | SARAH SERVICE Admin{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-title">
+    <h1>Customer Management</h1>
+    <p>Telegram customer accounts, purchase history, and audited wallet adjustments.</p>
+    <a href="{{ url_for('admin') }}">← Admin Dashboard</a>
+  </div>
+  <form class="panel" method="get" style="display:flex;gap:8px;flex-wrap:wrap">
+    <input name="q" value="{{ q }}" placeholder="Search name, Telegram username or ID" style="flex:1;min-width:220px">
+    <button class="btn">Search</button>
+  </form>
+  <section class="panel">
+    <h2>Customer Accounts</h2>
+    <p class="muted">Positive amounts add credit; negative amounts deduct credit. Every change is recorded below.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Customer</th><th>Telegram ID</th><th>Current Balance</th><th>Orders</th><th>Paid Total</th><th>Adjust Wallet (USD)</th></tr></thead>
+        <tbody>
+        {% for c in customers %}
+          <tr>
+            <td><b>{{ c.first_name }} {{ c.last_name }}</b><br><small>@{{ c.username or "—" }}</small></td>
+            <td>{{ c.telegram_id }}</td>
+            <td><b>USD {{ '%.2f'|format(c.balance_usd|float) }}</b></td>
+            <td>{{ c.order_count }}</td>
+            <td>USD {{ '%.2f'|format(c.paid_total) }}</td>
+            <td style="min-width:245px">
+              <form method="post" action="{{ url_for('customer.admin_adjust_customer_balance', customer_id=c.id) }}" style="display:grid;gap:7px">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="q" value="{{ q }}">
+                <input type="number" name="adjustment_usd" step="0.01" min="-10000" max="10000" placeholder="e.g. 5.00 or -2.00" required>
+                <input name="reason" minlength="5" maxlength="250" placeholder="Reason (required)" required>
+                <button class="btn btn-soft" onclick="return confirm('Apply this wallet balance adjustment?')">Apply Adjustment</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6">No customers yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Wallet Adjustment Audit History</h2>
+    <p class="muted">Latest 100 manual adjustments, including administrator, reason, and before/after balance.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Customer</th><th>Admin</th><th>Adjustment</th><th>Before</th><th>After</th><th>Reason</th></tr></thead>
+        <tbody>
+        {% for a in adjustments %}
+          <tr>
+            <td>{{ a.created_at }}</td>
+            <td>{{ a.first_name }} {{ a.last_name }}<br><small>@{{ a.username or "—" }} · {{ a.telegram_id }}</small></td>
+            <td>{{ a.admin_username }}</td>
+            <td><b>{% if a.adjustment_usd|float > 0 %}+{% endif %}${{ '%.2f'|format(a.adjustment_usd|float) }}</b></td>
+            <td>${{ '%.2f'|format(a.balance_before|float) }}</td>
+            <td>${{ '%.2f'|format(a.balance_after|float) }}</td>
+            <td>{{ a.reason }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7">No manual wallet adjustments yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
