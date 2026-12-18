@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Promotions & Coupons | SARAH SERVICE{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-title"><h1>Promotions & Coupon Codes</h1><p>Create customer discounts. Codes are validated on the server before an order is saved.</p><a class="btn btn-soft" href="{{ url_for('admin') }}">← Admin Dashboard</a></div>
+  <section class="panel"><h2>Create promotion</h2>
+    <form method="post" action="{{ url_for('admin_promotion_create') }}" class="admin-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label>Coupon code</label><input name="code" required maxlength="32" pattern="[A-Za-z0-9_-]{3,32}" placeholder="SARAH10"></div>
+      <div class="field"><label>Discount type</label><select name="discount_type"><option value="percentage">Percentage (%)</option><option value="fixed">Fixed USD ($)</option></select></div>
+      <div class="field"><label>Discount value</label><input type="number" name="discount_value" min="0.01" step="0.01" required></div>
+      <div class="field"><label>Applies to</label><select name="applies_to"><option value="all">All games</option>{% for game in games %}<option value="{{ game.slug }}">{{ game.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Expiry date (optional)</label><input type="date" name="expires_on"></div>
+      <div class="field"><label>Usage limit (0 = unlimited)</label><input type="number" name="usage_limit" min="0" step="1" value="0"></div>
+      <button class="btn" type="submit">Create coupon</button>
+    </form>
+  </section>
+  <section class="panel"><h2>Existing promotions</h2>
+    {% for p in promotions %}
+      <div class="catalog-item">
+        <div class="catalog-head"><div><b>{{ p.code }}</b><small>{{ p.discount_value }} {% if p.discount_type == 'percentage' %}%{% else %}USD{% endif %} · {{ p.applies_to }} · Used {{ p.used_count }} / {% if p.usage_limit %}{{ p.usage_limit }}{% else %}Unlimited{% endif %}</small></div><span class="tag">{% if p.active %}Active{% else %}Disabled{% endif %}</span></div>
+        <form method="post" action="{{ url_for('admin_promotion_update', promotion_id=p.id) }}" class="admin-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field"><label>Code</label><input name="code" value="{{ p.code }}" required maxlength="32"></div>
+          <div class="field"><label>Type</label><select name="discount_type"><option value="percentage" {% if p.discount_type == 'percentage' %}selected{% endif %}>Percentage (%)</option><option value="fixed" {% if p.discount_type == 'fixed' %}selected{% endif %}>Fixed USD ($)</option></select></div>
+          <div class="field"><label>Value</label><input type="number" name="discount_value" value="{{ p.discount_value }}" min="0.01" step="0.01" required></div>
+          <div class="field"><label>Applies to</label><select name="applies_to"><option value="all" {% if p.applies_to == 'all' %}selected{% endif %}>All games</option>{% for game in games %}<option value="{{ game.slug }}" {% if p.applies_to == game.slug %}selected{% endif %}>{{ game.name }}</option>{% endfor %}</select></div>
+          <div class="field"><label>Expiry</label><input type="date" name="expires_on" value="{{ p.expires_on }}"></div>
+          <div class="field"><label>Usage limit (0 = unlimited)</label><input type="number" name="usage_limit" min="0" value="{{ p.usage_limit }}"></div>
+          <label class="checkline"><input type="checkbox" name="active" value="1" {% if p.active %}checked{% endif %}> Active</label>
+          <button class="btn btn-soft" type="submit">Save changes</button>
+        </form>
+        <small>Redemptions: {{ p.redemption_count }}. Historical orders are not recalculated.</small>
+      </div>
+    {% else %}<p class="empty">No promotions created yet.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}
