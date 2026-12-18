@@ -1123,7 +1123,7 @@ def game_page(slug):
         packages = con.execute(
             """SELECT * FROM packages
                WHERE game_id=? AND active=1
-               ORDER BY sort_order,amount""",
+               ORDER BY amount ASC""",
             (game["id"],)
         ).fetchall()
 
@@ -1878,7 +1878,7 @@ def admin_catalog():
         packages = con.execute(
             """SELECT p.*,g.name game_name
                FROM packages p JOIN games g ON g.id=p.game_id
-               ORDER BY g.id,p.sort_order,p.amount"""
+               ORDER BY g.id,p.amount ASC"""
         ).fetchall()
 
         logs = con.execute(
