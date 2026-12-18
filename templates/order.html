@@ -1,5 +1,35 @@
 {% extends "base.html" %}
-{% block title %}Order {{ order.order_code }} | SARAH STORE{% endblock %}
+{% block title %}Order {{ order.order_code }} | SARAH STORE{% if order.game|lower == 'roblox' %}
+<script>
+(() => {
+  const badge = document.getElementById('paymentStatusBadge');
+  const box = document.getElementById('robuxFulfillment');
+  const message = document.getElementById('robuxFulfillmentText');
+  const progress = document.getElementById('robuxFulfillmentProgress');
+  const endpoint = {{ url_for('buysellrobux_fulfillment_status',code=order.order_code)|tojson }};
+  let stopped = false;
+  async function refreshFulfillment() {
+    if (stopped || !badge || badge.textContent.trim() !== 'PAID') return;
+    if (box) box.style.display = 'block';
+    try {
+      const response = await fetch(endpoint, {cache:'no-store'});
+      const data = await response.json();
+      if (!data.ok && data.status !== 'NOT_CONFIGURED') return;
+      if (message) message.textContent = data.message || 'កំពុងពិនិត្យស្ថានភាពដឹកជញ្ជូន...';
+      if (progress) progress.textContent = data.amount ? ('បានផ្ញើ ' + data.delivered + ' / ' + data.amount + ' Robux') : '';
+      if (data.final) stopped = true;
+      if (data.status === 'NOT_CONFIGURED' || data.status === 'FAILED') stopped = true;
+    } catch (error) {}
+  }
+  refreshFulfillment();
+  const timer = setInterval(() => {
+    refreshFulfillment();
+    if (stopped) clearInterval(timer);
+  }, 5000);
+})();
+</script>
+{% endif %}
+{% endblock %}
 {% block content %}
 <div class="container">
   <div class="page-title">
@@ -64,6 +94,13 @@
       <div class="notice info">ស្ថានភាពបង់ប្រាក់៖ {{ order.payment_status }}</div>
     {% endif %}
 
+    {% if order.game|lower == 'roblox' %}
+    <div id="robuxFulfillment" class="notice info" style="margin-top:16px;{% if order.payment_status!='PAID' %}display:none{% endif %}">
+      <b>🤖 Automatic Robux Delivery</b>
+      <p id="robuxFulfillmentText" style="margin:6px 0 0">ការបញ្ជាទិញកំពុងត្រៀមដឹកជញ្ជូនស្វ័យប្រវត្តិ...</p>
+      <small id="robuxFulfillmentProgress"></small>
+    </div>
+    {% endif %}
     <div style="margin-top:20px"><a href="{{ url_for('track') }}" class="btn btn-soft">{% if session.get('language') == 'en' %}Check another order{% else %}ពិនិត្យ Order ផ្សេងទៀត{% endif %}</a></div>
   </section>
 </div>
