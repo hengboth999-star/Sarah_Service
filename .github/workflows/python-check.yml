@@ -1,0 +1,36 @@
+name: Python application checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  compile-and-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Compile Python modules
+        run: python -m compileall -q .
+      - name: Smoke-test customer pages and existing app
+        env:
+          SECRET_KEY: ci-test-secret
+          ADMIN_PASSWORD: ci-test-password
+          PAYLINK_API_KEY: ""
+          PAYLINK_WEBHOOK_SECRET: ""
+        run: |
+          python - <<'PY'
+          import app
+          app.app.config.update(TESTING=True)
+          client = app.app.test_client()
+          for path in ("/health", "/", "/account", "/leaderboard", "/search", "/wallet"):
+              response = client.get(path)
+              assert response.status_code in (200, 302), (path, response.status_code)
+          print("Smoke tests passed.")
+          PY
