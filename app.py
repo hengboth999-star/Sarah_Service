@@ -1313,31 +1313,6 @@ def create_order():
             discount_amount = min(discount_amount, max(0.0, original_price - 0.01))
             final_price = round(original_price - discount_amount, 2)
 
-        wallet_due = None
-        if method == "Wallet":
-            # Lock the wallet row before checking/debiting so concurrent checkouts
-            # cannot spend the same balance twice.
-            con.execute("BEGIN IMMEDIATE")
-            from decimal import Decimal
-            wallet_due = Decimal(str(final_price)).quantize(Decimal("0.01"))
-            wallet_customer = con.execute(
-                "SELECT balance_usd FROM customers WHERE id=?",
-                (customer_id,)
-            ).fetchone()
-            wallet_balance = Decimal(
-                str(wallet_customer["balance_usd"] if wallet_customer else "0.00")
-            ).quantize(Decimal("0.01"))
-            if wallet_balance < wallet_due:
-                con.rollback()
-                return render_template(
-                    "checkout.html",
-                    package=package,
-                    prefill_customer=request.form.get("customer_name", "").strip(),
-                    prefill_username=request.form.get("checked_username", "").strip() or request.form.get("game_username", "").strip(),
-                    prefill_contact=request.form.get("contact", "").strip(),
-                    wallet_insufficient=True
-                )
-
         # Robux Send is fulfilled manually by the store owner and does not
         # use stock reservations. Other games keep their existing stock checks.
         stock = None
@@ -1384,6 +1359,30 @@ def create_order():
             # Roblox checkout requires only the verified username.
             customer = username
             contact = ""
+
+        wallet_due = None
+        if method == "Wallet":
+            # Lock and check the balance only after username verification, immediately before order creation.
+            con.execute("BEGIN IMMEDIATE")
+            from decimal import Decimal
+            wallet_due = Decimal(str(final_price)).quantize(Decimal("0.01"))
+            wallet_customer = con.execute(
+                "SELECT balance_usd FROM customers WHERE id=?",
+                (customer_id,)
+            ).fetchone()
+            wallet_balance = Decimal(
+                str(wallet_customer["balance_usd"] if wallet_customer else "0.00")
+            ).quantize(Decimal("0.01"))
+            if wallet_balance < wallet_due:
+                con.rollback()
+                return render_template(
+                    "checkout.html",
+                    package=package,
+                    prefill_customer=request.form.get("customer_name", "").strip(),
+                    prefill_username=request.form.get("checked_username", "").strip() or request.form.get("game_username", "").strip(),
+                    prefill_contact=request.form.get("contact", "").strip(),
+                    wallet_insufficient=True
+                )
 
         code = make_code()
         now = NOW()
@@ -1476,12 +1475,14 @@ def create_order():
                    VALUES(?,?,?,?)""",
                 (code, customer_id, str(wallet_due), paid_at)
             )
-            con.execute(
+            paid_order_update = con.execute(
                 """UPDATE orders SET payment_status='PAID',payment_method='Wallet',
                    payment_verified_at=?,order_status='PROCESSING',updated_at=?
                    WHERE order_code=? AND customer_id=? AND payment_status='PENDING'""",
                 (paid_at, paid_at, code, customer_id)
-            )
+            ).rowcount
+            if paid_order_update != 1:
+                raise RuntimeError("Could not mark the wallet order as paid; transaction rolled back.")
 
     session["last_order"] = code
 
