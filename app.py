@@ -1521,6 +1521,10 @@ def create_order():
             _notify_verified_paid_order(code)
         except Exception:
             app.logger.exception("Wallet-paid order notification failed for %s", code)
+        if package["slug"] == "roblox":
+            trigger_supplier = app.extensions.get("buysellrobux_fulfill")
+            if callable(trigger_supplier):
+                trigger_supplier(code)
         return redirect(url_for("wallet_order_success", code=code))
 
     # Send ABA customers straight to the QR page; do not show the intermediate order-details page.
