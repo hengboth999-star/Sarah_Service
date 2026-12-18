@@ -1,6 +1,20 @@
 {% extends "base.html" %}
 {% block title %}Order Information | SARAH STORE{% endblock %}
+
 {% block content %}
+<style>
+.payment-method-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:10px}
+.payment-option{display:flex;align-items:center;gap:13px;padding:15px;border:1.5px solid var(--line);border-radius:16px;background:var(--surface,#fff);cursor:pointer;transition:border-color .18s,box-shadow .18s,transform .18s}
+.payment-option:hover{transform:translateY(-1px);border-color:var(--primary,#3978db)}
+.payment-option.selected{border-color:var(--primary,#3978db);box-shadow:0 0 0 3px rgba(55,120,219,.12);background:rgba(55,120,219,.045)}
+.payment-option input{accent-color:var(--primary,#3978db);width:18px;height:18px;flex:0 0 auto}
+.payment-option-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:#eaf2ff;color:#2162bd;font-size:25px;font-weight:800;flex:0 0 auto}
+.payment-option-copy{display:flex;flex-direction:column;gap:4px;flex:1}
+.payment-option-copy b{font-size:16px}
+.payment-option-copy small{color:var(--muted);font-size:12px}
+.payment-option-check{display:none;color:#2162bd;font-weight:900;font-size:19px}
+.payment-option.selected .payment-option-check{display:block}
+</style>
 <div class="container">
   <div class="page-title">
     <h1>ព័ត៌មានការបញ្ជាទិញ · Order Information</h1>
@@ -24,12 +38,27 @@
         <div class="field"><label>លេខទូរស័ព្ទ ឬ Telegram · Contact</label><input name="contact" value="{{ prefill_contact }}" required maxlength="100" placeholder="លេខទូរស័ព្ទ / @Telegram"></div>
         {% endif %}
         <div class="field"><label>Coupon / Promotion code</label><input name="coupon_code" maxlength="32" autocomplete="off" placeholder="Enter coupon code (optional)"><small>Discount is validated and applied securely when the order is created.</small></div>
-        <div class="field"><label>Payment method · វិធីបង់ប្រាក់</label>
-<label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px"><input type="radio" name="payment_method" value="ABA" checked> <b>ABA KHQR</b></label>
-{% if signed_in_customer %}
-<label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:8px"><input type="radio" name="payment_method" value="WALLET"> <b>Wallet</b> · Balance USD {{ '%.2f'|format(signed_in_customer.balance_usd|float) }}</label>
-{% else %}<div class="notice info">សូម Login គណនីអតិថិជន ដើម្បីប្រើ Wallet។</div>{% endif %}
-</div>
+        <div class="field">
+          <label>Payment method · វិធីបង់ប្រាក់</label>
+          <div class="payment-method-grid">
+            <label class="payment-option selected" data-payment-option>
+              <input type="radio" name="payment_method" value="ABA" checked>
+              <span class="payment-option-icon">▦</span>
+              <span class="payment-option-copy"><b>ABA KHQR</b><small>ស្កេន QR ដើម្បីបង់ប្រាក់ភ្លាមៗ</small></span>
+              <span class="payment-option-check">✓</span>
+            </label>
+            {% if signed_in_customer %}
+            <label class="payment-option" data-payment-option>
+              <input type="radio" name="payment_method" value="WALLET">
+              <span class="payment-option-icon">▣</span>
+              <span class="payment-option-copy"><b>Wallet</b><small>សមតុល្យ USD {{ '%.2f'|format(signed_in_customer.balance_usd|float) }}</small></span>
+              <span class="payment-option-check">✓</span>
+            </label>
+            {% else %}
+            <div class="notice info">សូម Login គណនីអតិថិជន ដើម្បីប្រើ Wallet។</div>
+            {% endif %}
+          </div>
+        </div>
 <div class="field"><label>រូបិយប័ណ្ណបង់ប្រាក់ · Payment currency</label><select name="currency" required><option value="USD">USD ($)</option><option value="KHR">KHR (៛)</option></select><small>ABA KHQR ប្រើ currency ដែលបានជ្រើស។ Wallet កាត់ប្រាក់ជា USD។</small></div>
         <button class="btn full" type="submit">បង្កើត Order និងបន្ត →</button>
       </form>
@@ -45,4 +74,14 @@
     </aside>
   </div>
 </div>
+
+<script>
+document.querySelectorAll('[data-payment-option]').forEach(option=>{
+ option.addEventListener('click',()=>{
+  document.querySelectorAll('[data-payment-option]').forEach(item=>item.classList.remove('selected'));
+  option.classList.add('selected');
+  const radio=option.querySelector('input[type="radio"]'); if(radio) radio.checked=true;
+ });
+});
+</script>
 {% endblock %}

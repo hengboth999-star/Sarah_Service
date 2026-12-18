@@ -1446,7 +1446,10 @@ def create_order():
             "SELECT * FROM orders WHERE order_code=?", (code,)
         ).fetchone()
 
-    # Telegram payment notifications are sent only after the gateway verifies payment.
+    # Send ABA customers straight to the QR page; do not show the intermediate order-details page.
+    # Wallet orders keep their existing wallet-payment step.
+    if method == "Paylink":
+        return redirect(url_for("robux_paylink_start", code=code))
     return redirect(url_for("order_detail", code=code))
 
 
