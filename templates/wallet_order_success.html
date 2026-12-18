@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Payment Complete | SARAH SERVICE{% endblock %}
+{% block content %}
+<div class="container" style="max-width:720px;padding-top:28px;padding-bottom:40px">
+  <section class="panel" style="text-align:center;padding:30px 22px">
+    <div aria-hidden="true" style="width:76px;height:76px;border-radius:50%;display:grid;place-items:center;margin:0 auto 16px;background:#e5f8ec;color:#168447;font-size:46px;font-weight:900">✓</div>
+    <h1 style="margin:0 0 8px">Done!</h1>
+    <h2 style="margin:0 0 12px;font-size:20px">The money has been deducted from your account.</h2>
+    <p class="muted" style="margin:0 0 22px">ការទូទាត់បានជោគជ័យ។ ប្រាក់ត្រូវបានកាត់ចេញពីគណនី Wallet របស់អ្នកដោយស្វ័យប្រវត្តិ។</p>
+    <div class="notice success" style="text-align:left">
+      <b>✓ Payment Received</b><br>
+      Order: <b>{{ order.order_code }}</b><br>
+      Product: <b>{{ order.game }} · {{ order.product }}</b><br>
+      Amount paid: <b>${{ "%.2f"|format(order.price) }} USD</b><br>
+      Remaining wallet balance: <b>${{ "%.2f"|format(wallet_balance|float) }} USD</b>
+    </div>
+    <a class="btn full" href="{{ url_for('track') }}" style="margin-top:18px">ពិនិត្យការបញ្ជាទិញ</a>
+    <a class="btn btn-soft full" href="{{ url_for('home') }}" style="margin-top:10px">ត្រឡប់ទៅទំព័រដើម</a>
+  </section>
+</div>
+{% endblock %}

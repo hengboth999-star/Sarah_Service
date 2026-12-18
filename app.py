@@ -1360,6 +1360,30 @@ def create_order():
             customer = username
             contact = ""
 
+        wallet_due = None
+        if method == "Wallet":
+            # Lock and check the balance only after username verification, immediately before order creation.
+            con.execute("BEGIN IMMEDIATE")
+            from decimal import Decimal
+            wallet_due = Decimal(str(final_price)).quantize(Decimal("0.01"))
+            wallet_customer = con.execute(
+                "SELECT balance_usd FROM customers WHERE id=?",
+                (customer_id,)
+            ).fetchone()
+            wallet_balance = Decimal(
+                str(wallet_customer["balance_usd"] if wallet_customer else "0.00")
+            ).quantize(Decimal("0.01"))
+            if wallet_balance < wallet_due:
+                con.rollback()
+                return render_template(
+                    "checkout.html",
+                    package=package,
+                    prefill_customer=request.form.get("customer_name", "").strip(),
+                    prefill_username=request.form.get("checked_username", "").strip() or request.form.get("game_username", "").strip(),
+                    prefill_contact=request.form.get("contact", "").strip(),
+                    wallet_insufficient=True
+                )
+
         code = make_code()
         now = NOW()
 
@@ -1439,18 +1463,66 @@ def create_order():
                 (code,)
             )
 
+        if method == "Wallet":
+            paid_at = NOW()
+            new_wallet_balance = (wallet_balance - wallet_due).quantize(Decimal("0.01"))
+            con.execute(
+                "UPDATE customers SET balance_usd=?,updated_at=? WHERE id=?",
+                (str(new_wallet_balance), paid_at, customer_id)
+            )
+            con.execute(
+                """INSERT INTO wallet_spends(order_code,customer_id,amount_usd,created_at)
+                   VALUES(?,?,?,?)""",
+                (code, customer_id, str(wallet_due), paid_at)
+            )
+            paid_order_update = con.execute(
+                """UPDATE orders SET payment_status='PAID',payment_method='Wallet',
+                   payment_verified_at=?,order_status='PROCESSING',updated_at=?
+                   WHERE order_code=? AND customer_id=? AND payment_status='PENDING'""",
+                (paid_at, paid_at, code, customer_id)
+            ).rowcount
+            if paid_order_update != 1:
+                raise RuntimeError("Could not mark the wallet order as paid; transaction rolled back.")
+
     session["last_order"] = code
 
-    with db() as con:
-        created = con.execute(
-            "SELECT * FROM orders WHERE order_code=?", (code,)
-        ).fetchone()
+    if method == "Wallet":
+        try:
+            _notify_verified_paid_order(code)
+        except Exception:
+            app.logger.exception("Wallet-paid order notification failed for %s", code)
+        return redirect(url_for("wallet_order_success", code=code))
 
     # Send ABA customers straight to the QR page; do not show the intermediate order-details page.
-    # Wallet orders keep their existing wallet-payment step.
-    if method == "Paylink":
+    if method == "Paylink" and package["slug"] == "roblox":
         return redirect(url_for("robux_paylink_start", code=code))
     return redirect(url_for("order_detail", code=code))
+
+
+@app.get("/wallet/order/success/<code>")
+def wallet_order_success(code):
+    customer_id = session.get("customer_id")
+    if not customer_id:
+        return redirect(url_for("customer.account"))
+
+    with db() as con:
+        order = con.execute(
+            "SELECT * FROM orders WHERE order_code=? AND customer_id=?",
+            (code.upper(), customer_id)
+        ).fetchone()
+        customer = con.execute(
+            "SELECT balance_usd FROM customers WHERE id=?",
+            (customer_id,)
+        ).fetchone()
+
+    if not order or order["payment_status"] != "PAID" or order["payment_method"] != "Wallet":
+        abort(404)
+
+    return render_template(
+        "wallet_order_success.html",
+        order=order,
+        wallet_balance=customer["balance_usd"] if customer else "0.00"
+    )
 
 
 @app.get("/khqrpay/start/<code>")
