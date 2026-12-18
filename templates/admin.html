@@ -1,4 +1,25 @@
 {% extends "base.html" %}{% block title %}Admin Dashboard | SARAH STORE{% endblock %}{% block content %}<div class="container"><div class="page-title" style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap"><div><h1>Admin Dashboard</h1><p>គ្រប់គ្រង Order និងប្រតិបត្តិការរបស់ SARAH STORE</p></div><div style="display:flex;gap:8px"><a class="btn btn-soft" href="{{ url_for('admin_live_chat') }}">Live Chat</a><a class="btn btn-soft" href="{{ url_for('customer.admin_customers') }}">Customers</a><a class="btn btn-soft" href="{{ url_for('admin_catalog') }}">Games / Packages / Stock</a><a class="btn btn-soft" href="{{ url_for('admin_promotions') }}">Promotions / Coupons</a><a class="btn btn-soft" href="{{ url_for('mod_store.admin') }}">Free Fire MOD / Keys</a><a class="btn btn-soft" href="{{ url_for('admin_settings') }}">ការកំណត់</a><form method="post" action="{{ url_for('admin_logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">ចាកចេញ</button></form></div></div>
+<section class="stat" style="margin:18px 0;padding:20px;border:1px solid #cbd5e1;border-radius:16px;background:#fff">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div>
+      <strong style="font-size:18px">Store Status / បើក-បិទហាង</strong>
+      <div style="margin-top:6px">Current status:
+        {% if store_closed %}<b style="color:#dc2626">CLOSED / បិទហាង</b>{% else %}<b style="color:#15803d">OPEN / បើកហាង</b>{% endif %}
+      </div>
+      <small style="display:block;margin-top:5px;color:#64748b">When closed, customers see the maintenance notice. Admin dashboard and payment callbacks remain available.</small>
+    </div>
+  </div>
+  <form method="post" action="{{ url_for('admin_store_status') }}" style="margin-top:14px;display:grid;gap:10px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="storeClosedReason">Maintenance reason / មូលហេតុ</label>
+    <input id="storeClosedReason" name="reason" maxlength="300" value="{{ store_closed_reason }}" placeholder="Example: Add stock" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px">
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" type="submit" name="action" value="close" style="background:#dc2626">Close Store / បិទហាង</button>
+      <button class="btn" type="submit" name="action" value="open" style="background:#15803d">Open Store / បើកហាង</button>
+    </div>
+  </form>
+</section>
+
 <div class="admin-stats">
 <div class="stat"><small>ថ្ងៃនេះ · ចំណូល Order</small><b>$ {{ "%.2f"|format(stats.today_revenue) }}</b><small>ចំនួន Order: {{ stats.today_orders }}</small></div>
 <div class="stat"><small>៧ ថ្ងៃចុងក្រោយ · ចំណូល Order</small><b>$ {{ "%.2f"|format(stats.week_revenue) }}</b><small>ចំនួន Order: {{ stats.week_orders }}</small></div>
