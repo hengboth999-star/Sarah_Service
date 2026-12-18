@@ -23,3 +23,10 @@ services:
         sync: false
       - key: KHQRPAY_ENVIRONMENT
         value: staging
+
+      - key: CUSTOMER_TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: CUSTOMER_TELEGRAM_BOT_USERNAME
+        sync: false
+      - key: CUSTOMER_TELEGRAM_WEBHOOK_SECRET
+        sync: false

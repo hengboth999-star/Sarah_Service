@@ -92,6 +92,7 @@ def init_db():
             ("roblox_user_id", "TEXT DEFAULT ''"),
             ("roblox_avatar", "TEXT DEFAULT ''"),
             ("customer_token", "TEXT DEFAULT ''"),
+            ("customer_id", "INTEGER"),
             ("payment_verified_at", "TEXT DEFAULT ''"),
             ("paylink_tran_id", "TEXT DEFAULT ''"),
             ("paylink_qr_string", "TEXT DEFAULT ''"),
@@ -1187,6 +1188,7 @@ def create_order():
         session["customer_token"] = secrets.token_urlsafe(32)
 
     customer_token = session["customer_token"]
+    customer_id = session.get("customer_id")
 
     package_id = request.form.get("package_id", "")
     customer = request.form.get("customer_name", "").strip()[:80]
@@ -1257,9 +1259,9 @@ def create_order():
         con.execute(
             """INSERT INTO orders(
                    order_code,game,product,amount,price,customer_name,contact,game_username,
-                   payment_method,created_at,updated_at,roblox_user_id,roblox_avatar,customer_token,paylink_currency
+                   payment_method,created_at,updated_at,roblox_user_id,roblox_avatar,customer_token,paylink_currency,customer_id
                )
-               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 code,
                 package["game_name"],
@@ -1275,7 +1277,8 @@ def create_order():
                 roblox_profile["id"] if roblox_profile else "",
                 roblox_profile["avatar"] if roblox_profile else "",
                 customer_token,
-                currency
+                currency,
+                customer_id
             )
         )
 
@@ -2070,6 +2073,9 @@ register_mod_store(app, DB_PATH, verify_csrf, csrf_token, notify_telegram)
 
 from robux_paylink import register_robux_paylink
 register_robux_paylink(app, DB_PATH, notify_telegram)
+
+from customer_accounts import register_customer_accounts
+register_customer_accounts(app, DB_PATH, verify_csrf, csrf_token)
 
 if __name__ == "__main__":
     app.run(
