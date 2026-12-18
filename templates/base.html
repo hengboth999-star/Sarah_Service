@@ -98,6 +98,24 @@
     .ss-chat-window{position:fixed;right:22px;bottom:88px;z-index:1201;width:min(340px,calc(100vw - 28px));height:min(470px,calc(100dvh - 115px));min-height:320px;display:none;flex-direction:column;overflow:hidden;border:1px solid #dce6f5;border-radius:22px;background:#fff;color:#17243b;box-shadow:0 22px 70px #0c21434a;transform-origin:bottom right}
     .ss-chat-window.open{display:flex;animation:ssChatPop .2s ease-out}
     @keyframes ssChatPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+
+    .ss-chat-launch{animation:ssChatLaunchFloat 3.2s ease-in-out infinite}
+    .ss-chat-launch-icon{animation:ssChatIconPulse 2.4s ease-in-out infinite}
+    .ss-chat-window{will-change:transform,opacity}
+    .ss-chat-window.closing{display:flex;animation:ssChatClose .16s ease-in forwards;pointer-events:none}
+    .ss-chat-row.ss-chat-message-in{animation:ssChatMessageIn .24s cubic-bezier(.2,.8,.2,1) both;transform-origin:bottom}
+    .ss-chat-compose button{transition:transform .16s ease,box-shadow .16s ease}
+    .ss-chat-compose button:hover:not(:disabled){transform:scale(1.08) rotate(-7deg);box-shadow:0 6px 16px #1769df55}
+    .ss-chat-head-close{transition:transform .18s ease,background .18s ease}
+    .ss-chat-head-close:hover{transform:rotate(90deg);background:#ffffff35}
+    .ss-admin-chat-alert{transition:transform .18s ease,box-shadow .18s ease}
+    .ss-admin-chat-alert:hover{box-shadow:0 15px 38px #102a554d}
+    .ss-admin-chat-toast.show{animation:ssChatMessageIn .24s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes ssChatClose{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(9px) scale(.97)}}
+    @keyframes ssChatMessageIn{from{opacity:0;transform:translateY(9px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes ssChatLaunchFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+    @keyframes ssChatIconPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+
     .ss-chat-head{display:flex;align-items:center;gap:9px;padding:12px;background:linear-gradient(120deg,#1769df,#1454bd);color:#fff}
     .ss-chat-avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#ffffff24;border:1px solid #ffffff45;font-size:18px}
     .ss-chat-head-copy{flex:1;min-width:0}.ss-chat-head-copy strong{display:block;font-size:15px;letter-spacing:.2px}.ss-chat-head-copy small{display:flex;align-items:center;gap:6px;margin-top:3px;color:#e2efff;font-size:11px}
@@ -118,7 +136,7 @@
     .ss-chat-compose button:disabled{opacity:.5;cursor:wait}
     .ss-chat-footnote{text-align:center;color:#a0aabc;font-size:9px;padding:0 8px 8px;background:#fff}
     @media(max-width:480px){.ss-chat-launch{right:14px;bottom:14px;padding:10px 14px 10px 10px}.ss-chat-window{right:8px;bottom:72px;width:calc(100vw - 16px);height:min(480px,calc(100dvh - 90px));border-radius:19px}}
-    @media(prefers-reduced-motion:reduce){.ss-chat-window.open{animation:none}.ss-chat-launch{transition:none}}
+    @media(prefers-reduced-motion:reduce){.ss-chat-window.open,.ss-chat-window.closing,.ss-chat-row.ss-chat-message-in,.ss-chat-launch,.ss-chat-launch-icon,.ss-admin-chat-toast.show{animation:none}.ss-chat-launch,.ss-chat-compose button,.ss-chat-head-close,.ss-admin-chat-alert{transition:none}}
   </style>
   <button type="button" class="ss-chat-launch" id="ssChatLaunch" aria-expanded="false" aria-controls="ssChatWindow">
     <span class="ss-chat-launch-icon">✉</span><span>Live Chat</span><span class="ss-chat-launch-badge" id="ssChatBadge">0</span>
@@ -144,11 +162,11 @@
     const form=document.getElementById('ssChatForm'), input=document.getElementById('ssChatInput');
     const name=document.getElementById('ssChatName'), badge=document.getElementById('ssChatBadge');
     const csrf={{ live_chat_csrf|tojson }};
-    let lastId=0, opened=false, sending=false, unread=0, timer=null, initialSync=true;
+    let lastId=0, opened=false, sending=false, unread=0, timer=null, closeTimer=null, initialSync=true;
     const empty=()=>{const el=document.createElement('div');el.className='ss-chat-empty';el.innerHTML='<span class="ss-chat-empty-icon">💬</span><strong>Start a conversation</strong><br>Send us a message. Our admin will reply here.';log.append(el);};
-    const append=(m)=>{const isAdmin=m.sender==='ADMIN';const row=document.createElement('div');row.className='ss-chat-row '+(isAdmin?'admin':'customer');const bubble=document.createElement('div');bubble.className='ss-chat-bubble';bubble.textContent=m.message;const meta=document.createElement('small');meta.className='ss-chat-meta';meta.textContent=(isAdmin?'SARAH SERVICE':'You')+' · '+m.created_at;row.append(bubble,meta);log.append(row);lastId=Math.max(lastId,Number(m.id));if(isAdmin&&!opened&&!initialSync){unread++;badge.textContent=unread>9?'9+':String(unread);badge.classList.add('show');}};
+    const append=(m)=>{const isAdmin=m.sender==='ADMIN';const row=document.createElement('div');row.className='ss-chat-row '+(isAdmin?'admin':'customer');if(!initialSync)row.classList.add('ss-chat-message-in');const bubble=document.createElement('div');bubble.className='ss-chat-bubble';bubble.textContent=m.message;const meta=document.createElement('small');meta.className='ss-chat-meta';meta.textContent=(isAdmin?'SARAH SERVICE':'You')+' · '+m.created_at;row.append(bubble,meta);log.append(row);lastId=Math.max(lastId,Number(m.id));if(isAdmin&&!opened&&!initialSync){unread++;badge.textContent=unread>9?'9+':String(unread);badge.classList.add('show');}};
     const poll=async()=>{try{const r=await fetch('/api/live-chat/messages?after='+lastId,{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;const d=await r.json();if(d.messages?.length){const placeholder=log.querySelector('.ss-chat-empty');if(placeholder)placeholder.remove();d.messages.forEach(append);log.scrollTop=log.scrollHeight;}initialSync=false;}catch(e){}};
-    const toggle=(state)=>{opened=state;windowEl.classList.toggle('open',state);launch.setAttribute('aria-expanded',String(state));if(state){unread=0;badge.classList.remove('show');poll();input.focus();}};
+    const toggle=(state)=>{window.clearTimeout(closeTimer);opened=state;launch.setAttribute('aria-expanded',String(state));if(state){windowEl.classList.remove('closing');windowEl.classList.add('open');unread=0;badge.classList.remove('show');poll();input.focus();}else if(windowEl.classList.contains('open')){windowEl.classList.add('closing');closeTimer=window.setTimeout(()=>{windowEl.classList.remove('open','closing');},160);}};
     launch.addEventListener('click',()=>toggle(!opened));close.addEventListener('click',()=>toggle(false));
     form.addEventListener('submit',async(e)=>{e.preventDefault();const message=input.value.trim();if(!message||sending)return;sending=true;const button=form.querySelector('button');button.disabled=true;try{const r=await fetch('/api/live-chat/messages',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,name:name.value,csrf_token:csrf})});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Could not send message');input.value='';await poll();}catch(err){alert(err.message);}finally{sending=false;button.disabled=false;input.focus();}});
     timer=window.setInterval(()=>{if(document.visibilityState==='visible')poll();},1000);
