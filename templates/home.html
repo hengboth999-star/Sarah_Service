@@ -37,6 +37,31 @@
 }
 @keyframes ssx-line { to { background-position: 220% 0; } }
 
+/* Simple home and order links positioned directly above the banner */
+.ssx-banner-nav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 28px;
+    min-height: 38px;
+    margin: 10px 0 2px;
+    padding: 0 10px;
+}
+.ssx-banner-nav a {
+    color: #66758e;
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: color .2s ease;
+}
+.ssx-banner-nav a:hover { color: #2477f5; }
+.ssx-home.ssx-dark .ssx-banner-nav a { color: #c1d2e8; }
+.ssx-home.ssx-dark .ssx-banner-nav a:hover { color: #7db8ff; }
+@media (max-width: 600px) {
+    .ssx-banner-nav { gap: 22px; min-height: 34px; margin: 8px 0 0; padding: 0 4px; }
+    .ssx-banner-nav a { font-size: 12px; }
+}
+
 /* Promotional carousel */
 .ssx-promo {
     position: relative;
@@ -529,6 +554,12 @@
                 <span class="ssx-theme-switch" aria-hidden="true"></span>
             </button>
         </div>
+
+        <!-- Quick navigation above the promotional banner -->
+        <nav class="ssx-banner-nav" aria-label="Main navigation">
+            <a href="{{ url_for('home') }}">{% if session.get('language') == 'en' %}Home{% else %}ទំព័រដើម{% endif %}</a>
+            <a href="{{ url_for('track') }}">{% if session.get('language') == 'en' %}Check Orders{% else %}ពិនិត្យការបញ្ជាទិញ{% endif %}</a>
+        </nav>
 
         <!-- Three-image promotional carousel -->
         <section class="ssx-promo ssx-image-promo" aria-label="SARAH SERVICE promotions">
