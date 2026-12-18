@@ -2432,6 +2432,8 @@ from buysellrobux import (
     preflight as buysell_preflight,
     register_buysellrobux,
 )
+# Ensure the base orders table exists before the supplier module adds its columns.
+init_db()
 register_buysellrobux(app, DB_PATH, notify_telegram)
 
 if __name__ == "__main__":
