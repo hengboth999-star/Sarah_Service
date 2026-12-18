@@ -30,3 +30,20 @@ services:
         sync: false
       - key: CUSTOMER_TELEGRAM_WEBHOOK_SECRET
         sync: false
+
+      - key: TELEGRAM_LIVE_CHAT_WEBHOOK_SECRET
+        sync: false
+      - key: TELEGRAM_LIVE_CHAT_BOT_USERNAME
+        sync: false
+      - key: META_PAGE_ACCESS_TOKEN
+        sync: false
+      - key: META_PAGE_ID
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: META_WEBHOOK_VERIFY_TOKEN
+        sync: false
+      - key: META_MESSENGER_PAGE_USERNAME
+        sync: false
+      - key: META_GRAPH_API_VERSION
+        value: v24.0
