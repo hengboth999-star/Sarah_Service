@@ -91,11 +91,12 @@
         if (step) step.classList.add('active');
         if (pending) pending.style.display = 'none';
         if (payButton) payButton.style.display = 'none';
+        clearInterval(pollTimer);
       }
     } catch (error) {}
   }
+  const pollTimer = setInterval(refreshStatus, 4000);
   refreshStatus();
-  setInterval(refreshStatus, 4000);
 })();
 </script>
 {% endif %}

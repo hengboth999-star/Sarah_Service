@@ -725,7 +725,7 @@ def dalo_webhook():
             notify_code = ref
         con.execute("UPDATE dalo_events SET processed=1 WHERE delivery_id=?",(delivery,))
     if notify_code:
-        threading.Thread(target=_notify_khqr_paid_order,args=(notify_code,),daemon=True).start()
+        threading.Thread(target=_notify_verified_paid_order,args=(notify_code,),daemon=True).start()
     return jsonify(ok=True),200
 
 
@@ -745,18 +745,22 @@ def parse_iso_datetime(value):
         return None
 
 
-def _notify_khqr_paid_order(order_code):
+def _notify_verified_paid_order(order_code):
     try:
         with db() as con:
             order = con.execute(
                 "SELECT * FROM orders WHERE order_code=?", (order_code,)
             ).fetchone()
 
-        if not order:
+        if not order or order["payment_status"] != "PAID":
             return
 
-        paid_currency = str(order["paylink_currency"] or "USD").upper()
-        paid_amount = order["paylink_amount"] or f"{float(order['price']):.2f}"
+        if str(order["payment_method"] or "").lower() == "wallet":
+            paid_currency = "USD"
+            paid_amount = f"{float(order['price']):.2f}"
+        else:
+            paid_currency = str(order["paylink_currency"] or "USD").upper()
+            paid_amount = order["paylink_amount"] or f"{float(order['price']):.2f}"
         paid_raw = str(order["payment_verified_at"] or order["updated_at"] or "")
         try:
             if paid_raw.endswith(" UTC"):
@@ -998,7 +1002,7 @@ def khqrpay_webhook():
 
     if notify_code:
         threading.Thread(
-            target=_notify_khqr_paid_order,
+            target=_notify_verified_paid_order,
             args=(notify_code,),
             daemon=True
         ).start()
@@ -2224,7 +2228,11 @@ from robux_paylink import register_robux_paylink
 register_robux_paylink(app, DB_PATH, notify_telegram)
 
 from customer_accounts import register_customer_accounts
-register_customer_accounts(app, DB_PATH, verify_csrf, csrf_token)
+register_customer_accounts(
+    app, DB_PATH, verify_csrf, csrf_token,
+    telegram_notify=notify_telegram,
+    notify_paid_order=_notify_verified_paid_order
+)
 
 if __name__ == "__main__":
     app.run(

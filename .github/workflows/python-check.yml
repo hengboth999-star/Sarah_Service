@@ -32,5 +32,9 @@ jobs:
           for path in ("/health", "/", "/account", "/leaderboard", "/search", "/wallet"):
               response = client.get(path)
               assert response.status_code in (200, 302), (path, response.status_code)
-          print("Smoke tests passed.")
+          missing_payment = client.get("/api/order/NO-SUCH-ORDER/payment-status")
+          assert missing_payment.status_code == 404, missing_payment.status_code
+          missing_order = client.get("/order/NO-SUCH-ORDER")
+          assert missing_order.status_code == 404, missing_order.status_code
+          print("Application and payment-status smoke tests passed.")
           PY
