@@ -1241,7 +1241,7 @@ def checkout():
         "checkout.html",
         package=package,
         prefill_customer=request.form.get("customer_name", "").strip(),
-        prefill_username=request.form.get("game_username", "").strip(),
+        prefill_username=request.form.get("checked_username", "").strip() or request.form.get("game_username", "").strip(),
         prefill_contact=request.form.get("contact", "").strip()
     )
 
@@ -1262,7 +1262,7 @@ def create_order():
     package_id = request.form.get("package_id", "")
     customer = request.form.get("customer_name", "").strip()[:80]
     contact = request.form.get("contact", "").strip()[:100]
-    username = request.form.get("game_username", "").strip()[:60]
+    username = (request.form.get("checked_username", "").strip() or request.form.get("game_username", "").strip())[:60]
 
     selected_payment = request.form.get("payment_method", "ABA").strip().upper()
     if selected_payment not in {"ABA", "WALLET"}:
@@ -1327,7 +1327,11 @@ def create_order():
                 flash("ស្តុកមិនគ្រប់គ្រាន់សម្រាប់កញ្ចប់នេះទេ។", "error")
                 return redirect(url_for("game_page", slug=package["slug"]))
 
-        if not all([customer, contact, username]):
+        if package["slug"] == "roblox":
+            if not username:
+                flash("សូមពិនិត្យ Roblox Username ជាមុនសិន។", "error")
+                return redirect(url_for("game_page", slug=package["slug"]))
+        elif not all([customer, contact, username]):
             flash("សូមបំពេញព័ត៌មានទាំងអស់។", "error")
             return redirect(url_for("game_page", slug=package["slug"]))
 
@@ -1352,6 +1356,9 @@ def create_order():
                 return redirect(url_for("game_page", slug=package["slug"]))
 
             username = roblox_profile["name"]
+            # Roblox checkout requires only the verified username.
+            customer = username
+            contact = ""
 
         code = make_code()
         now = NOW()
