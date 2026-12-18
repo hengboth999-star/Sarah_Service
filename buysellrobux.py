@@ -334,7 +334,7 @@ def register_buysellrobux(app, db_path, telegram_notify):
                     pass
             retryable = error.code in {
                 "network_error", "server_error", "busy", "out_of_stock",
-                "offline", "too_many_waiting", "rate_limited", "http_429",
+                "offline", "too_many_waiting", "rate_limited", "rate_changed", "http_429",
                 "http_500", "http_503", "insufficient_balance",
             } or error.status in (0, 429, 500, 503)
             set_error(code, error, retry=retryable)
