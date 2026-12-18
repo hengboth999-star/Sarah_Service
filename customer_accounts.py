@@ -121,6 +121,16 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
             "customer_csrf": csrf_getter
         }
 
+    @bp.get("/language/<language>")
+    def set_language(language):
+        if language not in ("km", "en"):
+            abort(404)
+        session["language"] = language
+        target = request.referrer or url_for("home")
+        if not target.startswith("/") or target.startswith("//"):
+            target = url_for("home")
+        return redirect(target)
+
     @bp.get("/account")
     def account():
         customer_id = session.get("customer_id")
@@ -176,14 +186,16 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
             customer = con.execute("SELECT * FROM customers WHERE id=?", (row["customer_id"],)).fetchone()
             if not customer:
                 return jsonify(ok=False, status="NOT_FOUND"), 404
+            browser_token = session.get("customer_token")
             session.clear()
             session.permanent = True
             session["customer_id"] = customer["id"]
-            session["customer_token"] = session.get("customer_token") or secrets.token_urlsafe(32)
-            con.execute(
-                "UPDATE orders SET customer_id=? WHERE customer_token=? AND (customer_id IS NULL OR customer_id=?)",
-                (customer["id"], session["customer_token"], customer["id"])
-            )
+            if browser_token:
+                session["customer_token"] = browser_token
+                con.execute(
+                    "UPDATE orders SET customer_id=? WHERE customer_token=? AND (customer_id IS NULL OR customer_id=?)",
+                    (customer["id"], browser_token, customer["id"])
+                )
             con.execute("UPDATE customer_login_requests SET status='CONSUMED' WHERE token_hash=?", (token_hash,))
             return jsonify(ok=True, status="APPROVED", redirect=url_for("customer.account"))
 
