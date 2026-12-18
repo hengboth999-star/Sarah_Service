@@ -168,16 +168,62 @@ def init_db():
 
         if con.execute("SELECT COUNT(*) FROM packages WHERE game_id=?", (roblox_id,)).fetchone()[0] == 0:
             defaults = [
-                (25, .25), (50, .50), (65, .65), (80, .80), (100, 1.00),
-                 (200, 1.50),  (300, 2.25),
-                 (400, 3.00),  (500, 3.75),
-                 (600, 4.50),  (700, 5.25),
-                 (800, 6.00),  (900, 6.75),
-                 (1000, 7.75)
+                (50, .50), (55, .55), (60, .60), (65, .65), (70, .70),
+                (75, .75), (80, .80), (85, .85), (90, .90), (95, .95),
+                (100, 1.00), (150, 1.13), (200, 1.50), (250, 1.88),
+                (300, 2.25), (350, 2.63), (400, 3.00), (450, 3.38),
+                (500, 3.75), (550, 4.13), (600, 4.50), (650, 4.88),
+                (700, 5.25), (750, 5.63), (800, 6.00), (850, 6.38),
+                (900, 6.75), (950, 7.13), (1000, 7.75)
             ]
             con.executemany(
                 "INSERT INTO packages(game_id,name,amount,price,active,sort_order) VALUES(?,?,?,?,1,?)",
                 [(roblox_id, f"{a} Robux", a, p, i) for i, (a, p) in enumerate(defaults)]
+            )
+
+        # One-time catalog migration: update existing installations as well as fresh installs.
+        # Keep old orders intact by disabling the removed 25 Robux package instead of deleting its row.
+        package_migration_key = "roblox_packages_update_20261218"
+        migrated = con.execute(
+            "SELECT value FROM settings WHERE key=?", (package_migration_key,)
+        ).fetchone()
+        if not migrated:
+            con.execute(
+                "UPDATE packages SET active=0 WHERE game_id=? AND amount=25",
+                (roblox_id,)
+            )
+            updated_packages = [
+                (55, .55), (60, .60), (70, .70), (75, .75),
+                (85, .85), (90, .90), (95, .95), (150, 1.13),
+                (250, 1.88), (350, 2.63), (450, 3.38), (550, 4.13),
+                (650, 4.88), (750, 5.63), (850, 6.38), (950, 7.13)
+            ]
+            for amount, price in updated_packages:
+                existing = con.execute(
+                    "SELECT id FROM packages WHERE game_id=? AND amount=? ORDER BY id LIMIT 1",
+                    (roblox_id, amount)
+                ).fetchone()
+                if existing:
+                    con.execute(
+                        """UPDATE packages SET name=?,price=?,active=1,sort_order=?
+                           WHERE id=?""",
+                        (f"{amount} Robux", price, amount, existing["id"])
+                    )
+                    # Prevent duplicate active package amounts if old records were duplicated.
+                    con.execute(
+                        """UPDATE packages SET active=0 WHERE game_id=? AND amount=?
+                           AND id!=?""",
+                        (roblox_id, amount, existing["id"])
+                    )
+                else:
+                    con.execute(
+                        """INSERT INTO packages(game_id,name,amount,price,active,sort_order)
+                           VALUES(?,?,?,?,1,?)""",
+                        (roblox_id, f"{amount} Robux", amount, price, amount)
+                    )
+            con.execute(
+                "INSERT INTO settings(key,value) VALUES(?,?)",
+                (package_migration_key, NOW())
             )
 
         for g in con.execute("SELECT id FROM games").fetchall():
