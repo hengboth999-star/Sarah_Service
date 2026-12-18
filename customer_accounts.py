@@ -493,8 +493,6 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
             status = str(result.get("status") or result.get("orderStatus") or result.get("paymentStatus") or "").upper()
             if status in ("PAID", "SUCCESS", "COMPLETED", "SETTLED", "APPROVED"):
                 result.setdefault("tranId", topup["tran_id"])
-                result.setdefault("amount", topup["amount_usd"])
-                result.setdefault("currency", "USD")
                 if settle_topup(code.upper(), result):
                     return jsonify(ok=True, paid=True)
         except Exception:
@@ -504,6 +502,8 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
     @bp.post("/paylink/wallet/webhook")
     def wallet_webhook():
         raw = request.get_data(cache=False, as_text=False)
+        if len(raw) > 32768:
+            return jsonify(ok=False), 413
         if not paylink_secret:
             return jsonify(ok=False, error="not_configured"), 503
         signature = (request.headers.get("X-Signature") or request.headers.get("X-Paylink-Signature") or request.headers.get("X-Webhook-Signature") or "").strip().removeprefix("sha256=")
