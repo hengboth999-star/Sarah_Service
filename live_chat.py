@@ -1,4 +1,3 @@
-import hashlib
 import re
 import secrets
 import sqlite3
@@ -45,6 +44,8 @@ def register_live_chat(app, db_path, csrf_getter):
             """)
             con.execute("CREATE INDEX IF NOT EXISTS idx_live_chat_messages_conversation ON live_chat_messages(conversation_id,id)")
             con.execute("CREATE INDEX IF NOT EXISTS idx_live_chat_conversations_updated ON live_chat_conversations(updated_at)")
+
+    ensure_tables()
 
     def conversation_token():
         token = session.get("live_chat_token")
@@ -135,13 +136,6 @@ def register_live_chat(app, db_path, csrf_getter):
                     (name, conv["id"])
                 )
         with db() as con:
-            recent = con.execute(
-                """SELECT created_at FROM live_chat_messages
-                   WHERE conversation_id=? AND sender='CUSTOMER' ORDER BY id DESC LIMIT 1""",
-                (conv["id"],)
-            ).fetchone()
-            if recent and recent["created_at"] == stamp():
-                return jsonify(ok=False, error="Please wait a moment before sending again."), 429
             now = stamp()
             con.execute(
                 "INSERT INTO live_chat_messages(conversation_id,sender,message,created_at) VALUES(?,'CUSTOMER',?,?)",
