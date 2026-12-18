@@ -26,6 +26,54 @@
       #294b36;
     font-family: Inter, "Battambang", sans-serif;
 }
+/* Gentle falling snow overlay — decorative only, never blocks clicks */
+.ssx-snow-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: .62;
+}
+.ssx-snow-layer::before,
+.ssx-snow-layer::after {
+    content: "";
+    position: absolute;
+    top: -120px;
+    left: 0;
+    width: 100%;
+    height: calc(100% + 120px);
+    background-repeat: repeat;
+    pointer-events: none;
+    will-change: background-position;
+}
+.ssx-snow-layer::before {
+    background-image:
+      radial-gradient(2px 2px at 30px 40px, rgba(255,255,255,.95) 98%, transparent),
+      radial-gradient(2px 2px at 110px 150px, rgba(255,255,255,.78) 98%, transparent),
+      radial-gradient(3px 3px at 190px 90px, rgba(255,255,255,.88) 98%, transparent),
+      radial-gradient(2px 2px at 260px 210px, rgba(255,255,255,.75) 98%, transparent);
+    background-size: 300px 260px;
+    animation: ssx-snow-fall 14s linear infinite;
+}
+.ssx-snow-layer::after {
+    background-image:
+      radial-gradient(1.5px 1.5px at 50px 80px, rgba(255,255,255,.8) 98%, transparent),
+      radial-gradient(2px 2px at 150px 30px, rgba(255,255,255,.7) 98%, transparent),
+      radial-gradient(2px 2px at 230px 170px, rgba(255,255,255,.85) 98%, transparent),
+      radial-gradient(1.5px 1.5px at 290px 110px, rgba(255,255,255,.7) 98%, transparent);
+    background-size: 360px 300px;
+    animation: ssx-snow-fall 21s linear infinite;
+    opacity: .72;
+}
+@keyframes ssx-snow-fall {
+    from { transform: translate3d(0, -20px, 0); }
+    to { transform: translate3d(-28px, 300px, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ssx-snow-layer { display: none; }
+}
+
 .ssx-home * { box-sizing: border-box; }
 .ssx-home a { text-decoration: none; }
 .ssx-wrap { width: min(1160px, calc(100% - 40px)); margin: 0 auto; }
@@ -623,6 +671,7 @@
 </style>
 
 <div class="ssx-home">
+    <div class="ssx-snow-layer" aria-hidden="true"></div>
     <div class="ssx-topline"></div>
     <main class="ssx-wrap">
 
