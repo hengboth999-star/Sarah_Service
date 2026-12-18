@@ -61,8 +61,9 @@
     display: block;
     flex: 0 0 100%;
     min-width: 100%;
-    height: 340px;
-    min-height: 340px;
+    height: clamp(150px, 27vw, 270px);
+    min-height: 0;
+    aspect-ratio: 16 / 5;
     padding: 0;
     overflow: hidden;
     background: #102d65;
@@ -486,15 +487,15 @@
         <section class="ssx-trust ssx-reveal">
             <div class="ssx-trust-item">
                 <div class="ssx-trust-icon">⚡</div>
-                <div><b>ងាយស្រួលក្នុងការបញ្ជាទិញ</b><small>ជ្រើសរើសកញ្ចប់បានយ៉ាងរហ័ស</small></div>
+                <div><b>ដឹកជញ្ជូនលឿន</b><small>ទទួលបានសេវាកម្មយ៉ាងរហ័ស</small></div>
             </div>
             <div class="ssx-trust-item">
                 <div class="ssx-trust-icon">◇</div>
-                <div><b>ការទូទាត់តាមប្រព័ន្ធ</b><small>ប្រើជំហានទូទាត់ដែលមានក្នុងហាង</small></div>
+                <div><b>ទុកចិត្តបាន 100%</b><small>ការបញ្ជាទិញមានភាពជឿជាក់</small></div>
             </div>
             <div class="ssx-trust-item">
                 <div class="ssx-trust-icon">⌁</div>
-                <div><b>អាចតាមដាន Order</b><small>ពិនិត្យស្ថានភាពការបញ្ជាទិញរបស់អ្នក</small></div>
+                <div><b>បើក 24/7</b><small>អាចប្រើសេវាកម្មបានគ្រប់ពេល</small></div>
             </div>
         </section>
 
@@ -506,45 +507,39 @@
                     <h2>Our Services</h2>
                     <p>ជ្រើសរើសសេវាកម្មដែលអ្នកចង់ប្រើប្រាស់</p>
                 </div>
-                <div class="ssx-count">{{ games|length + 1 }} AVAILABLE</div>
+                <div class="ssx-count">1 AVAILABLE</div>
             </div>
 
             <div class="ssx-service-grid">
-                {% for game in games %}
-                <a class="ssx-service-card ssx-reveal" href="{{ url_for('game_page', slug=game.slug) }}">
-                    <div class="ssx-service-mark">
-                        {% if game.slug == 'roblox' %}
-                            <strong>R$</strong>
-                        {% else %}
-                            <img src="{{ url_for('static', filename=game.image or 'store-logo.jpg') }}" alt="{{ game.name }} logo" loading="lazy">
-                        {% endif %}
-                    </div>
+                <a class="ssx-service-card ssx-reveal" href="{{ url_for('game_page', slug='roblox') }}">
+                    <div class="ssx-hot-badge">🔥 HOT</div>
+                    <div class="ssx-service-mark"><strong>R$</strong></div>
                     <div class="ssx-service-copy">
-                        <div class="ssx-service-kicker">SARAH SERVICE / DIGITAL TOP-UP</div>
-                        <h3>{% if game.slug == 'roblox' %}ROBUX SEND{% else %}{{ game.name|upper }}{% endif %}</h3>
-                        <p>{% if game.slug == 'roblox' %}ជ្រើសរើសកញ្ចប់ Robux និងបញ្ជាទិញនៅទីនេះ។{% else %}{{ game.description }}{% endif %}</p>
-                        {% if package_counts.get(game.id, 0) > 0 %}
-                            <span class="ssx-service-tag">មាន {{ package_counts[game.id] }} កញ្ចប់</span>
-                        {% else %}
-                            <span class="ssx-service-tag soon">Coming Soon</span>
-                        {% endif %}
-                    </div>
-                    <span class="ssx-service-arrow">↗</span>
-                </a>
-                {% endfor %}
-                <a class="ssx-service-card ssx-reveal" href="{{ url_for('mod_store.catalog') }}">
-                    <div class="ssx-service-mark"><strong>🔥</strong></div>
-                    <div class="ssx-service-copy">
-                        <div class="ssx-service-kicker">SARAH SERVICE / FREE FIRE</div>
-                        <h3>FREE FIRE MOD</h3>
-                        <p>ជ្រើសរើស MOD, រយៈពេលប្រើប្រាស់ និងពិនិត្យស្តុកមុនពេលទិញ។</p>
-                        <span class="ssx-service-tag">មើល MOD ទាំងអស់</span>
+                        <div class="ssx-service-kicker">SARAH SERVICE / ROBLOX</div>
+                        <h3>ROBUX SEND</h3>
+                        <p>ជ្រើសរើសកញ្ចប់ Robux ដែលអ្នកចង់បាន។</p>
+                        <span class="ssx-service-tag">Robux packages</span>
                     </div>
                     <span class="ssx-service-arrow">↗</span>
                 </a>
             </div>
         </section>
 
+
+        <section class="ssx-why ssx-reveal">
+            <h2>ហេតុអ្វីត្រូវជ្រើស Sarah?</h2>
+            <div class="ssx-why-grid">
+                <article><b>01</b><strong>Fast delivery</strong><span>ការដឹកជញ្ជូនលឿន</span></article>
+                <article><b>02</b><strong>Safe payment</strong><span>ការទូទាត់មានសុវត្ថិភាព</span></article>
+                <article><b>03</b><strong>Fair prices</strong><span>តម្លៃសមរម្យ</span></article>
+                <article><b>04</b><strong>24/7 support</strong><span>ជំនួយអតិថិជន 24/7</span></article>
+            </div>
+        </section>
+        <section class="ssx-help ssx-reveal">
+            <div class="ssx-help-icon">🎧</div>
+            <div><h2>ត្រូវការជំនួយ? · Need help?</h2><p>ទាក់ទងមកកាន់ក្រុមជំនួយអតិថិជនរបស់យើងតាម Telegram។</p></div>
+            <a href="https://t.me/sarah168hd" target="_blank" rel="noopener">Telegram Support ↗</a>
+        </section>
         <section class="ssx-bottom ssx-reveal">
             <div class="ssx-bottom-icon">✦</div>
             <div class="ssx-bottom-copy">
