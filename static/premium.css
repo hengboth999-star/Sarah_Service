@@ -286,3 +286,85 @@ section {
         transition-duration: .01ms !important;
     }
 }
+
+
+/* SARAH SERVICE — soft light-green sitewide theme */
+:root {
+  --ss-green-bg: #edf8ef;
+  --ss-green-surface: #fbfffb;
+  --ss-green-card: #ffffff;
+  --ss-green-ink: #183b27;
+  --ss-green-muted: #66816e;
+  --ss-green-line: #d8eadb;
+  --ss-green: #378653;
+  --ss-green-dark: #286b43;
+}
+html, body { background: var(--ss-green-bg) !important; color: var(--ss-green-ink); }
+body { background-image: radial-gradient(ellipse at 8% 0%, rgba(135,205,150,.18), transparent 34%), radial-gradient(ellipse at 95% 35%, rgba(180,226,185,.22), transparent 32%) !important; }
+.announcement { background: #244f35 !important; color: #e5f5e8 !important; }
+.topbar { background: rgba(250,255,250,.96) !important; border-color: var(--ss-green-line) !important; }
+.brand, .navlinks { color: var(--ss-green-ink) !important; }
+.navlinks a:hover, .navlinks a.active { color: var(--ss-green) !important; }
+main, .container, .page-title { color: var(--ss-green-ink); }
+.page-title p, .section-head p, .panel-title p { color: var(--ss-green-muted) !important; }
+.panel, .stat, .table-wrap, .game-card, .feature, .catalog-item, .package, .ssx-why-grid article {
+  background-color: var(--ss-green-card) !important;
+  border-color: var(--ss-green-line) !important;
+  color: var(--ss-green-ink);
+}
+th { background: #edf7ee !important; color: #55735d !important; }
+.field input, .field select, .field textarea, .admin-form input, .admin-form select, .admin-form textarea {
+  background: #fbfffb !important; border-color: #cfe3d2 !important; color: var(--ss-green-ink) !important;
+}
+.btn, button.btn, .ssx-help>a { background: var(--ss-green) !important; color: #fff !important; }
+.btn:hover, .ssx-help>a:hover { background: var(--ss-green-dark) !important; }
+.btn-soft, .nav-cta { background: #e1f2e4 !important; color: var(--ss-green-dark) !important; }
+.tag { background: #e4f5e8 !important; color: #287447 !important; }
+.notice.info, .hint { background: #e8f5e9 !important; color: #365e40 !important; }
+.step, .step-num { background: #e8f4e9 !important; color: #39764b !important; }
+.footer { background: #dceedd !important; color: #244b32 !important; border-top: 1px solid #c8e1cc; }
+.footer small { color: #587661 !important; }
+.ss-nav-drawer { background: #f8fff8 !important; color: var(--ss-green-ink) !important; }
+.ss-drawer-head, .ss-drawer-footer { border-color: var(--ss-green-line) !important; }
+.ss-drawer-brand, .ss-drawer-links a { color: var(--ss-green-ink) !important; }
+.ss-drawer-welcome { background: linear-gradient(120deg,#e5f4e7,#f4fbf4) !important; }
+.ss-drawer-links a:hover { background: #edf8ef !important; border-color: #c9e3ce !important; }
+.ss-drawer-links a>span, .ss-menu-toggle { background: #e6f4e8 !important; color: var(--ss-green-dark) !important; border-color: #d1e7d5 !important; }
+.ss-drawer-close { background: #e7f3e8 !important; color: var(--ss-green-dark) !important; }
+.ssx-home { background: transparent !important; color: var(--ss-green-ink) !important; }
+.ssx-home .ssx-theme-toggle { background: #f8fff8 !important; color: var(--ss-green-ink) !important; border-color: var(--ss-green-line) !important; }
+.ssx-home .ssx-banner-nav a { color: var(--ss-green-dark) !important; }
+.ssx-home .ssx-promo-slide, .ssx-home .ssx-game-card, .ssx-home .ssx-service-card { border-color: var(--ss-green-line) !important; }
+.ssx-home .ssx-why h2, .ssx-home .ssx-help h2 { color: var(--ss-green-ink) !important; }
+.ssx-home .ssx-why-grid article { background: #fbfffb !important; border-color: var(--ss-green-line) !important; }
+.ssx-home .ssx-why-grid article b { color: var(--ss-green) !important; }
+.ssx-home .ssx-help { border-color: var(--ss-green-line) !important; }
+.ssx-home .ssx-help-icon { background: #e1f2e4 !important; }
+
+/* One gentle snowfall overlay shared by every page; it never blocks interaction. */
+.ss-global-snow {
+  position: fixed; inset: 0; z-index: 9998; overflow: hidden;
+  pointer-events: none; opacity: .56;
+}
+.ss-global-snow::before, .ss-global-snow::after {
+  content: ""; position: absolute; inset: -140px 0 0; pointer-events: none;
+  background-repeat: repeat; will-change: background-position;
+}
+.ss-global-snow::before {
+  background-image:
+    radial-gradient(2px 2px at 30px 40px, rgba(255,255,255,.98) 98%, transparent),
+    radial-gradient(2px 2px at 110px 150px, rgba(255,255,255,.85) 98%, transparent),
+    radial-gradient(3px 3px at 190px 90px, rgba(255,255,255,.95) 98%, transparent),
+    radial-gradient(2px 2px at 260px 210px, rgba(255,255,255,.8) 98%, transparent);
+  background-size: 300px 260px; animation: ss-global-snowfall 16s linear infinite;
+}
+.ss-global-snow::after {
+  background-image:
+    radial-gradient(1.5px 1.5px at 50px 80px, rgba(255,255,255,.85) 98%, transparent),
+    radial-gradient(2px 2px at 150px 30px, rgba(255,255,255,.8) 98%, transparent),
+    radial-gradient(2px 2px at 230px 170px, rgba(255,255,255,.9) 98%, transparent),
+    radial-gradient(1.5px 1.5px at 290px 110px, rgba(255,255,255,.8) 98%, transparent);
+  background-size: 360px 300px; animation: ss-global-snowfall 25s linear infinite; opacity: .72;
+}
+@keyframes ss-global-snowfall { from { transform: translate3d(0,-20px,0); } to { transform: translate3d(-25px,320px,0); } }
+@media (prefers-reduced-motion: reduce) { .ss-global-snow { display:none; } }
