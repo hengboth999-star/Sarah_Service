@@ -832,6 +832,15 @@
     }
 }
 
+
+
+/* Desktop banner: match the actual 1280 × 533 poster ratio */
+@media (min-width: 601px) {
+    .ssx-image-promo .ssx-promo-slide {
+        aspect-ratio: 2.4 / 1;
+    }
+}
+
 </style>
 
 <div class="ssx-home">
@@ -977,14 +986,13 @@
 
         function startAutoplay() {
             stopAutoplay();
-            timer = setInterval(() => showSlide(current + 1), 5000);
+            const slideDelay = window.matchMedia("(min-width: 601px)").matches ? 3000 : 5000;
+            timer = setInterval(() => showSlide(current + 1), slideDelay);
         }
 
         function restartAutoplay() { startAutoplay(); }
 
         const carousel = root.querySelector(".ssx-promo");
-        carousel.addEventListener("mouseenter", stopAutoplay);
-        carousel.addEventListener("mouseleave", startAutoplay);
         carousel.addEventListener("focusin", stopAutoplay);
         carousel.addEventListener("focusout", startAutoplay);
 
