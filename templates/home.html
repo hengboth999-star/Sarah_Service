@@ -778,6 +778,60 @@
     }
 }
 
+
+/* Trust messages sit directly under the banner without a surrounding box */
+.ssx-trust {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    flex-wrap: nowrap;
+    gap: 12px;
+    width: 100%;
+    margin: 10px auto 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #17365f;
+    text-align: center;
+}
+.ssx-trust-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 6px;
+    padding: 0;
+    white-space: nowrap;
+}
+.ssx-trust-icon {
+    flex: none;
+    background: transparent;
+    color: inherit;
+    font-size: 19px;
+    line-height: 1;
+}
+.ssx-trust-item b {
+    color: #17365f;
+    font-size: clamp(12px, 1.5vw, 16px);
+    font-weight: 950;
+    line-height: 1.35;
+}
+@media (max-width: 480px) {
+    .ssx-trust {
+        gap: 5px;
+        margin: 8px auto 38px;
+    }
+    .ssx-trust-item { gap: 3px; }
+    .ssx-trust-icon { font-size: 14px; }
+    .ssx-trust-item b {
+        font-size: clamp(9px, 2.65vw, 12px);
+        font-weight: 950;
+    }
+}
+
 </style>
 
 <div class="ssx-home">
