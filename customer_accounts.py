@@ -454,24 +454,24 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
             topup = con.execute("SELECT * FROM wallet_topups WHERE topup_code=?", (code,)).fetchone()
             if not topup:
                 con.rollback()
-                return False
+                return False, False
             if topup["payment_status"] == "PAID":
                 con.commit()
                 return True, False
             tran_id = str(payment.get("tranId") or payment.get("transactionId") or "")
             if not tran_id or tran_id != str(topup["tran_id"]):
                 con.rollback()
-                return False
+                return False, False
             try:
                 amount = Decimal(str(payment.get("amount"))).quantize(Decimal("0.01"))
                 expected = Decimal(str(topup["amount_usd"])).quantize(Decimal("0.01"))
             except (InvalidOperation, TypeError, ValueError):
                 con.rollback()
-                return False
+                return False, False
             currency = str(payment.get("currency") or "").upper()
             if amount != expected or currency != "USD":
                 con.rollback()
-                return False
+                return False, False
             paid_at = stamp()
             updated = con.execute(
                 "UPDATE wallet_topups SET payment_status='PAID',paid_at=? WHERE topup_code=? AND payment_status='PENDING'",
