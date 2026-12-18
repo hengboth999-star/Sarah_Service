@@ -187,8 +187,10 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
             if not customer:
                 return jsonify(ok=False, status="NOT_FOUND"), 404
             browser_token = session.get("customer_token")
+            language = session.get("language", "km")
             session.clear()
             session.permanent = True
+            session["language"] = language
             session["customer_id"] = customer["id"]
             if browser_token:
                 session["customer_token"] = browser_token
