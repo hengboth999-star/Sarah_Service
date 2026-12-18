@@ -18,10 +18,7 @@ def register_live_chat(app, db_path, csrf_getter):
     """Unified website, Telegram and Facebook Messenger inbox."""
     telegram_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     telegram_secret = os.getenv("TELEGRAM_LIVE_CHAT_WEBHOOK_SECRET", "").strip()
-    telegram_username = os.getenv(
-        "TELEGRAM_LIVE_CHAT_BOT_USERNAME",
-        os.getenv("CUSTOMER_TELEGRAM_BOT_USERNAME", "")
-    ).strip().lstrip("@")
+    telegram_username = os.getenv("TELEGRAM_LIVE_CHAT_BOT_USERNAME", "").strip().lstrip("@")
 
     meta_page_token = os.getenv("META_PAGE_ACCESS_TOKEN", "").strip()
     meta_page_id = os.getenv("META_PAGE_ID", "").strip()
