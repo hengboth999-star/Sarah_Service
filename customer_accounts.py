@@ -111,6 +111,18 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
                 created_at TEXT NOT NULL,
                 FOREIGN KEY(customer_id) REFERENCES customers(id)
             )""")
+            con.execute("""CREATE TABLE IF NOT EXISTS wallet_adjustments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                customer_id INTEGER NOT NULL,
+                admin_username TEXT NOT NULL,
+                adjustment_usd TEXT NOT NULL,
+                balance_before TEXT NOT NULL,
+                balance_after TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY(customer_id) REFERENCES customers(id)
+            )""")
+            con.execute("CREATE INDEX IF NOT EXISTS idx_wallet_adjustments_customer ON wallet_adjustments(customer_id, id DESC)")
 
     @bp.before_app_request
     def prepare_customer_tables():
@@ -373,7 +385,66 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
                     FROM customers c LEFT JOIN orders o ON o.customer_id=c.id
                     GROUP BY c.id ORDER BY c.id DESC LIMIT 200
                 """).fetchall()
-        return render_template("admin_customers.html", customers=rows, q=q)
+        with db() as con:
+            adjustments = con.execute("""
+                SELECT a.*,c.first_name,c.last_name,c.username,c.telegram_id
+                FROM wallet_adjustments a JOIN customers c ON c.id=a.customer_id
+                ORDER BY a.id DESC LIMIT 100
+            """).fetchall()
+        return render_template("admin_customers.html", customers=rows, q=q, adjustments=adjustments)
+
+    @bp.post("/admin/customers/<int:customer_id>/balance")
+    def admin_adjust_customer_balance(customer_id):
+        if not session.get("admin_logged_in"):
+            return redirect(url_for("admin_login"))
+        csrf_check()
+        raw_amount = (request.form.get("adjustment_usd") or "").strip()
+        reason = (request.form.get("reason") or "").strip()
+        try:
+            adjustment = Decimal(raw_amount).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            if adjustment == 0 or abs(adjustment) > Decimal("10000.00"):
+                raise InvalidOperation()
+        except (InvalidOperation, ValueError):
+            flash("Enter a non-zero adjustment between -$10,000 and $10,000.", "error")
+            return redirect(url_for("customer.admin_customers", q=request.form.get("q", "")))
+        if len(reason) < 5 or len(reason) > 250:
+            flash("Enter a reason between 5 and 250 characters.", "error")
+            return redirect(url_for("customer.admin_customers", q=request.form.get("q", "")))
+
+        with db() as con:
+            con.execute("BEGIN IMMEDIATE")
+            customer = con.execute(
+                "SELECT id,balance_usd FROM customers WHERE id=?", (customer_id,)
+            ).fetchone()
+            if not customer:
+                con.rollback()
+                abort(404)
+            before = Decimal(str(customer["balance_usd"] or "0.00")).quantize(Decimal("0.01"))
+            after = (before + adjustment).quantize(Decimal("0.01"))
+            if after < 0:
+                con.rollback()
+                flash("The adjustment cannot make the customer's wallet balance negative.", "error")
+                return redirect(url_for("customer.admin_customers", q=request.form.get("q", "")))
+            created_at = stamp()
+            con.execute(
+                "UPDATE customers SET balance_usd=?,updated_at=? WHERE id=?",
+                (str(after), created_at, customer_id)
+            )
+            con.execute(
+                """INSERT INTO wallet_adjustments
+                   (customer_id,admin_username,adjustment_usd,balance_before,balance_after,reason,created_at)
+                   VALUES(?,?,?,?,?,?,?)""",
+                (
+                    customer_id, str(session.get("admin_username") or "admin")[:80],
+                    str(adjustment), str(before), str(after), reason, created_at
+                )
+            )
+            con.commit()
+        flash(
+            "Wallet updated: " + ("+" if adjustment > 0 else "") + f"${adjustment:.2f}. New balance: ${after:.2f}.",
+            "success"
+        )
+        return redirect(url_for("customer.admin_customers", q=request.form.get("q", "")))
 
     @bp.post("/wallet/top-up")
     def create_topup():
