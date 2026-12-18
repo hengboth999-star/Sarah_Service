@@ -102,6 +102,14 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
                 con.execute("ALTER TABLE orders ADD COLUMN customer_id INTEGER")
             con.execute("CREATE INDEX IF NOT EXISTS idx_orders_customer_id ON orders(customer_id)")
             con.execute("CREATE INDEX IF NOT EXISTS idx_login_expiry ON customer_login_requests(expires_at)")
+            con.execute("""CREATE TABLE IF NOT EXISTS wallet_spends (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_code TEXT UNIQUE NOT NULL,
+                customer_id INTEGER NOT NULL,
+                amount_usd TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY(customer_id) REFERENCES customers(id)
+            )""")
 
     @bp.before_app_request
     def prepare_customer_tables():
@@ -421,7 +429,11 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
                 "SELECT * FROM wallet_transactions WHERE customer_id=? ORDER BY id DESC LIMIT 50",
                 (customer_id,)
             ).fetchall()
-        return render_template("wallet_topup.html", customer=customer, transactions=transactions)
+            spends = con.execute(
+                "SELECT * FROM wallet_spends WHERE customer_id=? ORDER BY id DESC LIMIT 50",
+                (customer_id,)
+            ).fetchall()
+        return render_template("wallet_topup.html", customer=customer, transactions=transactions, spends=spends)
 
     @bp.get("/wallet/payment/<code>")
     def topup_payment(code):
@@ -548,5 +560,68 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
         image.save(output, format="PNG")
         output.seek(0)
         return send_file(output, mimetype="image/png", max_age=0)
+
+    @bp.post("/wallet/pay-order/<code>")
+    def wallet_pay_order(code):
+        csrf_check()
+        customer_id = session.get("customer_id")
+        if not customer_id:
+            flash("Please sign in before using your wallet.", "error")
+            return redirect(url_for("customer.account"))
+
+        order_code = str(code or "").upper()
+        with db() as con:
+            con.execute("BEGIN IMMEDIATE")
+            order = con.execute(
+                "SELECT * FROM orders WHERE order_code=? AND customer_id=?",
+                (order_code, customer_id)
+            ).fetchone()
+            if not order:
+                con.rollback()
+                abort(404)
+            if order["payment_status"] == "PAID":
+                con.commit()
+                flash("This order has already been paid.", "info")
+                return redirect(url_for("order_detail", code=order_code))
+            if order["payment_status"] != "PENDING":
+                con.rollback()
+                flash("This order cannot be paid from the wallet in its current status.", "error")
+                return redirect(url_for("order_detail", code=order_code))
+
+            amount = Decimal(str(order["price"])).quantize(Decimal("0.01"))
+            customer = con.execute(
+                "SELECT balance_usd FROM customers WHERE id=?", (customer_id,)
+            ).fetchone()
+            balance = Decimal(str(customer["balance_usd"] if customer else "0.00")).quantize(Decimal("0.01"))
+            if balance < amount:
+                con.rollback()
+                flash("Your wallet balance is insufficient. Please top up first.", "error")
+                return redirect(url_for("customer.topup"))
+
+            paid_at = stamp()
+            new_balance = (balance - amount).quantize(Decimal("0.01"))
+            con.execute(
+                "UPDATE customers SET balance_usd=?,updated_at=? WHERE id=?",
+                (str(new_balance), paid_at, customer_id)
+            )
+            con.execute(
+                """INSERT INTO wallet_spends(order_code,customer_id,amount_usd,created_at)
+                   VALUES(?,?,?,?)""",
+                (order_code, customer_id, str(amount), paid_at)
+            )
+            changed = con.execute(
+                """UPDATE orders SET payment_status='PAID',payment_method='Wallet',
+                   payment_verified_at=?,order_status='PROCESSING',updated_at=?
+                   WHERE order_code=? AND customer_id=? AND payment_status='PENDING'""",
+                (paid_at, paid_at, order_code, customer_id)
+            ).rowcount
+            if changed != 1:
+                con.rollback()
+                flash("Payment could not be completed. Please refresh and try again.", "error")
+                return redirect(url_for("order_detail", code=order_code))
+            con.commit()
+
+        flash("Wallet payment successful. Your order is now processing.", "success")
+        return redirect(url_for("order_detail", code=order_code))
 
     app.register_blueprint(bp)
