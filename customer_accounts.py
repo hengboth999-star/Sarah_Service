@@ -384,10 +384,10 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
         raw_amount = (request.form.get("custom_amount") or request.form.get("preset_amount") or "").strip()
         try:
             amount = Decimal(raw_amount).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            if amount < Decimal("1.00") or amount > Decimal("500.00"):
+            if amount < Decimal("0.01") or amount > Decimal("1000.00"):
                 raise InvalidOperation()
         except (InvalidOperation, ValueError):
-            flash("Choose a top-up amount between $1 and $500.", "error")
+            flash("Choose a top-up amount between $0.01 and $1,000.", "error")
             return redirect(url_for("customer.topup"))
         code = "WAL-" + secrets.token_hex(5).upper()
         with db() as con:
