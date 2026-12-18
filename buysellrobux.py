@@ -1,7 +1,7 @@
 """BuySellRobux server-side automatic Robux fulfillment integration."""
 import os
 import sqlite3
-import time
+import threading
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from urllib.parse import quote
@@ -423,6 +423,17 @@ def register_buysellrobux(app, db_path, telegram_notify):
     @app.get("/api/order/<code>/fulfillment-status")
     def buysellrobux_fulfillment_status(code):
         return jsonify(process_order(code.upper()))
+
+    def trigger_async(code):
+        def run():
+            with app.app_context():
+                try:
+                    process_order(code)
+                except Exception:
+                    current_app.logger.exception("BuySellRobux background fulfillment failed for %s", code)
+        threading.Thread(target=run, daemon=True).start()
+
+    app.extensions["buysellrobux_fulfill"] = trigger_async
 
     app.logger.info(
         "BuySellRobux integration registered; API key configured=%s",
