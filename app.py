@@ -92,6 +92,7 @@ def init_db():
             ("roblox_user_id", "TEXT DEFAULT ''"),
             ("roblox_avatar", "TEXT DEFAULT ''"),
             ("customer_token", "TEXT DEFAULT ''"),
+            ("customer_id", "INTEGER"),
             ("payment_verified_at", "TEXT DEFAULT ''"),
             ("paylink_tran_id", "TEXT DEFAULT ''"),
             ("paylink_qr_string", "TEXT DEFAULT ''"),
