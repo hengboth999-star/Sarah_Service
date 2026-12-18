@@ -2229,6 +2229,9 @@ register_mod_store(app, DB_PATH, verify_csrf, csrf_token, notify_telegram)
 from robux_paylink import register_robux_paylink
 register_robux_paylink(app, DB_PATH, notify_telegram)
 
+from live_chat import register_live_chat
+register_live_chat(app, DB_PATH, csrf_token)
+
 from customer_accounts import register_customer_accounts
 register_customer_accounts(
     app, DB_PATH, verify_csrf, csrf_token,
