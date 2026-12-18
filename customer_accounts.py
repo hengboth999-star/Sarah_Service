@@ -3,6 +3,7 @@ import re
 import json
 import hmac
 import hashlib
+import html
 import secrets
 import sqlite3
 import urllib.request
@@ -17,7 +18,7 @@ from flask import (
 )
 
 
-def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
+def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_notify=None, notify_paid_order=None):
     bp = Blueprint("customer", __name__)
     bot_token = os.getenv("CUSTOMER_TELEGRAM_BOT_TOKEN", "").strip()
     bot_username = os.getenv("CUSTOMER_TELEGRAM_BOT_USERNAME", "").strip().lstrip("@")
@@ -456,7 +457,7 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
                 return False
             if topup["payment_status"] == "PAID":
                 con.commit()
-                return True
+                return True, False
             tran_id = str(payment.get("tranId") or payment.get("transactionId") or "")
             if not tran_id or tran_id != str(topup["tran_id"]):
                 con.rollback()
@@ -491,7 +492,33 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
                     (topup["customer_id"], code, str(expected), paid_at)
                 )
             con.commit()
-            return True
+            return True, bool(updated)
+
+    def notify_wallet_topup_paid(code):
+        if not telegram_notify:
+            return
+        try:
+            with db() as con:
+                row = con.execute(
+                    """SELECT w.topup_code,w.amount_usd,w.paid_at,c.first_name,c.username,c.telegram_id
+                       FROM wallet_topups w JOIN customers c ON c.id=w.customer_id
+                       WHERE w.topup_code=? AND w.payment_status='PAID'""",
+                    (code,)
+                ).fetchone()
+            if not row:
+                return
+            message = (
+                "✅ <b>SARAH SERVICE — WALLET TOP-UP RECEIVED</b>\n"
+                "<b>Top-up:</b> <code>" + html.escape(str(row["topup_code"])) + "</code>\n"
+                "<b>Customer:</b> " + html.escape(str(row["first_name"] or row["username"] or "Customer")) + "\n"
+                "<b>Telegram ID:</b> " + html.escape(str(row["telegram_id"] or "N/A")) + "\n"
+                "<b>Amount:</b> $" + html.escape(str(row["amount_usd"])) + " USD\n"
+                "<b>Paid time:</b> " + html.escape(str(row["paid_at"] or "")) + "\n"
+                "<b>Status:</b> PAID ✓"
+            )
+            telegram_notify(message)
+        except Exception:
+            current_app.logger.exception("Wallet top-up Telegram notification failed for %s", code)
 
     @bp.get("/api/wallet/payment-status/<code>")
     def topup_status(code):
@@ -512,7 +539,10 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
             status = str(result.get("status") or result.get("orderStatus") or result.get("paymentStatus") or "").upper()
             if status in ("PAID", "SUCCESS", "COMPLETED", "SETTLED", "APPROVED"):
                 result.setdefault("tranId", topup["tran_id"])
-                if settle_topup(code.upper(), result):
+                settled, newly_paid = settle_topup(code.upper(), result)
+                if settled:
+                    if newly_paid:
+                        notify_wallet_topup_paid(code.upper())
                     return jsonify(ok=True, paid=True)
         except Exception:
             current_app.logger.warning("Wallet top-up payment check failed for %s", code)
@@ -539,8 +569,11 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
         status = str(event.get("status") or event.get("event") or payment.get("status") or payment.get("orderStatus") or "").upper()
         if not code or not any(word in status for word in ("PAID", "SUCCESS", "COMPLETED", "SETTLED")):
             return jsonify(ok=True, ignored=True)
-        if not settle_topup(code.upper(), payment):
+        settled, newly_paid = settle_topup(code.upper(), payment)
+        if not settled:
             return jsonify(ok=False, error="payment_not_verified"), 409
+        if newly_paid:
+            notify_wallet_topup_paid(code.upper())
         return jsonify(ok=True, paid=True)
 
     @bp.get("/api/wallet/qr/<code>.png")
@@ -620,6 +653,12 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
                 flash("Payment could not be completed. Please refresh and try again.", "error")
                 return redirect(url_for("order_detail", code=order_code))
             con.commit()
+
+        if notify_paid_order:
+            try:
+                notify_paid_order(order_code)
+            except Exception:
+                current_app.logger.exception("Wallet-paid order Telegram notification failed for %s", order_code)
 
         flash("Wallet payment successful. Your order is now processing.", "success")
         return redirect(url_for("order_detail", code=order_code))
