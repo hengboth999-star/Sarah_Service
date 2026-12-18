@@ -229,6 +229,9 @@ def inject_globals():
 
 @app.before_request
 def ensure_db():
+    # Convert any older permanent Flask session cookie into a browser-session cookie.
+    # This makes customer login end when the browser session is closed.
+    session.permanent = False
     init_db()
 
 
