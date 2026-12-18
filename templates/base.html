@@ -16,7 +16,6 @@
     <button class="ss-menu-toggle" id="ssMenuOpen" type="button" aria-label="Open navigation menu" aria-controls="ssNavDrawer" aria-expanded="false"><span></span><span></span><span></span></button>
     <a class="brand" href="{{ url_for('home') }}"><img src="{{ url_for('static',filename='store-logo.jpg') }}" alt="SARAH STORE"><span>SARAH STORE<small>GAME TOP-UP STORE</small></span></a>
     <nav class="navlinks"><a href="{{ url_for('home') }}">{% if session.get('language')=='en' %}Home{% else %}ទំព័រដើម{% endif %}</a><a href="{{ url_for('track') }}">{% if session.get('language')=='en' %}My Orders{% else %}ពិនិត្យការបញ្ជាទិញ{% endif %}</a></nav>
-    <a class="nav-cta" href="{{ url_for('customer.account') }}">Account ↗</a>
     <a class="nav-cta" href="/language/km">ខ្មែរ</a><a class="nav-cta" href="/language/en">EN</a>
     <a class="nav-cta" href="{{ url_for('track') }}"><span class="nav-cta-icon">↗</span> ការបញ្ជាទិញ</a>
   </div></header>
@@ -26,6 +25,15 @@
       <a class="ss-drawer-brand" href="{{ url_for('home') }}"><img src="{{ url_for('static',filename='store-logo.jpg') }}" alt=""><span>SARAH STORE<small>GAME TOP-UP STORE</small></span></a>
       <button class="ss-drawer-close" id="ssMenuClose" type="button" aria-label="Close navigation menu">×</button>
     </div>
+    {% if signed_in_customer %}
+    <section class="ss-drawer-welcome" style="margin-bottom:14px">
+      <strong>{% if session.get('language')=='en' %}Wallet Balance{% else %}សមតុល្យកាបូប{% endif %}</strong>
+      <small style="display:block;margin:6px 0 12px">USD {{ '%.2f'|format(signed_in_customer.balance_usd|float) }}</small>
+      <a class="btn full" href="{{ url_for('customer.topup') }}">{% if session.get('language')=='en' %}＋ Deposit{% else %}＋ បញ្ចូលទឹកប្រាក់{% endif %}</a>
+    </section>
+    {% else %}
+    <div style="margin:0 0 14px"><a class="btn full" href="{{ url_for('customer.account') }}">{% if session.get('language')=='en' %}Log in ↗{% else %}ចូលគណនី ↗{% endif %}</a></div>
+    {% endif %}
     <div class="ss-drawer-welcome"><strong>សូមស្វាគមន៍!</strong><small>Welcome to SARAH SERVICE</small></div>
     <nav class="ss-drawer-links">
       <a href="{{ url_for('home') }}"><span>⌂</span> {% if session.get('language')=='en' %}Home{% else %}ទំព័រដើម{% endif %} <small>Home</small></a>
