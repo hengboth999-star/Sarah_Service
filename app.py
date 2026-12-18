@@ -1264,7 +1264,13 @@ def create_order():
     contact = request.form.get("contact", "").strip()[:100]
     username = request.form.get("game_username", "").strip()[:60]
 
-    method = "Paylink"
+    selected_payment = request.form.get("payment_method", "ABA").strip().upper()
+    if selected_payment not in {"ABA", "WALLET"}:
+        abort(400)
+    if selected_payment == "WALLET" and not customer_id:
+        flash("Please sign in to your customer account before choosing Wallet.", "error")
+        return redirect(url_for("customer.account"))
+    method = "Wallet" if selected_payment == "WALLET" else "Paylink"
     currency = request.form.get("currency", "USD").upper()
     if currency not in {"USD", "KHR"}:
         abort(400)
@@ -1645,6 +1651,25 @@ def admin():
             ).fetchall()
 
         stats = {
+            "today_revenue": con.execute("""SELECT COALESCE(SUM(price),0) FROM orders
+                WHERE payment_status='PAID'
+                AND date(substr(COALESCE(payment_verified_at,updated_at,created_at),1,19), '+7 hours')
+                    = date('now','+7 hours')""").fetchone()[0],
+            "today_orders": con.execute("""SELECT COUNT(*) FROM orders
+                WHERE date(substr(created_at,1,19), '+7 hours') = date('now','+7 hours')""").fetchone()[0],
+            "week_revenue": con.execute("""SELECT COALESCE(SUM(price),0) FROM orders
+                WHERE payment_status='PAID'
+                AND date(substr(COALESCE(payment_verified_at,updated_at,created_at),1,19), '+7 hours')
+                    BETWEEN date('now','+7 hours','-6 days') AND date('now','+7 hours')""").fetchone()[0],
+            "week_orders": con.execute("""SELECT COUNT(*) FROM orders
+                WHERE date(substr(created_at,1,19), '+7 hours')
+                    BETWEEN date('now','+7 hours','-6 days') AND date('now','+7 hours')""").fetchone()[0],
+            "today_topup_customers": con.execute("""SELECT COUNT(DISTINCT customer_id) FROM wallet_topups
+                WHERE payment_status='PAID'
+                AND date(substr(paid_at,1,19), '+7 hours') = date('now','+7 hours')""").fetchone()[0]
+                if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='wallet_topups'").fetchone() else 0,
+            "wallet_total": con.execute("SELECT COALESCE(SUM(CAST(balance_usd AS REAL)),0) FROM customers").fetchone()[0]
+                if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='customers'").fetchone() else 0,
             "total": con.execute("SELECT COUNT(*) FROM orders").fetchone()[0],
             "pending": con.execute(
                 "SELECT COUNT(*) FROM orders WHERE payment_status='PENDING'"
