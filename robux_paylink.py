@@ -52,6 +52,9 @@ def register_robux_paylink(app, db_path, telegram_notify):
                 return False
             if order["payment_status"] == "PAID":
                 con.commit()
+                trigger_supplier = current_app.extensions.get("buysellrobux_fulfill")
+                if callable(trigger_supplier):
+                    trigger_supplier(code)
                 return True
             tran_id = str(payment.get("tranId") or payment.get("transactionId") or "")
             if not tran_id or tran_id != str(order["paylink_tran_id"]) or not amount_matches(payment, order):
