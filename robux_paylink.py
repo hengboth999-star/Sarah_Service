@@ -62,6 +62,9 @@ def register_robux_paylink(app, db_path, telegram_notify):
                 WHERE order_code=? AND payment_status!='PAID'""",
                 (paid_at, tran_id, paid_at, code))
             con.commit()
+        trigger_supplier = current_app.extensions.get("buysellrobux_fulfill")
+        if callable(trigger_supplier):
+            trigger_supplier(code)
         try:
             paid_raw = paid_at
             paid_dt = datetime.strptime(paid_raw, "%Y-%m-%d %H:%M:%S UTC").replace(tzinfo=timezone.utc)
@@ -76,7 +79,7 @@ def register_robux_paylink(app, db_path, telegram_notify):
                 f"<b>Price:</b> {html.escape(str(order['paylink_amount']))} {html.escape(str(order['paylink_currency']))}\n"
                 f"<b>Paid time:</b> {paid_time} (Cambodia)\n"
                 "<b>Payment status:</b> PAID ✓\n"
-                "<i>Robux fulfillment: Admin manual top-up</i>"
+                "<i>Robux fulfillment: automatic supplier delivery</i>"
             )
             telegram_notify(message)
         except Exception:
