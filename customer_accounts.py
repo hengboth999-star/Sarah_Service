@@ -117,7 +117,7 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
                 customer = dict(row) if row else None
         return {
             "signed_in_customer": customer,
-            "customer_bot_ready": bool(bot_token and bot_username),
+            "customer_bot_ready": bool(bot_token and bot_username and webhook_secret),
             "customer_csrf": csrf_getter
         }
 
@@ -148,7 +148,7 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
     @bp.post("/account/login/start")
     def login_start():
         csrf_check()
-        if not bot_token or not bot_username:
+        if not bot_token or not bot_username or not webhook_secret:
             return jsonify(ok=False, error="The store Telegram login bot is not configured yet."), 503
         token = secrets.token_urlsafe(24)
         token_hash = hashlib.sha256(token.encode()).hexdigest()
