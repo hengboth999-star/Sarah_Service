@@ -93,3 +93,32 @@ body.ss-drawer-open{overflow:hidden}
 @media(max-width:620px){.ss-menu-toggle{width:36px;height:36px}.nav{gap:10px}.brand{margin-right:auto}.navlinks{display:none}}
 @media(min-width:621px){.ss-menu-toggle{margin-right:2px}}
 @media(prefers-reduced-motion:reduce){.ss-nav-drawer{transition:none}}
+
+/* Premium payment method cards */
+.payment-method-section{margin:22px 0 18px;padding:18px;border:1px solid #e4ebf6;border-radius:18px;background:linear-gradient(145deg,#fbfdff,#f4f8ff)}
+.payment-section-heading{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+.payment-step-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:12px;background:#e7f0ff;font-size:19px}
+.payment-section-heading label{display:block;margin:0;color:#172f56;font-size:13px;font-weight:950}
+.payment-section-heading small{display:block;margin-top:4px;color:#8392aa;font-size:10px}
+.payment-method-list{display:grid;gap:10px}
+.payment-method-card{position:relative;display:flex;align-items:center;gap:11px;min-height:76px;padding:13px;border:1.5px solid #e2e9f4;border-radius:15px;background:#fff;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .2s}
+.payment-method-card:hover{border-color:#9bbcff;transform:translateY(-1px);box-shadow:0 8px 20px #1b4d8910}
+.payment-method-card:has(input:checked){border-color:#3479ed;background:linear-gradient(110deg,#f2f7ff,#fff);box-shadow:0 0 0 3px #3479ed14,0 8px 22px #2459a00d}
+.payment-method-card input{position:absolute;opacity:0;pointer-events:none}
+.payment-radio{width:18px;height:18px;flex:none;border:2px solid #bdc9da;border-radius:50%;display:grid;place-items:center}
+.payment-method-card:has(input:checked) .payment-radio{border-color:#2875ed}
+.payment-method-card:has(input:checked) .payment-radio:after{content:"";width:8px;height:8px;border-radius:50%;background:#2875ed}
+.payment-method-icon{width:45px;height:42px;display:grid;place-items:center;flex:none;border-radius:12px;font-weight:950}
+.aba-icon{background:#eaf2ff;color:#1765c1;font-size:12px;letter-spacing:-.5px;border:1px solid #d9e7ff}
+.wallet-icon{background:#e8fbf3;font-size:21px}
+.payment-method-copy{display:grid;gap:5px;min-width:0}
+.payment-method-copy b{color:#1b3154;font-size:12px;font-weight:950}
+.payment-method-copy small{color:#8a98ad;font-size:9px;line-height:1.5}
+.payment-method-tag{margin-left:auto;padding:6px 8px;border-radius:7px;background:#eaf3ff;color:#2870d9;font-size:8px;font-weight:950;letter-spacing:.6px}
+.payment-wallet-balance{margin-left:auto;padding:7px 9px;border-radius:8px;background:#e9faf2;color:#13835f;font-size:9px;font-weight:950;white-space:nowrap}
+.payment-wallet-locked{display:flex;align-items:center;gap:11px;padding:13px;border:1px dashed #d6dfec;border-radius:14px;background:#f8faff;color:#8a98ad}
+.payment-wallet-locked>span{font-size:19px}
+.payment-wallet-locked div{display:grid;gap:4px}
+.payment-wallet-locked b{font-size:11px;color:#657792}
+.payment-wallet-locked small{font-size:9px}
+@media(max-width:520px){.payment-method-section{padding:14px}.payment-method-card{gap:8px;padding:11px}.payment-method-icon{width:39px;height:38px}.payment-method-tag{font-size:7px;padding:5px 6px}.payment-wallet-balance{font-size:8px;padding:6px}}

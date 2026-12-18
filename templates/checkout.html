@@ -24,12 +24,32 @@
         <div class="field"><label>លេខទូរស័ព្ទ ឬ Telegram · Contact</label><input name="contact" value="{{ prefill_contact }}" required maxlength="100" placeholder="លេខទូរស័ព្ទ / @Telegram"></div>
         {% endif %}
         <div class="field"><label>Coupon / Promotion code</label><input name="coupon_code" maxlength="32" autocomplete="off" placeholder="Enter coupon code (optional)"><small>Discount is validated and applied securely when the order is created.</small></div>
-        <div class="field"><label>Payment method · វិធីបង់ប្រាក់</label>
-<label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px"><input type="radio" name="payment_method" value="ABA" checked> <b>ABA KHQR</b></label>
+        <section class="payment-method-section">
+          <div class="payment-section-heading">
+            <span class="payment-step-icon">💳</span>
+            <div><label>Payment method · វិធីបង់ប្រាក់</label><small>ជ្រើសរើសវិធីបង់ប្រាក់ដែលអ្នកចូលចិត្ត</small></div>
+          </div>
+          <div class="payment-method-list">
+            <label class="payment-method-card is-default">
+              <input type="radio" name="payment_method" value="ABA" checked>
+              <span class="payment-radio"></span>
+              <span class="payment-method-icon aba-icon">ABA</span>
+              <span class="payment-method-copy"><b>ABA KHQR</b><small>ស្កេន QR ដើម្បីទូទាត់ប្រាក់</small></span>
+              <span class="payment-method-tag">POPULAR</span>
+            </label>
 {% if signed_in_customer %}
-<label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:8px"><input type="radio" name="payment_method" value="WALLET"> <b>Wallet</b> · Balance USD {{ '%.2f'|format(signed_in_customer.balance_usd|float) }}</label>
-{% else %}<div class="notice info">សូម Login គណនីអតិថិជន ដើម្បីប្រើ Wallet។</div>{% endif %}
-</div>
+            <label class="payment-method-card">
+              <input type="radio" name="payment_method" value="WALLET">
+              <span class="payment-radio"></span>
+              <span class="payment-method-icon wallet-icon">👛</span>
+              <span class="payment-method-copy"><b>My Wallet</b><small>ទូទាត់ភ្លាមៗពីសមតុល្យគណនី</small></span>
+              <span class="payment-wallet-balance">USD {{ '%.2f'|format(signed_in_customer.balance_usd|float) }}</span>
+            </label>
+{% else %}
+            <div class="payment-wallet-locked"><span>🔒</span><div><b>My Wallet</b><small>សូម Login គណនីអតិថិជន ដើម្បីប្រើ Wallet។</small></div></div>
+{% endif %}
+          </div>
+        </section>
 <div class="field"><label>រូបិយប័ណ្ណបង់ប្រាក់ · Payment currency</label><select name="currency" required><option value="USD">USD ($)</option><option value="KHR">KHR (៛)</option></select><small>ABA KHQR ប្រើ currency ដែលបានជ្រើស។ Wallet កាត់ប្រាក់ជា USD។</small></div>
         <button class="btn full" type="submit">បង្កើត Order និងបន្ត →</button>
       </form>
