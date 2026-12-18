@@ -189,7 +189,7 @@ def register_buysellrobux(app, db_path, telegram_notify):
     def save_fields(code, **fields):
         if not fields:
             return
-        allowed = {name for name, _ in columns}
+        allowed = {name for name, _ in columns} | {"order_status"}
         if any(name not in allowed for name in fields):
             raise ValueError("Unexpected BuySellRobux database field.")
         assignments = ", ".join(f"{name}=?" for name in fields)
@@ -293,6 +293,7 @@ def register_buysellrobux(app, db_path, telegram_notify):
             buysell_last_action_at=now,
             buysell_error_code="",
             buysell_error_message="",
+            buysell_next_attempt_at=(datetime.now(timezone.utc) + timedelta(seconds=15)).isoformat(timespec="seconds").replace("+00:00", "Z"),
         )
         try:
             catalog = get_catalog()
@@ -382,10 +383,10 @@ def register_buysellrobux(app, db_path, telegram_notify):
         if not is_configured():
             return {"ok": False, "paid": True, "status": "NOT_CONFIGURED", "message": "Automatic delivery is not configured. Please contact the store."}
 
-        if not order["buysell_order_number"]:
+        if not order["buysell_order_number"] and order["buysell_status"] != "FAILED":
             submit_order(order)
             order = load_order(code)
-        if order["buysell_order_number"] and not order["buysell_final"]:
+        elif order["buysell_order_number"] and not order["buysell_final"]:
             poll_order(order)
             order = load_order(code)
 
