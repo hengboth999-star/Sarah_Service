@@ -375,13 +375,13 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
                     SELECT c.*,COUNT(o.id) order_count,COALESCE(SUM(CASE WHEN o.payment_status='PAID' THEN o.price ELSE 0 END),0) paid_total
                     FROM customers c LEFT JOIN orders o ON o.customer_id=c.id
                     WHERE c.username LIKE ? OR c.first_name LIKE ? OR c.telegram_id LIKE ?
-                    GROUP BY c.id ORDER BY c.id DESC LIMIT 200
+                    GROUP BY c.id ORDER BY c.id DESC
                 """, (like, like, like)).fetchall()
             else:
                 rows = con.execute("""
                     SELECT c.*,COUNT(o.id) order_count,COALESCE(SUM(CASE WHEN o.payment_status='PAID' THEN o.price ELSE 0 END),0) paid_total
                     FROM customers c LEFT JOIN orders o ON o.customer_id=c.id
-                    GROUP BY c.id ORDER BY c.id DESC LIMIT 200
+                    GROUP BY c.id ORDER BY c.id DESC
                 """).fetchall()
         with db() as con:
             wallet_total = con.execute("SELECT COALESCE(SUM(CAST(balance_usd AS REAL)),0) FROM customers").fetchone()[0]
@@ -711,7 +711,7 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
             except Exception:
                 current_app.logger.exception("Wallet-paid order Telegram notification failed for %s", order_code)
 
-        flash("Wallet payment successful. Your order is now processing.", "success")
+        flash("The money has been deducted from your wallet. Payment received; your order is now processing.", "success")
         return redirect(url_for("order_detail", code=order_code))
 
     app.register_blueprint(bp)
