@@ -370,7 +370,7 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
         customer_id = session.get("customer_id")
         if not customer_id:
             return redirect(url_for("customer.account"))
-        raw_amount = request.form.get("amount", "").strip()
+        raw_amount = (request.form.get("custom_amount") or request.form.get("preset_amount") or "").strip()
         try:
             amount = Decimal(raw_amount).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             if amount < Decimal("1.00") or amount > Decimal("500.00"):
@@ -463,9 +463,14 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter):
                 (paid_at, code)
             ).rowcount
             if updated:
+                customer = con.execute(
+                    "SELECT balance_usd FROM customers WHERE id=?", (topup["customer_id"],)
+                ).fetchone()
+                current_balance = Decimal(str(customer["balance_usd"] if customer else "0.00"))
+                new_balance = (current_balance + expected).quantize(Decimal("0.01"))
                 con.execute(
-                    "UPDATE customers SET balance_usd=CAST(balance_usd AS REAL)+?,updated_at=? WHERE id=?",
-                    (str(expected), paid_at, topup["customer_id"])
+                    "UPDATE customers SET balance_usd=?,updated_at=? WHERE id=?",
+                    (str(new_balance), paid_at, topup["customer_id"])
                 )
                 con.execute(
                     "INSERT OR IGNORE INTO wallet_transactions(customer_id,topup_code,amount_usd,created_at) VALUES(?,?,?,?)",
