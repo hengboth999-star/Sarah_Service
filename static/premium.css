@@ -501,3 +501,134 @@ th { background: #edf7ee !important; color: #55735d !important; }
 @media(prefers-reduced-motion:reduce){
   .ss-drawer-links a,.ss-drawer-close{transition:none!important}
 }
+
+
+/* ===== SARAH STORE · Navigation drawer V3 ===== */
+.ss-nav-drawer-v3{
+  display:flex!important;flex-direction:column!important;
+  width:min(440px,100vw)!important;height:100dvh!important;max-height:100dvh!important;
+  padding:0!important;overflow:hidden!important;
+  color:#173b29!important;
+  background:linear-gradient(180deg,#f8fff9 0%,#ffffff 45%,#f5fbf6 100%)!important;
+  border-right:1px solid #d9eadc;
+  box-shadow:28px 0 90px rgba(14,49,26,.26)!important;
+}
+.ss-nav-drawer-v3 .ss-drawer-head{
+  position:relative!important;top:auto!important;z-index:4;flex:0 0 auto;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:14px;margin:0!important;padding:18px 21px!important;
+  background:linear-gradient(120deg,#173f2b 0%,#205b38 58%,#28784a 100%)!important;
+  border:0!important;
+}
+.ss-nav-drawer-v3 .ss-drawer-brand{gap:13px!important;color:#fff!important;font-size:17px!important;letter-spacing:-.4px}
+.ss-nav-drawer-v3 .ss-drawer-brand img{
+  width:53px!important;height:53px!important;flex:0 0 53px;
+  border-radius:16px!important;object-fit:cover;border:2px solid #ffffffd9;
+  box-shadow:0 5px 18px #061f1245;
+}
+.ss-nav-drawer-v3 .ss-drawer-brand b{display:block;font-size:17px;line-height:1.15;font-weight:950}
+.ss-nav-drawer-v3 .ss-drawer-brand small{display:block;margin-top:5px!important;color:#c6e4cd!important;font-size:8px!important;letter-spacing:1.5px!important}
+.ss-nav-drawer-v3 .ss-drawer-close{
+  width:42px!important;height:42px!important;flex:0 0 42px;
+  border:1px solid #ffffff35!important;border-radius:14px!important;
+  background:#ffffff18!important;color:#fff!important;font-size:27px!important;
+  box-shadow:none!important;backdrop-filter:blur(8px);
+}
+.ss-nav-drawer-v3 .ss-drawer-close:hover{transform:rotate(90deg)!important;background:#ffffff2b!important}
+.ss-drawer-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 20px 24px;scrollbar-width:thin;scrollbar-color:#c9dfce transparent}
+.ss-drawer-hero{
+  position:relative;isolation:isolate;overflow:hidden;
+  margin:0 0 14px;padding:21px 19px 20px;
+  border:1px solid #cfe8d4;border-radius:21px;
+  background:linear-gradient(118deg,#e3f5e7 0%,#f3fbf4 56%,#dff1e3 100%);
+  box-shadow:0 10px 26px rgba(34,101,51,.075);
+}
+.ss-drawer-hero:before{content:"";position:absolute;z-index:-1;width:180px;height:180px;right:-54px;top:-92px;border-radius:50%;background:radial-gradient(circle,#a9dcb4a8,transparent 70%)}
+.ss-drawer-hero-glow{position:absolute;right:22px;bottom:-48px;width:120px;height:120px;border-radius:50%;background:#ffffff80;filter:blur(2px)}
+.ss-drawer-eyebrow{display:block;color:#4b8b5d;font-size:8px;font-weight:950;letter-spacing:1.7px}
+.ss-drawer-hero h2{max-width:285px;margin:10px 0 7px;color:#1e5733;font-size:21px;line-height:1.35;letter-spacing:-.55px;font-weight:900}
+.ss-drawer-hero p{margin:0;color:#728c78;font-size:10px;line-height:1.6}
+.ss-drawer-hero-spark{position:absolute;right:20px;top:25px;color:#78ad83;font-size:29px;opacity:.8}
+.ss-drawer-account-card,.ss-drawer-login-card{
+  display:flex;align-items:center;gap:11px;
+  margin:0 0 18px;padding:13px 14px;
+  border:1px solid #dcece0;border-radius:17px;
+  background:linear-gradient(110deg,#fff,#f5fbf6);
+  box-shadow:0 5px 16px #1d512b08;
+  color:#234a30;text-decoration:none;
+}
+.ss-drawer-account-icon,.ss-drawer-login-icon{
+  width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;
+  border-radius:13px;background:#e5f4e8;color:#347c4b;font-size:18px;
+}
+.ss-drawer-account-copy{display:grid;gap:4px;min-width:0;flex:1}
+.ss-drawer-account-copy small{font-size:8px;font-weight:900;letter-spacing:.8px;color:#829587}
+.ss-drawer-account-copy strong{font-size:17px;color:#1e6038;font-weight:950}
+.ss-drawer-deposit{padding:9px 11px;border-radius:11px;background:#267c48;color:#fff;text-decoration:none;font-size:9px;font-weight:850;white-space:nowrap}
+.ss-drawer-login-card{transition:transform .2s,border-color .2s,box-shadow .2s}
+.ss-drawer-login-card:hover{transform:translateY(-2px);border-color:#b9ddc1;box-shadow:0 9px 22px #1d512b12}
+.ss-drawer-login-card>span:nth-child(2){display:grid;gap:4px;flex:1;min-width:0}
+.ss-drawer-login-card b{font-size:12px;color:#245b36}
+.ss-drawer-login-card small{font-size:9px;color:#85968a;line-height:1.4}
+.ss-drawer-login-arrow{font-size:22px;color:#579267}
+.ss-drawer-section-label{display:flex;align-items:center;gap:11px;margin:18px 2px 9px;color:#8a9d8e;font-size:8px;font-weight:950;letter-spacing:1.5px}
+.ss-drawer-section-label i{height:1px;flex:1;background:linear-gradient(90deg,#dcebe0,transparent)}
+.ss-drawer-links-v3{display:grid!important;gap:8px!important;padding:0!important}
+.ss-drawer-links-v3 a{
+  display:grid!important;grid-template-columns:42px minmax(0,1fr) 17px!important;
+  align-items:center!important;column-gap:12px!important;
+  min-height:65px;padding:10px 13px!important;
+  border:1px solid #e3eee5!important;border-radius:17px!important;
+  background:#ffffff!important;color:#254c32!important;
+  text-decoration:none!important;font-size:12px!important;font-weight:800!important;
+  box-shadow:0 3px 12px rgba(25,75,38,.025);
+  transition:transform .2s,border-color .2s,background .2s,box-shadow .2s!important;
+}
+.ss-drawer-links-v3 a:hover{
+  transform:translateX(3px)!important;border-color:#b8ddc1!important;
+  background:#f6fcf7!important;box-shadow:0 8px 19px #1d512b0d!important;
+}
+.ss-drawer-links-v3 a[aria-current="page"]{
+  border-color:#acd5b5!important;background:linear-gradient(100deg,#eaf7ec,#f7fcf7)!important;
+  box-shadow:inset 3px 0 #348452,0 5px 14px #1d512b0b!important;
+}
+.ss-drawer-links-v3 a .ss-drawer-icon{
+  width:42px!important;height:42px!important;display:grid!important;place-items:center;
+  border-radius:14px!important;background:linear-gradient(145deg,#eaf6ec,#dff0e3)!important;
+  color:#34794a!important;font-size:18px!important;
+  box-shadow:inset 0 0 0 1px #d7eadb;
+}
+.ss-drawer-link-copy{display:grid;gap:4px;min-width:0}
+.ss-drawer-link-copy b{font-size:12px;line-height:1.35;color:#264d33;font-weight:850}
+.ss-drawer-link-copy small{font-size:9px!important;margin:0!important;color:#91a094!important;font-weight:600!important;white-space:normal!important}
+.ss-drawer-links-v3 a .ss-drawer-chevron{width:auto!important;height:auto!important;background:transparent!important;color:#9aafa0!important;font-size:22px!important;font-weight:400!important;box-shadow:none!important}
+.ss-drawer-support-card{
+  display:flex;align-items:center;gap:11px;margin-top:19px;padding:14px;
+  border:1px solid #cde5d2;border-radius:17px;
+  background:linear-gradient(115deg,#e8f6eb,#f4fbf5);
+  color:#255a37;text-decoration:none;
+  transition:transform .2s,box-shadow .2s;
+}
+.ss-drawer-support-card:hover{transform:translateY(-2px);box-shadow:0 9px 22px #1d512b10}
+.ss-drawer-support-icon{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border-radius:13px;background:#d4ebd9;color:#287447;font-size:17px}
+.ss-drawer-support-card>span:nth-child(2){display:grid;gap:4px;flex:1;min-width:0}
+.ss-drawer-support-card b{font-size:11px;color:#245a36}
+.ss-drawer-support-card small{font-size:9px;color:#7e9483;line-height:1.45}
+.ss-drawer-support-arrow{font-size:17px;color:#4c8b5d}
+.ss-drawer-bottom-note{padding:17px 4px 2px;text-align:center;color:#9bad9f;font-size:7px;font-weight:850;letter-spacing:1px}
+.ss-drawer-bottom-note span{padding:0 4px;color:#b2cbb7}
+.ss-nav-drawer-v3 .ss-drawer-backdrop{background:rgba(10,37,20,.58)!important;backdrop-filter:blur(7px)!important}
+@media(max-width:620px){
+  .ss-nav-drawer-v3{width:100vw!important;max-width:100vw!important}
+  .ss-nav-drawer-v3 .ss-drawer-head{padding:15px 19px!important}
+  .ss-drawer-scroll{padding:15px 18px 22px}
+  .ss-drawer-hero{padding:18px 17px}
+  .ss-drawer-hero h2{font-size:19px}
+  .ss-drawer-links-v3 a{min-height:62px!important}
+}
+@media(min-width:621px){
+  .ss-nav-drawer-v3{width:min(440px,92vw)!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .ss-drawer-links-v3 a,.ss-drawer-login-card,.ss-drawer-support-card{transition:none!important}
+}
