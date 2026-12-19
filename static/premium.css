@@ -398,3 +398,106 @@ th { background: #edf7ee !important; color: #55735d !important; }
   .ss-christmas-item { font-size: 27px; }
 }
 @media (prefers-reduced-motion: reduce) { .ss-christmas-fall { display: none; } }
+
+
+/* ===== SARAH SERVICE · Modern mobile navigation drawer ===== */
+.ss-nav-drawer{
+  width:min(390px,91vw)!important;
+  padding:0 20px 22px!important;
+  background:linear-gradient(180deg,#f7fff8 0%,#ffffff 42%,#f6fcf7 100%)!important;
+  border-right:1px solid #dcefe0;
+  box-shadow:24px 0 70px rgba(24,67,39,.22)!important;
+}
+.ss-drawer-head{
+  position:sticky;top:0;z-index:3;
+  margin:0 -20px;padding:17px 20px 16px!important;
+  background:rgba(249,255,249,.94);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid #e3f0e5!important;
+}
+.ss-drawer-brand{gap:12px!important;font-size:17px!important;letter-spacing:-.35px}
+.ss-drawer-brand img{
+  width:52px!important;height:52px!important;border-radius:16px!important;
+  border:2px solid #fff;box-shadow:0 5px 15px rgba(30,89,48,.16);
+}
+.ss-drawer-brand small{font-size:8px!important;letter-spacing:1.8px!important}
+.ss-drawer-close{
+  width:42px!important;height:42px!important;border-radius:14px!important;
+  background:#e9f5eb!important;color:#286b43!important;
+  box-shadow:inset 0 0 0 1px #d7eadb;
+  transition:transform .2s,background .2s;
+}
+.ss-drawer-close:hover{transform:rotate(90deg)!important;background:#dff0e2!important}
+.ss-nav-drawer>div:has(>a.btn.full){margin:16px 0 12px!important}
+.ss-nav-drawer a.btn.full{
+  min-height:54px;border-radius:16px!important;
+  background:linear-gradient(110deg,#347e50,#2b9657)!important;
+  box-shadow:0 9px 22px rgba(43,132,75,.2);
+  font-size:13px;letter-spacing:.15px;
+}
+.ss-drawer-welcome{
+  position:relative;overflow:hidden;
+  margin:15px 0 17px!important;padding:18px!important;
+  border:1px solid #dcefe0;border-radius:19px!important;
+  background:linear-gradient(125deg,#e5f5e8 0%,#f3fbf3 62%,#e7f5e9 100%)!important;
+  box-shadow:0 8px 22px rgba(39,93,52,.055);
+}
+.ss-drawer-welcome:after{
+  content:"✦";position:absolute;right:17px;top:10px;
+  color:#8ab996;font-size:27px;opacity:.55;
+}
+.ss-drawer-welcome strong{font-size:15px!important;color:#225b37!important}
+.ss-drawer-welcome small{font-size:11px!important;color:#77917d!important}
+.ss-drawer-links{
+  display:grid!important;gap:9px!important;
+  padding:2px 0 6px;
+}
+.ss-drawer-links a{
+  position:relative;min-height:62px;
+  display:grid!important;
+  grid-template-columns:40px minmax(0,1fr) auto;
+  align-items:center;column-gap:11px;
+  padding:9px 13px!important;
+  border:1px solid #e5f0e7!important;
+  border-radius:17px!important;
+  background:rgba(255,255,255,.78);
+  color:#234b31!important;
+  font-size:13px!important;font-weight:800!important;
+  box-shadow:0 3px 12px rgba(30,75,40,.025);
+  transition:transform .2s,border-color .2s,background .2s,box-shadow .2s;
+}
+.ss-drawer-links a:hover{
+  transform:translateX(3px);
+  border-color:#b9dfc2!important;
+  background:#f1faf2!important;
+  box-shadow:0 8px 20px rgba(36,105,55,.08);
+}
+.ss-drawer-links a>span{
+  width:40px!important;height:40px!important;
+  border-radius:13px!important;
+  background:linear-gradient(145deg,#eaf6ec,#e0f0e3)!important;
+  color:#34794a!important;font-size:18px!important;
+  box-shadow:inset 0 0 0 1px #d8eadb;
+}
+.ss-drawer-links a small{
+  margin-left:0!important;
+  color:#8a9c8e!important;font-size:10px!important;
+  font-weight:650!important;white-space:nowrap;
+}
+.ss-drawer-footer{
+  margin-top:17px!important;padding:15px 14px!important;
+  border:1px solid #dcefe0!important;border-radius:16px;
+  background:#f0f8f1;
+  font-size:10px!important;
+}
+.ss-drawer-footer a{color:#267544!important;font-size:11px}
+.ss-drawer-backdrop{background:rgba(17,47,27,.48)!important;backdrop-filter:blur(5px)!important}
+@media(max-width:620px){
+  .ss-nav-drawer{padding-left:16px!important;padding-right:16px!important}
+  .ss-drawer-head{margin-left:-16px;margin-right:-16px;padding-left:16px!important;padding-right:16px!important}
+  .ss-drawer-links{gap:8px!important}
+  .ss-drawer-links a{min-height:60px;padding:8px 11px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .ss-drawer-links a,.ss-drawer-close{transition:none!important}
+}
