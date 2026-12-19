@@ -25,7 +25,20 @@
 .ss-telegram-login-step-copy{display:grid;gap:4px;text-align:left}
 .ss-telegram-login-step-copy b{font-size:12px;color:#28583a}
 .ss-telegram-login-step-copy small{font-size:10px;line-height:1.65;color:#829487}
-.ss-telegram-login-action{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px;border:0!important;border-radius:15px!important;background:linear-gradient(110deg,#198c50,#2aa765)!important;color:#fff!important;font-size:14px!important;font-weight:900!important;box-shadow:0 9px 20px rgba(31,137,77,.23)!important;transition:transform .2s,box-shadow .2s,filter .2s}
+.ss-telegram-login-action{position:relative;width:100%;min-height:68px;display:flex;align-items:center;justify-content:center;gap:13px;padding:10px 17px!important;border:1px solid #53bd7d!important;border-radius:19px!important;background:linear-gradient(112deg,#087b43 0%,#16a05a 52%,#25b66c 100%)!important;color:#fff!important;font-size:14px!important;font-weight:900!important;box-shadow:0 12px 25px rgba(20,143,78,.27),inset 0 1px #ffffff45!important;transition:transform .2s,box-shadow .2s,filter .2s;overflow:hidden}
+.ss-telegram-login-action:before{content:"";position:absolute;inset:1px;background:linear-gradient(115deg,#ffffff16,transparent 45%,#ffffff12);pointer-events:none}
+.ss-telegram-login-button-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:14px;background:#ffffff24;border:1px solid #ffffff48;font-size:23px;transform:rotate(-8deg)}
+.ss-telegram-login-button-copy{display:grid;gap:3px;flex:1;text-align:left;line-height:1.25}
+.ss-telegram-login-button-copy b{font-size:14px;font-weight:950;color:#fff}
+.ss-telegram-login-button-copy small{font-size:11px;font-weight:750;color:#e0f7e8}
+.ss-telegram-login-button-arrow{font-size:21px;color:#e6ffed}
+.ss-telegram-login-step-copy b+ b{margin-top:1px}
+.ss-telegram-login-step-copy small{display:block}
+.ss-telegram-login-security{align-items:flex-start}
+.ss-telegram-login-security>span:last-child{display:block}
+.ss-telegram-login-security b{color:#477255;font-size:10px}
+.ss-telegram-login-security small{color:#899b8e;font-size:9px}
+
 .ss-telegram-login-action:hover{transform:translateY(-2px);filter:brightness(1.04);box-shadow:0 13px 26px rgba(31,137,77,.28)!important}
 .ss-telegram-login-action:disabled{opacity:.65;cursor:wait;transform:none}
 .ss-telegram-login-status{min-height:20px;margin:13px 0 0;color:#54745d;font-size:11px;line-height:1.65;text-align:center;overflow-wrap:anywhere}
@@ -52,21 +65,23 @@
     <span><b>SARAH SERVICE</b><small>GAME TOP-UP STORE</small></span>
    </div>
    <div class="ss-telegram-login-icon" aria-hidden="true">✈️</div>
-   <h1>{% if session.get('language') == 'en' %}Welcome back{% else %}សូមស្វាគមន៍ការត្រឡប់មកវិញ{% endif %}</h1>
-   <p>{% if session.get('language') == 'en' %}Sign in securely using your Telegram account. No password needed.{% else %}ចូលគណនីរបស់អ្នកដោយសុវត្ថិភាពតាម Telegram ដោយមិនចាំបាច់បញ្ចូលពាក្យសម្ងាត់។{% endif %}</p>
+   <h1>Welcome Back <span aria-hidden="true">✦</span></h1>
+   <h1 lang="km" style="margin-top:3px">សូមស្វាគមន៍ការត្រឡប់មកវិញ</h1>
+   <p>Sign in securely with your Telegram account. No password needed.</p>
+   <p lang="km" style="margin-top:3px">ចូលគណនីរបស់អ្នកដោយសុវត្ថិភាពតាម Telegram ដោយមិនចាំបាច់ប្រើពាក្យសម្ងាត់។</p>
   </div>
   <div class="ss-telegram-login-body">
    <div class="ss-telegram-login-step">
-    <span class="ss-telegram-login-step-icon">១</span>
-    <span class="ss-telegram-login-step-copy"><b>{% if session.get('language') == 'en' %}Open the official bot{% else %}បើកបុតផ្លូវការ{% endif %}</b><small>{% if session.get('language') == 'en' %}Continue to SARAH SERVICE on Telegram.{% else %}បន្តទៅកាន់បុត SARAH SERVICE នៅក្នុង Telegram។{% endif %}</small></span>
+    <span class="ss-telegram-login-step-icon">01</span>
+    <span class="ss-telegram-login-step-copy"><b>Open the official Telegram bot</b><b lang="km">បើកបុត Telegram ផ្លូវការ</b><small>Continue to SARAH SERVICE in Telegram.</small><small lang="km">បន្តទៅកាន់បុត SARAH SERVICE នៅក្នុង Telegram។</small></span>
    </div>
    <div class="ss-telegram-login-step">
-    <span class="ss-telegram-login-step-icon">២</span>
-    <span class="ss-telegram-login-step-copy"><b>{% if session.get('language') == 'en' %}Confirm your login{% else %}បញ្ជាក់ការចូលគណនី{% endif %}</b><small>{% if session.get('language') == 'en' %}Approve the login request in your Telegram chat.{% else %}ចុចយល់ព្រមលើសំណើចូលគណនីនៅក្នុង Telegram របស់អ្នក។{% endif %}</small></span>
+    <span class="ss-telegram-login-step-icon">02</span>
+    <span class="ss-telegram-login-step-copy"><b>Confirm your login</b><b lang="km">បញ្ជាក់ការចូលគណនីរបស់អ្នក</b><small>Approve the login request in your Telegram chat.</small><small lang="km">ចុចយល់ព្រមលើសំណើចូលគណនីនៅក្នុង Telegram របស់អ្នក។</small></span>
    </div>
-   <button class="btn full ss-telegram-login-action" id="telegramLogin" type="button"><span aria-hidden="true">✈</span>{% if session.get('language') == 'en' %}Continue with Telegram{% else %}បន្តចូលតាម Telegram{% endif %}<span aria-hidden="true">↗</span></button>
+   <button class="btn full ss-telegram-login-action" id="telegramLogin" type="button"><span class="ss-telegram-login-button-icon" aria-hidden="true">➤</span><span class="ss-telegram-login-button-copy"><b>Continue with Telegram</b><small>បន្តចូលតាម Telegram</small></span><span class="ss-telegram-login-button-arrow" aria-hidden="true">↗</span></button>
    <p class="ss-telegram-login-status" id="loginMessage" role="status" aria-live="polite"></p>
-   <div class="ss-telegram-login-security"><span>✓</span>{% if session.get('language') == 'en' %}Secure confirmation through Telegram. We never ask for your password or login code.{% else %}ការបញ្ជាក់មានសុវត្ថិភាពតាម Telegram។ យើងមិនស្នើសុំពាក្យសម្ងាត់ ឬលេខកូដចូលគណនីរបស់អ្នកឡើយ។{% endif %}</div>
+   <div class="ss-telegram-login-security"><span>✓</span><span><b>Secure Telegram confirmation</b><br><span lang="km">ការបញ្ជាក់តាម Telegram មានសុវត្ថិភាព</span><br><small>We never ask for your password or login code.</small><br><small lang="km">យើងមិនស្នើសុំពាក្យសម្ងាត់ ឬលេខកូដចូលគណនីរបស់អ្នកឡើយ។</small></span></div>
   </div>
  </section>
 </div>
