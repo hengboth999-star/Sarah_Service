@@ -1168,3 +1168,22 @@ th { background: #edf7ee !important; color: #55735d !important; }
 @media(prefers-reduced-motion:reduce){
   .ss-menu4-welcome-action{transition:none!important}
 }
+
+
+/* Larger first-time login action in the welcome panel */
+.ss-menu4-login-action{
+  min-width:108px!important;
+  min-height:44px!important;
+  padding:11px 20px!important;
+  font-size:14px!important;
+  letter-spacing:.1px;
+  box-shadow:0 5px 15px rgba(38,91,51,.24)!important;
+}
+@media(max-width:380px){
+  .ss-menu4-login-action{
+    min-width:100px!important;
+    min-height:42px!important;
+    padding:10px 16px!important;
+    font-size:13px!important;
+  }
+}
