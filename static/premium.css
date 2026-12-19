@@ -632,3 +632,58 @@ th { background: #edf7ee !important; color: #55735d !important; }
 @media(prefers-reduced-motion:reduce){
   .ss-drawer-links-v3 a,.ss-drawer-login-card,.ss-drawer-support-card{transition:none!important}
 }
+
+
+/* ===== Khmer-only compact navigation panel ===== */
+.ss-nav-drawer-v3{
+  width:min(390px,84vw)!important;
+  height:84dvh!important;max-height:84dvh!important;
+  top:8dvh!important;bottom:auto!important;left:0!important;
+  border:1px solid #d7eadb!important;
+  border-left:0!important;
+  border-radius:0 24px 24px 0!important;
+  overflow:hidden!important;
+  box-shadow:18px 18px 60px rgba(14,49,26,.23)!important;
+}
+.ss-nav-drawer-v3 .ss-drawer-head{
+  border-radius:0 23px 0 0;
+}
+.ss-nav-drawer-v3 .ss-drawer-scroll{
+  height:calc(84dvh - 88px);max-height:calc(84dvh - 88px);
+  overflow-y:auto!important;overscroll-behavior:contain;
+}
+.ss-nav-drawer-v3 .ss-drawer-eyebrow,
+.ss-nav-drawer-v3 .ss-drawer-section-label,
+.ss-nav-drawer-v3 .ss-drawer-link-copy b,
+.ss-nav-drawer-v3 .ss-drawer-link-copy small,
+.ss-nav-drawer-v3 .ss-drawer-account-copy small,
+.ss-nav-drawer-v3 .ss-drawer-login-card b,
+.ss-nav-drawer-v3 .ss-drawer-login-card small,
+.ss-nav-drawer-v3 .ss-drawer-support-card b,
+.ss-nav-drawer-v3 .ss-drawer-support-card small,
+.ss-nav-drawer-v3 .ss-drawer-bottom-note{
+  font-family:inherit;
+  letter-spacing:0!important;
+}
+.ss-nav-drawer-v3 .ss-drawer-links-v3 a{
+  min-height:59px!important;
+}
+@media(max-width:620px){
+  .ss-nav-drawer-v3{
+    width:min(390px,84vw)!important;
+    max-width:84vw!important;
+    height:84dvh!important;max-height:84dvh!important;
+    top:8dvh!important;bottom:auto!important;
+    border-radius:0 24px 24px 0!important;
+  }
+  .ss-nav-drawer-v3 .ss-drawer-head{padding:14px 15px!important}
+  .ss-nav-drawer-v3 .ss-drawer-brand b{font-size:15px}
+  .ss-drawer-scroll{padding:14px 13px 20px!important}
+  .ss-nav-drawer-v3 .ss-drawer-hero{padding:16px 14px!important}
+  .ss-nav-drawer-v3 .ss-drawer-hero h2{font-size:17px!important}
+  .ss-nav-drawer-v3 .ss-drawer-links-v3 a{grid-template-columns:39px minmax(0,1fr) 14px!important;min-height:57px!important;padding:8px 10px!important}
+  .ss-nav-drawer-v3 .ss-drawer-links-v3 a .ss-drawer-icon{width:38px!important;height:38px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .ss-nav-drawer-v3{transition:none!important}
+}
