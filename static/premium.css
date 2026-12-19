@@ -1093,3 +1093,78 @@ th { background: #edf7ee !important; color: #55735d !important; }
   background:rgba(24,59,39,.34)!important;
   backdrop-filter:blur(7px)!important;-webkit-backdrop-filter:blur(7px)!important;
 }
+
+
+/* ===== Personalized Telegram account welcome card ===== */
+.ss-menu4-welcome{
+  align-items:center!important;
+  min-height:124px!important;
+  padding:15px 14px!important;
+  gap:10px!important;
+}
+.ss-menu4-welcome-copy{flex:1;min-width:0}
+.ss-menu4-kicker{font-size:11px!important;color:#347e50!important}
+.ss-menu4-welcome-en{color:#568166!important;font-weight:800}
+.ss-menu4-welcome h2{
+  max-width:none!important;
+  margin:5px 0 7px!important;
+  color:#183b27!important;
+  font-size:clamp(15px,4vw,19px)!important;
+  line-height:1.35!important;
+  overflow-wrap:anywhere;
+}
+.ss-menu4-welcome p{
+  color:#587661!important;
+  font-size:10px!important;
+  line-height:1.45!important;
+}
+.ss-menu4-welcome-actions{
+  position:relative;z-index:2;
+  flex:0 0 auto;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+}
+.ss-menu4-welcome-art{
+  width:54px!important;height:54px!important;flex:0 0 54px!important;
+  border:3px solid #ffffff!important;
+  background:linear-gradient(145deg,#f5fff5,#c8e1cc)!important;
+  box-shadow:0 4px 13px rgba(38,91,51,.13)!important;
+}
+.ss-menu4-welcome-action{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-width:72px;padding:8px 12px;
+  border:1px solid #d5edda;border-radius:999px;
+  background:linear-gradient(180deg,#55a66b,#287447);
+  color:#fff!important;text-decoration:none!important;
+  font-size:11px;font-weight:950;line-height:1.2;white-space:nowrap;
+  box-shadow:0 4px 11px rgba(38,91,51,.2);
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+.ss-menu4-welcome-action:hover{
+  transform:translateY(-1px);
+  box-shadow:0 6px 15px rgba(38,91,51,.25);
+}
+.ss-menu4-welcome-signed-in{
+  border-color:#5c9b69!important;
+  background:linear-gradient(115deg,#f8fff8 0%,#e5f4e7 62%,#d7e8da 100%)!important;
+}
+.ss-menu4-balance-line{
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px;
+  margin-top:3px!important;
+  color:#39734b!important;
+  font-size:10px!important;font-weight:750;
+}
+.ss-menu4-balance-line span{color:#68836e!important;font-weight:650}
+.ss-menu4-balance-line strong{
+  color:#267544!important;
+  font-size:13px;font-weight:950;
+  font-variant-numeric:tabular-nums;
+}
+@media(max-width:380px){
+  .ss-menu4-welcome{padding:12px 10px!important;gap:7px!important}
+  .ss-menu4-welcome-art{width:46px!important;height:46px!important;flex-basis:46px!important;font-size:24px!important}
+  .ss-menu4-welcome-action{min-width:64px;padding:7px 9px;font-size:10px}
+  .ss-menu4-welcome h2{font-size:14px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .ss-menu4-welcome-action{transition:none!important}
+}

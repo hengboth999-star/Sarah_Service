@@ -37,27 +37,26 @@
       <button class="ss-menu4-close" id="ssMenuClose" type="button" aria-label="បិទម៉ឺនុយ">×</button>
     </div>
     <div class="ss-menu4-scroll">
-      <section class="ss-menu4-welcome">
+      <section class="ss-menu4-welcome{% if signed_in_customer %} ss-menu4-welcome-signed-in{% endif %}">
         <div class="ss-menu4-welcome-copy">
-          <span class="ss-menu4-kicker">សូមស្វាគមន៍</span>
-          <h2>សេវាកម្មហ្គេមរបស់អ្នក<br>នៅទីនេះតែមួយ</h2>
+          <span class="ss-menu4-kicker">សួស្តី <span class="ss-menu4-welcome-en">• Welcome</span></span>
+          {% if signed_in_customer %}
+          <h2>{{ signed_in_customer.first_name or (('@' ~ signed_in_customer.username) if signed_in_customer.username else 'អតិថិជន') }}</h2>
+          <p class="ss-menu4-balance-line">សមតុល្យ <span>• Balance</span> <strong>$ {{ '%.2f'|format(signed_in_customer.balance_usd|float) }}</strong></p>
+          {% else %}
+          <h2>សូមស្វាគមន៍មកកាន់ SARAH SERVICE</h2>
           <p>រហ័ស • ងាយស្រួល • មានសុវត្ថិភាព</p>
+          {% endif %}
         </div>
-        <div class="ss-menu4-welcome-art" aria-hidden="true">👋</div>
+        <div class="ss-menu4-welcome-actions">
+          <div class="ss-menu4-welcome-art" aria-hidden="true">👋</div>
+          {% if signed_in_customer %}
+          <a class="ss-menu4-welcome-action" href="{{ url_for('customer.topup') }}">＋ ដាក់ប្រាក់</a>
+          {% else %}
+          <a class="ss-menu4-welcome-action" href="{{ url_for('customer.account') }}">♙ ចូល</a>
+          {% endif %}
+        </div>
       </section>
-      {% if signed_in_customer %}
-      <section class="ss-menu4-wallet">
-        <span class="ss-menu4-wallet-icon" aria-hidden="true">▣</span>
-        <span class="ss-menu4-wallet-copy"><small>សមតុល្យកាបូបរបស់អ្នក</small><strong>$ {{ '%.2f'|format(signed_in_customer.balance_usd|float) }}</strong></span>
-        <a class="ss-menu4-wallet-action" href="{{ url_for('customer.topup') }}">＋ បញ្ចូលប្រាក់</a>
-      </section>
-      {% else %}
-      <a class="ss-menu4-login" href="{{ url_for('customer.account') }}">
-        <span class="ss-menu4-login-icon" aria-hidden="true">♙</span>
-        <span class="ss-menu4-login-copy"><b>ចូលគណនីរបស់អ្នក</b><small>មើលការបញ្ជាទិញ និងគ្រប់គ្រងកាបូបប្រាក់</small></span>
-        <span class="ss-menu4-arrow" aria-hidden="true">›</span>
-      </a>
-      {% endif %}
       <div class="ss-menu4-section"><span>សេវាកម្មទូទៅ</span><i></i></div>
       <nav class="ss-menu4-list" aria-label="សេវាកម្មទូទៅ">
         <a href="{{ url_for('home') }}"><span class="ss-menu4-icon ss-menu4-blue" aria-hidden="true">⌂</span><span class="ss-menu4-label"><b>ទំព័រដើម</b><small>ត្រឡប់ទៅទំព័រដើម</small></span><span class="ss-menu4-arrow">›</span></a>
