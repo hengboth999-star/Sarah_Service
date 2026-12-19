@@ -28,62 +28,55 @@
 
   </div></header>
   <div class="ss-drawer-backdrop" id="ssDrawerBackdrop" hidden></div>
-  <aside class="ss-nav-drawer ss-nav-drawer-v3" id="ssNavDrawer" aria-label="ម៉ឺនុយសំខាន់" aria-hidden="true">
-    <div class="ss-drawer-head">
-      <a class="ss-drawer-brand" href="{{ url_for('home') }}">
-        <img src="{{ url_for('static',filename='store-logo.jpg') }}" alt="SARAH STORE">
-        <span><b>សារ៉ា ស្ត័រ</b><small>ហាងបញ្ចូលហ្គេមផ្លូវការ</small></span>
+  <aside class="ss-nav-drawer ss-nav-drawer-v4" id="ssNavDrawer" aria-label="ម៉ឺនុយសំខាន់" aria-hidden="true">
+    <div class="ss-menu4-head">
+      <a class="ss-menu4-brand" href="{{ url_for('home') }}">
+        <img src="{{ url_for('static',filename='store-logo.jpg') }}" alt="សារ៉ា ស្ត័រ">
+        <span><b>សារ៉ា ស្ត័រ</b><small>ហាងបញ្ចូលហ្គេម និងសេវាកម្ម</small></span>
       </a>
-      <button class="ss-drawer-close" id="ssMenuClose" type="button" aria-label="បិទម៉ឺនុយ">×</button>
+      <button class="ss-menu4-close" id="ssMenuClose" type="button" aria-label="បិទម៉ឺនុយ">×</button>
     </div>
-
-    <div class="ss-drawer-scroll">
-      <section class="ss-drawer-hero">
-        <div class="ss-drawer-hero-glow"></div>
-        <span class="ss-drawer-eyebrow">សូមស្វាគមន៍មកកាន់សារ៉ា សេវាកម្ម</span>
-        <h2>ពិភពហ្គេមរបស់អ្នក នៅទីនេះតែមួយ</h2>
-        <p>បញ្ចូលហ្គេមរហ័ស ងាយស្រួល និងមានសុវត្ថិភាព</p>
-        <span class="ss-drawer-hero-spark">✦</span>
-      </section>
-
-      {% if signed_in_customer %}
-      <section class="ss-drawer-account-card">
-        <span class="ss-drawer-account-icon">◉</span>
-        <div class="ss-drawer-account-copy">
-          <small>សមតុល្យកាបូបរបស់អ្នក</small>
-          <strong>$ {{ '%.2f'|format(signed_in_customer.balance_usd|float) }}</strong>
+    <div class="ss-menu4-scroll">
+      <section class="ss-menu4-welcome">
+        <div class="ss-menu4-welcome-copy">
+          <span class="ss-menu4-kicker">សូមស្វាគមន៍</span>
+          <h2>សេវាកម្មហ្គេមរបស់អ្នក<br>នៅទីនេះតែមួយ</h2>
+          <p>រហ័ស • ងាយស្រួល • មានសុវត្ថិភាព</p>
         </div>
-        <a href="{{ url_for('customer.topup') }}" class="ss-drawer-deposit">＋ បញ្ចូលប្រាក់</a>
+        <div class="ss-menu4-welcome-art" aria-hidden="true">👋</div>
+      </section>
+      {% if signed_in_customer %}
+      <section class="ss-menu4-wallet">
+        <span class="ss-menu4-wallet-icon" aria-hidden="true">▣</span>
+        <span class="ss-menu4-wallet-copy"><small>សមតុល្យកាបូបរបស់អ្នក</small><strong>$ {{ '%.2f'|format(signed_in_customer.balance_usd|float) }}</strong></span>
+        <a class="ss-menu4-wallet-action" href="{{ url_for('customer.topup') }}">＋ បញ្ចូលប្រាក់</a>
       </section>
       {% else %}
-      <a class="ss-drawer-login-card" href="{{ url_for('customer.account') }}">
-        <span class="ss-drawer-login-icon">↗</span>
-        <span><b>ចូលគណនីរបស់អ្នក</b><small>គ្រប់គ្រងការបញ្ជាទិញ និងកាបូបប្រាក់</small></span>
-        <span class="ss-drawer-login-arrow">›</span>
+      <a class="ss-menu4-login" href="{{ url_for('customer.account') }}">
+        <span class="ss-menu4-login-icon" aria-hidden="true">♙</span>
+        <span class="ss-menu4-login-copy"><b>ចូលគណនីរបស់អ្នក</b><small>មើលការបញ្ជាទិញ និងគ្រប់គ្រងកាបូបប្រាក់</small></span>
+        <span class="ss-menu4-arrow" aria-hidden="true">›</span>
       </a>
       {% endif %}
-
-      <div class="ss-drawer-section-label"><span>ស្វែងរកសេវាកម្ម</span><i></i></div>
-      <nav class="ss-drawer-links ss-drawer-links-v3">
-        <a href="{{ url_for('home') }}"><span class="ss-drawer-icon">⌂</span><span class="ss-drawer-link-copy"><b>ទំព័រដើម</b></span><span class="ss-drawer-chevron">›</span></a>
-        <a href="{{ url_for('home') }}#ssx-services"><span class="ss-drawer-icon">🎮</span><span class="ss-drawer-link-copy"><b>ហ្គេម និងការបញ្ចូល</b></span><span class="ss-drawer-chevron">›</span></a>
-        <a href="{{ url_for('track') }}"><span class="ss-drawer-icon">▤</span><span class="ss-drawer-link-copy"><b>ពិនិត្យការបញ្ជាទិញ</b></span><span class="ss-drawer-chevron">›</span></a>
+      <div class="ss-menu4-section"><span>សេវាកម្មទូទៅ</span><i></i></div>
+      <nav class="ss-menu4-list" aria-label="សេវាកម្មទូទៅ">
+        <a href="{{ url_for('home') }}"><span class="ss-menu4-icon ss-menu4-blue" aria-hidden="true">⌂</span><span class="ss-menu4-label"><b>ទំព័រដើម</b><small>ត្រឡប់ទៅទំព័រដើម</small></span><span class="ss-menu4-arrow">›</span></a>
+        <a href="{{ url_for('home') }}#ssx-services"><span class="ss-menu4-icon ss-menu4-purple" aria-hidden="true">🎮</span><span class="ss-menu4-label"><b>ហ្គេម និងការបញ្ចូល</b><small>ជ្រើសរើសហ្គេម និងកញ្ចប់បញ្ចូល</small></span><span class="ss-menu4-arrow">›</span></a>
+        <a href="{{ url_for('track') }}"><span class="ss-menu4-icon ss-menu4-teal" aria-hidden="true">▤</span><span class="ss-menu4-label"><b>ពិនិត្យការបញ្ជាទិញ</b><small>តាមដានស្ថានភាពការបញ្ជាទិញ</small></span><span class="ss-menu4-arrow">›</span></a>
       </nav>
-
-      <div class="ss-drawer-section-label"><span>គណនីរបស់អ្នក</span><i></i></div>
-      <nav class="ss-drawer-links ss-drawer-links-v3">
-        <a href="{{ url_for('customer.account') }}"><span class="ss-drawer-icon">◉</span><span class="ss-drawer-link-copy"><b>គណនីអតិថិជន</b></span><span class="ss-drawer-chevron">›</span></a>
-        <a href="{{ url_for('customer.topup') }}"><span class="ss-drawer-icon">＋</span><span class="ss-drawer-link-copy"><b>បញ្ចូលទឹកប្រាក់</b></span><span class="ss-drawer-chevron">›</span></a>
-        <a href="{{ url_for('customer.leaderboard') }}"><span class="ss-drawer-icon">🏆</span><span class="ss-drawer-link-copy"><b>ចំណាត់ថ្នាក់អ្នកលេង</b></span><span class="ss-drawer-chevron">›</span></a>
-        <a href="{{ url_for('customer.search') }}"><span class="ss-drawer-icon">⌕</span><span class="ss-drawer-link-copy"><b>ស្វែងរក</b></span><span class="ss-drawer-chevron">›</span></a>
+      <div class="ss-menu4-section"><span>គណនី និងសកម្មភាព</span><i></i></div>
+      <nav class="ss-menu4-list" aria-label="គណនី និងសកម្មភាព">
+        <a href="{{ url_for('customer.account') }}"><span class="ss-menu4-icon ss-menu4-gold" aria-hidden="true">♙</span><span class="ss-menu4-label"><b>គណនីអតិថិជន</b><small>ព័ត៌មានគណនី និងសមតុល្យ</small></span><span class="ss-menu4-arrow">›</span></a>
+        <a href="{{ url_for('customer.topup') }}"><span class="ss-menu4-icon ss-menu4-orange" aria-hidden="true">＋</span><span class="ss-menu4-label"><b>បញ្ចូលទឹកប្រាក់</b><small>បន្ថែមប្រាក់ទៅក្នុងកាបូប</small></span><span class="ss-menu4-arrow">›</span></a>
+        <a href="{{ url_for('customer.leaderboard') }}"><span class="ss-menu4-icon ss-menu4-gold" aria-hidden="true">🏆</span><span class="ss-menu4-label"><b>ចំណាត់ថ្នាក់អ្នកលេង</b><small>មើលចំណាត់ថ្នាក់អ្នកលេង</small></span><span class="ss-menu4-arrow">›</span></a>
+        <a href="{{ url_for('customer.search') }}"><span class="ss-menu4-icon ss-menu4-cyan" aria-hidden="true">⌕</span><span class="ss-menu4-label"><b>ស្វែងរក</b><small>ស្វែងរកសេវាកម្មដែលអ្នកត្រូវការ</small></span><span class="ss-menu4-arrow">›</span></a>
       </nav>
-
-      <a class="ss-drawer-support-card" href="https://t.me/sarah168hd" target="_blank" rel="noopener">
-        <span class="ss-drawer-support-icon">✉</span>
-        <span><b>ត្រូវការជំនួយមែនទេ?</b><small>ជជែកជាមួយក្រុមជំនួយតាមតេឡេក្រាម</small></span>
-        <span class="ss-drawer-support-arrow">↗</span>
+      <a class="ss-menu4-support" href="https://t.me/sarah168hd" target="_blank" rel="noopener">
+        <span class="ss-menu4-support-icon" aria-hidden="true">✉</span>
+        <span><b>មជ្ឈមណ្ឌលជំនួយ</b><small>ជជែកជាមួយក្រុមជំនួយតាមតេឡេក្រាម</small></span>
+        <span class="ss-menu4-support-arrow">↗</span>
       </a>
-      <div class="ss-drawer-bottom-note">សារ៉ា ស្ត័រ <span>•</span> ហាងបញ្ចូលហ្គេម <span>•</span> កម្ពុជា</div>
+      <div class="ss-menu4-foot">សារ៉ា ស្ត័រ <span>•</span> ហាងបញ្ចូលហ្គេម <span>•</span> កម្ពុជា</div>
     </div>
   </aside>
   <div class="container flash-wrap">{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="notice {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}</div>
