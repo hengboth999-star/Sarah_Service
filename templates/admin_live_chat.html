@@ -6,6 +6,11 @@
     <div><a href="{{ url_for('admin') }}" class="ss-chat-back">← Admin Dashboard</a><h1>Customer Support</h1><p>Manage customer conversations in one place.</p></div>
     <div class="ss-chat-live-pill"><span></span><span id="ssChatConnection">LIVE · CONNECTING</span></div>
   </header>
+  <section class="ss-chat-overview" aria-label="Inbox overview">
+    <article class="ss-chat-stat-card"><span class="ss-chat-stat-icon">✉</span><div><small>TOTAL CONVERSATIONS</small><strong id="ssStatTotal">0</strong></div><span class="ss-chat-stat-note">All customers</span></article>
+    <article class="ss-chat-stat-card"><span class="ss-chat-stat-icon unread">●</span><div><small>UNREAD MESSAGES</small><strong id="ssStatUnread">0</strong></div><span class="ss-chat-stat-note">Needs attention</span></article>
+    <article class="ss-chat-stat-card"><span class="ss-chat-stat-icon open">◉</span><div><small>OPEN CHATS</small><strong id="ssStatOpen">0</strong></div><span class="ss-chat-stat-note">Ready to reply</span></article>
+  </section>
   <section class="ss-chat-workspace">
     <aside class="ss-chat-sidebar">
       <div class="ss-chat-sidebar-head"><div><h2>Inbox</h2><p id="ssChatInboxCount">Customer conversations</p></div><span class="ss-chat-sidebar-icon">✉</span></div>
@@ -94,6 +99,105 @@
 .ss-chat-loading{padding:20px;color:#92a095;font-size:12px;text-align:center}
 @media(max-width:760px){.ss-chat-workspace{grid-template-columns:260px minmax(0,1fr);height:calc(100dvh - 190px)}.ss-chat-main-head{padding:0 12px}.ss-chat-admin-log{padding:14px}}
 @media(max-width:580px){.ss-admin-chat-page{padding-top:14px}.ss-chat-page-heading h1{font-size:23px}.ss-chat-workspace{grid-template-columns:1fr;height:auto;max-height:none;min-height:0}.ss-chat-sidebar{height:270px;border-right:0;border-bottom:1px solid #e6eee7}.ss-chat-conversation-list{display:flex;overflow-x:auto;overflow-y:hidden;padding:0 8px 8px}.ss-chat-conversation{width:205px;min-width:205px;align-self:flex-start}.ss-chat-main{height:520px;min-height:520px}.ss-chat-main-head{height:66px;flex-basis:66px}.ss-chat-admin-row{max-width:88%}.ss-chat-quick-replies{flex-wrap:nowrap;overflow-x:auto}.ss-chat-quick-replies button{white-space:nowrap}}
+
+/* ===== Premium support inbox V3 ===== */
+.ss-admin-chat-page{max-width:1320px!important;padding:28px 0 48px!important;color:#173b29!important}
+.ss-chat-page-heading{align-items:center!important;margin-bottom:20px!important}
+.ss-chat-back{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;background:#e9f5eb;color:#286d42!important;font-size:10px!important;letter-spacing:.2px}
+.ss-chat-page-heading h1{font-size:32px!important;letter-spacing:-1.2px!important;margin:12px 0 5px!important;font-weight:900}
+.ss-chat-page-heading p{font-size:12px!important;color:#829487!important}
+.ss-chat-live-pill{padding:10px 15px!important;background:#fff!important;border-color:#dceee0!important;box-shadow:0 5px 16px #214c2b08;font-size:9px!important}
+.ss-chat-live-pill>span:first-child{animation:ssChatLivePulse 1.8s ease-in-out infinite}
+@keyframes ssChatLivePulse{0%,100%{box-shadow:0 0 0 3px #22b86a20}50%{box-shadow:0 0 0 7px #22b86a08}}
+.ss-chat-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0 0 17px}
+.ss-chat-stat-card{position:relative;display:flex;align-items:center;gap:13px;min-height:87px;padding:15px 17px;overflow:hidden;border:1px solid #e0eee3;border-radius:17px;background:linear-gradient(135deg,#fff 0%,#f6fcf7 100%);box-shadow:0 8px 22px #214c2b07}
+.ss-chat-stat-card:after{content:"";position:absolute;width:95px;height:95px;right:-35px;top:-48px;border-radius:50%;background:#e6f5e9}
+.ss-chat-stat-icon{position:relative;z-index:1;width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:#e5f3e8;color:#2c8150;font-size:18px}
+.ss-chat-stat-icon.unread{background:#fff3df;color:#d38a23;font-size:12px}
+.ss-chat-stat-icon.open{background:#e7f2ff;color:#3978c8;font-size:19px}
+.ss-chat-stat-card>div{position:relative;z-index:1;display:grid;gap:5px}
+.ss-chat-stat-card small{font-size:8px;font-weight:900;letter-spacing:1px;color:#8a9c8e}
+.ss-chat-stat-card strong{font-size:22px;line-height:1;color:#214d31;font-weight:900}
+.ss-chat-stat-note{position:relative;z-index:1;margin-left:auto;color:#8da092;font-size:9px;white-space:nowrap}
+.ss-chat-workspace{grid-template-columns:320px minmax(0,1fr)!important;height:min(720px,calc(100dvh - 250px))!important;min-height:560px!important;max-height:none!important;border:1px solid #dcebe0!important;border-radius:24px!important;box-shadow:0 22px 65px rgba(25,66,36,.11)!important;background:#fff!important}
+.ss-chat-sidebar{background:linear-gradient(180deg,#173e2b 0%,#123522 100%)!important;border-right:0!important;color:#fff!important}
+.ss-chat-sidebar-head{padding:22px 19px 16px!important}
+.ss-chat-sidebar-head h2{font-size:20px!important;color:#fff!important;letter-spacing:-.5px}
+.ss-chat-sidebar-head p{color:#a9c5b0!important;font-size:10px!important}
+.ss-chat-sidebar-icon{background:#ffffff17!important;color:#b9e9c5!important;border:1px solid #ffffff1a}
+.ss-chat-search{margin:0 14px 14px!important;background:#ffffff12!important;border-color:#ffffff20!important;color:#b9d3bf!important;border-radius:13px!important}
+.ss-chat-search input{color:#fff!important;font-size:11px!important}
+.ss-chat-search input::placeholder{color:#b5c9b9!important}
+.ss-chat-filters{padding:0 13px 15px!important;gap:4px!important}
+.ss-chat-filters button{background:#ffffff0d!important;color:#b8cdbd!important;border-color:#ffffff12!important;padding:8px 9px!important;border-radius:9px!important}
+.ss-chat-filters button.active{background:#dff3e4!important;color:#205d36!important;border-color:#dff3e4!important}
+.ss-chat-list-caption{color:#9bb9a3!important;padding:0 17px 10px!important}
+#ssChatUnreadTotal{color:#a7e8b8!important}
+.ss-chat-conversation-list{padding:0 8px 12px!important}
+.ss-chat-conversation{color:#eaf6ed!important;border-radius:14px!important;padding:12px 10px!important;margin:3px 0!important}
+.ss-chat-conversation:hover{background:#ffffff10!important}
+.ss-chat-conversation.active{background:linear-gradient(100deg,#ffffff20,#ffffff0d)!important;box-shadow:inset 3px 0 #8fe0a4}
+.ss-chat-list-avatar{background:linear-gradient(145deg,#d8f0df,#a9d8b5)!important;color:#205d36!important}
+.ss-chat-list-top strong{color:#f2fbf4!important;font-size:11px!important}
+.ss-chat-list-top time{color:#a8c0ae!important}
+.ss-chat-list-preview{color:#b0c8b6!important;font-size:9px!important}
+.ss-chat-unread{background:#f4c66e!important;color:#49320b!important}
+.ss-chat-sidebar-foot{border-color:#ffffff18!important;color:#a8c5af!important;background:#102f20}
+.ss-chat-main{background:#f6faf6!important}
+.ss-chat-main-head{height:82px!important;flex-basis:82px!important;padding:0 22px!important;background:rgba(255,255,255,.96)!important;border-bottom-color:#e4eee6!important}
+.ss-chat-contact-avatar{width:46px!important;height:46px!important;background:linear-gradient(145deg,#d9f0df,#a9d9b6)!important;color:#205d36!important;box-shadow:0 4px 12px #286b4318}
+.ss-chat-contact-copy h2{font-size:14px!important;font-weight:850!important;color:#21432d}
+.ss-chat-contact-copy p{font-size:10px!important}
+.ss-chat-close-button{padding:10px 14px!important;border-radius:11px!important;background:#fff!important;color:#a34d4d!important;border-color:#f0dede!important}
+.ss-chat-close-button:not(:disabled):hover{background:#fff3f2!important;border-color:#edc8c5!important}
+.ss-chat-admin-log{padding:25px clamp(16px,4vw,42px)!important;gap:14px!important;background-color:#f6faf6!important;background-image:radial-gradient(#d7e8da .75px,transparent .75px)!important;background-size:20px 20px!important}
+.ss-chat-start{padding:32px 25px;border:1px solid #e1eee4;border-radius:22px;background:#ffffffd9;box-shadow:0 10px 30px #214c2b08}
+.ss-chat-start span{width:64px;height:64px;display:grid;place-items:center;margin:0 auto 15px;border-radius:21px;background:linear-gradient(145deg,#e4f4e7,#f3faf4);font-size:29px}
+.ss-chat-start strong{font-size:15px!important;color:#244d32!important}
+.ss-chat-start p{font-size:11px!important;color:#87998c!important}
+.ss-chat-admin-row{max-width:70%!important;gap:5px!important}
+.ss-chat-admin-bubble{padding:12px 16px!important;border-radius:18px!important;font-size:12px!important;line-height:1.7!important;box-shadow:0 5px 16px #1b472508!important}
+.ss-chat-admin-row.customer .ss-chat-admin-bubble{border-color:#e5eee6!important;background:#fff!important;border-bottom-left-radius:5px!important}
+.ss-chat-admin-row.admin .ss-chat-admin-bubble{background:linear-gradient(135deg,#348c51,#246f40)!important;border-bottom-right-radius:5px!important}
+.ss-chat-admin-meta{font-size:9px!important;color:#94a296!important}
+.ss-chat-composer-wrap{padding:13px 20px 10px!important;border-top-color:#e4eee6!important;background:#fff!important}
+.ss-chat-quick-replies{gap:7px!important;margin-bottom:11px!important}
+.ss-chat-quick-replies>span{font-size:9px!important;letter-spacing:.3px}
+.ss-chat-quick-replies button{padding:7px 11px!important;border-color:#dcebe0!important;background:#f5faf6!important;color:#34764a!important;border-radius:999px!important;transition:all .18s}
+.ss-chat-quick-replies button:hover{background:#e8f6eb!important;border-color:#b9dfc2!important;transform:translateY(-1px)}
+.ss-chat-admin-composer{gap:10px!important}
+.ss-chat-admin-composer textarea{min-height:48px!important;padding:13px 16px!important;border-radius:15px!important;border-color:#dce9df!important;background:#fbfefb!important;font-size:12px!important}
+.ss-chat-admin-composer button{width:48px!important;height:48px!important;border-radius:15px!important;background:linear-gradient(145deg,#3b995b,#246e40)!important;box-shadow:0 7px 18px #287b4828!important}
+.ss-chat-composer-hint{font-size:8px!important;color:#9aa99d!important;padding-top:8px!important}
+.ss-chat-error{padding:0 20px 10px!important}
+@media(max-width:760px){
+ .ss-chat-workspace{grid-template-columns:275px minmax(0,1fr)!important;height:calc(100dvh - 290px)!important;min-height:500px!important}
+ .ss-chat-stat-note{display:none}
+}
+@media(max-width:580px){
+ .ss-chat-overview{gap:7px!important;margin-bottom:11px!important}
+ .ss-chat-stat-card{min-height:74px;padding:10px 8px!important;gap:7px!important;border-radius:13px!important;flex-wrap:wrap}
+ .ss-chat-stat-icon{width:30px;height:30px;border-radius:10px;font-size:13px}
+ .ss-chat-stat-card small{font-size:6px;letter-spacing:.45px}
+ .ss-chat-stat-card strong{font-size:18px}
+ .ss-chat-stat-note{display:none}
+ .ss-chat-workspace{display:flex!important;flex-direction:column!important;height:auto!important;min-height:0!important;border-radius:19px!important}
+ .ss-chat-sidebar{height:245px!important;min-height:245px!important}
+ .ss-chat-sidebar-head{padding:15px 15px 11px!important}
+ .ss-chat-sidebar-head h2{font-size:17px!important}
+ .ss-chat-sidebar-icon{width:32px;height:32px}
+ .ss-chat-conversation-list{display:flex!important;overflow-x:auto!important;overflow-y:hidden!important;padding:0 8px 8px!important}
+ .ss-chat-conversation{width:195px!important;min-width:195px!important;align-self:flex-start}
+ .ss-chat-main{height:510px!important;min-height:510px!important}
+ .ss-chat-main-head{height:68px!important;flex-basis:68px!important;padding:0 13px!important}
+ .ss-chat-admin-log{padding:15px 12px!important}
+ .ss-chat-admin-row{max-width:88%!important}
+ .ss-chat-composer-wrap{padding:10px 11px 8px!important}
+ .ss-chat-quick-replies{overflow-x:auto!important;flex-wrap:nowrap!important}
+ .ss-chat-quick-replies button{white-space:nowrap!important}
+ .ss-chat-composer-hint span:last-child{display:none}
+}
+
 </style>
 <script>
 (() => {
@@ -162,6 +266,9 @@
       document.getElementById('ssChatInboxCount').textContent=conversations.length+' conversations';
       document.getElementById('ssFilterAll').textContent=conversations.length;
       document.getElementById('ssFilterUnread').textContent=unread;
+      document.getElementById('ssStatTotal').textContent=conversations.length;
+      document.getElementById('ssStatUnread').textContent=unread;
+      document.getElementById('ssStatOpen').textContent=conversations.filter(item=>String(item.status||'OPEN').toUpperCase()!=='CLOSED').length;
       renderList();
       if(activeId){const active=conversations.find(item=>Number(item.id)===activeId);if(active){activeStatus.textContent=(active.status==='CLOSED'?'Conversation closed':'Customer · Support conversation');close.disabled=active.status==='CLOSED';await loadMessages();}}
       connection.textContent='LIVE · CONNECTED';connection.style.color='#197443';
