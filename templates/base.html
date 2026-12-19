@@ -114,6 +114,13 @@
     });
     drawer.querySelectorAll('a').forEach((link) => {
       link.addEventListener('click', () => setOpen(false));
+      try {
+        const target = new URL(link.href, window.location.href);
+        const current = new URL(window.location.href);
+        if (target.origin === current.origin && target.pathname === current.pathname && target.hash === current.hash && !link.target) {
+          link.setAttribute('aria-current', 'page');
+        }
+      } catch (_) {}
     });
   })();
   </script>
