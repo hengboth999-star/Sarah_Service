@@ -28,32 +28,63 @@
 
   </div></header>
   <div class="ss-drawer-backdrop" id="ssDrawerBackdrop" hidden></div>
-  <aside class="ss-nav-drawer" id="ssNavDrawer" aria-label="Main navigation" aria-hidden="true">
+  <aside class="ss-nav-drawer ss-nav-drawer-v3" id="ssNavDrawer" aria-label="Main navigation" aria-hidden="true">
     <div class="ss-drawer-head">
-      <a class="ss-drawer-brand" href="{{ url_for('home') }}"><img src="{{ url_for('static',filename='store-logo.jpg') }}" alt=""><span>SARAH STORE<small>GAME TOP-UP STORE</small></span></a>
+      <a class="ss-drawer-brand" href="{{ url_for('home') }}">
+        <img src="{{ url_for('static',filename='store-logo.jpg') }}" alt="SARAH STORE">
+        <span><b>SARAH STORE</b><small>OFFICIAL GAME TOP-UP STORE</small></span>
+      </a>
       <button class="ss-drawer-close" id="ssMenuClose" type="button" aria-label="Close navigation menu">×</button>
     </div>
-    {% if signed_in_customer %}
-    <section class="ss-drawer-welcome" style="margin-bottom:14px">
-      <strong>{% if session.get('language')=='en' %}Wallet Balance{% else %}សមតុល្យកាបូប{% endif %}</strong>
-      <small style="display:block;margin:6px 0 12px">USD {{ '%.2f'|format(signed_in_customer.balance_usd|float) }}</small>
-      <a class="btn full" href="{{ url_for('customer.topup') }}">{% if session.get('language')=='en' %}＋ Deposit{% else %}＋ បញ្ចូលទឹកប្រាក់{% endif %}</a>
-    </section>
-    {% else %}
-    <div style="margin:0 0 14px"><a class="btn full" href="{{ url_for('customer.account') }}">{% if session.get('language')=='en' %}Log in ↗{% else %}ចូលគណនី ↗{% endif %}</a></div>
-    {% endif %}
-    <div class="ss-drawer-welcome"><strong>សូមស្វាគមន៍!</strong><small>Welcome to SARAH SERVICE</small></div>
-    <nav class="ss-drawer-links">
-      <a href="{{ url_for('home') }}"><span>⌂</span> {% if session.get('language')=='en' %}Home{% else %}ទំព័រដើម{% endif %} <small>Home</small></a>
-      <a href="{{ url_for('home') }}#ssx-services"><span>🎮</span> ហ្គេម <small>Games</small></a>
-      <a href="{{ url_for('track') }}"><span>▤</span> {% if session.get('language')=='en' %}Check Order{% else %}ពិនិត្យការបញ្ជាទិញ{% endif %} <small>Check Order</small></a>
-      <a href="{{ url_for('customer.account') }}"><span>◉</span> {% if session.get('language')=='en' %}My Account / Orders{% else %}គណនី / ការបញ្ជាទិញ{% endif %} <small>Customer Account</small></a>
-      <a href="{{ url_for('customer.topup') }}"><span>＋</span> {% if session.get('language')=='en' %}Top Up Balance{% else %}បញ្ចូលទឹកប្រាក់{% endif %} <small>Top Up Balance</small></a>
-      <a href="{{ url_for('customer.leaderboard') }}"><span>🏆</span> ចំណាត់ថ្នាក់ <small>Leaderboard</small></a>
-      <a href="{{ url_for('customer.search') }}"><span>⌕</span> ស្វែងរក <small>Search</small></a>
-      <a href="https://t.me/sarah168hd" target="_blank" rel="noopener"><span>✉</span> មជ្ឈមណ្ឌលជំនួយ <small>Help Center</small></a>
-    </nav>
-    <div class="ss-drawer-footer"><span>Need help?</span><a href="https://t.me/sarah168hd" target="_blank" rel="noopener">Telegram Support ↗</a></div>
+
+    <div class="ss-drawer-scroll">
+      <section class="ss-drawer-hero">
+        <div class="ss-drawer-hero-glow"></div>
+        <span class="ss-drawer-eyebrow">WELCOME TO SARAH SERVICE</span>
+        <h2>{% if session.get('language')=='en' %}Your gaming world,<br>all in one place.{% else %}សូមស្វាគមន៍មកកាន់ SARAH SERVICE{% endif %}</h2>
+        <p>{% if session.get('language')=='en' %}Fast · Simple · Secure top-ups{% else %}បញ្ចូលហ្គេមរហ័ស ងាយស្រួល និងមានសុវត្ថិភាព{% endif %}</p>
+        <span class="ss-drawer-hero-spark">✦</span>
+      </section>
+
+      {% if signed_in_customer %}
+      <section class="ss-drawer-account-card">
+        <span class="ss-drawer-account-icon">◉</span>
+        <div class="ss-drawer-account-copy">
+          <small>{% if session.get('language')=='en' %}YOUR WALLET BALANCE{% else %}សមតុល្យកាបូបរបស់អ្នក{% endif %}</small>
+          <strong>USD {{ '%.2f'|format(signed_in_customer.balance_usd|float) }}</strong>
+        </div>
+        <a href="{{ url_for('customer.topup') }}" class="ss-drawer-deposit">{% if session.get('language')=='en' %}＋ Add funds{% else %}＋ បញ្ចូលប្រាក់{% endif %}</a>
+      </section>
+      {% else %}
+      <a class="ss-drawer-login-card" href="{{ url_for('customer.account') }}">
+        <span class="ss-drawer-login-icon">↗</span>
+        <span><b>{% if session.get('language')=='en' %}Sign in to your account{% else %}ចូលគណនីរបស់អ្នក{% endif %}</b><small>{% if session.get('language')=='en' %}Manage orders and wallet in one place{% else %}គ្រប់គ្រងការបញ្ជាទិញ និងកាបូបរបស់អ្នក{% endif %}</small></span>
+        <span class="ss-drawer-login-arrow">›</span>
+      </a>
+      {% endif %}
+
+      <div class="ss-drawer-section-label"><span>{% if session.get('language')=='en' %}EXPLORE{% else %}ស្វែងរកសេវាកម្ម{% endif %}</span><i></i></div>
+      <nav class="ss-drawer-links ss-drawer-links-v3">
+        <a href="{{ url_for('home') }}"><span class="ss-drawer-icon">⌂</span><span class="ss-drawer-link-copy"><b>{% if session.get('language')=='en' %}Home{% else %}ទំព័រដើម{% endif %}</b><small>Home</small></span><span class="ss-drawer-chevron">›</span></a>
+        <a href="{{ url_for('home') }}#ssx-services"><span class="ss-drawer-icon">🎮</span><span class="ss-drawer-link-copy"><b>{% if session.get('language')=='en' %}Games & Top-ups{% else %}ហ្គេម និងការបញ្ចូល{% endif %}</b><small>Games & Packages</small></span><span class="ss-drawer-chevron">›</span></a>
+        <a href="{{ url_for('track') }}"><span class="ss-drawer-icon">▤</span><span class="ss-drawer-link-copy"><b>{% if session.get('language')=='en' %}Check Order{% else %}ពិនិត្យការបញ្ជាទិញ{% endif %}</b><small>Order Tracking</small></span><span class="ss-drawer-chevron">›</span></a>
+      </nav>
+
+      <div class="ss-drawer-section-label"><span>{% if session.get('language')=='en' %}YOUR ACCOUNT{% else %}គណនីរបស់អ្នក{% endif %}</span><i></i></div>
+      <nav class="ss-drawer-links ss-drawer-links-v3">
+        <a href="{{ url_for('customer.account') }}"><span class="ss-drawer-icon">◉</span><span class="ss-drawer-link-copy"><b>{% if session.get('language')=='en' %}Customer Account{% else %}គណនីអតិថិជន{% endif %}</b><small>Account & Order History</small></span><span class="ss-drawer-chevron">›</span></a>
+        <a href="{{ url_for('customer.topup') }}"><span class="ss-drawer-icon">＋</span><span class="ss-drawer-link-copy"><b>{% if session.get('language')=='en' %}Top Up Balance{% else %}បញ្ចូលទឹកប្រាក់{% endif %}</b><small>Wallet Deposit</small></span><span class="ss-drawer-chevron">›</span></a>
+        <a href="{{ url_for('customer.leaderboard') }}"><span class="ss-drawer-icon">🏆</span><span class="ss-drawer-link-copy"><b>{% if session.get('language')=='en' %}Leaderboard{% else %}ចំណាត់ថ្នាក់អ្នកលេង{% endif %}</b><small>Top Customers</small></span><span class="ss-drawer-chevron">›</span></a>
+        <a href="{{ url_for('customer.search') }}"><span class="ss-drawer-icon">⌕</span><span class="ss-drawer-link-copy"><b>{% if session.get('language')=='en' %}Search{% else %}ស្វែងរក{% endif %}</b><small>Find games and services</small></span><span class="ss-drawer-chevron">›</span></a>
+      </nav>
+
+      <a class="ss-drawer-support-card" href="https://t.me/sarah168hd" target="_blank" rel="noopener">
+        <span class="ss-drawer-support-icon">✉</span>
+        <span><b>{% if session.get('language')=='en' %}Need a hand?{% else %}ត្រូវការជំនួយមែនទេ?{% endif %}</b><small>Chat with our support team on Telegram</small></span>
+        <span class="ss-drawer-support-arrow">↗</span>
+      </a>
+      <div class="ss-drawer-bottom-note">SARAH STORE <span>•</span> GAME TOP-UP STORE <span>•</span> CAMBODIA</div>
+    </div>
   </aside>
   <div class="container flash-wrap">{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="notice {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}</div>
   <main>{% block content %}{% endblock %}</main>
