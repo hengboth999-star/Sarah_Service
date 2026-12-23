@@ -1187,3 +1187,70 @@ th { background: #edf7ee !important; color: #55735d !important; }
     font-size:13px!important;
   }
 }
+
+
+/* ===== Tap feedback for product and package selection ===== */
+.package{
+  overflow:hidden;
+  transform:translateZ(0);
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),border-color .22s ease,background .22s ease,box-shadow .22s ease!important;
+}
+.package:active{transform:scale(.96)!important}
+.package.selected{
+  position:relative;
+  border-color:#348653!important;
+  background:linear-gradient(145deg,#f7fff8,#dff1e3)!important;
+  box-shadow:0 0 0 2px rgba(52,134,83,.13),0 9px 20px rgba(34,104,58,.14)!important;
+  animation:ss-package-select .34s cubic-bezier(.2,.8,.2,1) both;
+}
+.package.selected::after{
+  content:"";
+  position:absolute;inset:0;border-radius:inherit;
+  background:radial-gradient(circle at center,rgba(91,181,112,.22),transparent 68%);
+  pointer-events:none;
+  animation:ss-package-ripple .48s ease-out both;
+}
+.package.selected .coin{animation:ss-package-icon .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ss-package-select{
+  0%{transform:scale(.94)}
+  65%{transform:scale(1.025)}
+  100%{transform:scale(1)}
+}
+@keyframes ss-package-ripple{
+  0%{opacity:.9;transform:scale(.72)}
+  100%{opacity:0;transform:scale(1.18)}
+}
+@keyframes ss-package-icon{
+  0%{transform:scale(.82) rotate(-9deg)}
+  65%{transform:scale(1.16) rotate(5deg)}
+  100%{transform:scale(1) rotate(0)}
+}
+.ssx-service-card,.game-card{
+  -webkit-tap-highlight-color:transparent;
+  transform-origin:center;
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease,border-color .22s ease!important;
+}
+.ssx-service-card:active,.game-card:active{
+  transform:scale(.975)!important;
+  box-shadow:0 5px 18px rgba(35,90,53,.16)!important;
+}
+.ssx-service-card:focus-visible,.game-card:focus-visible,.package:focus-within{
+  outline:3px solid rgba(52,134,83,.42)!important;
+  outline-offset:3px;
+}
+.ssx-service-card:active .ssx-service-mark,.game-card:active .game-icon{
+  transform:scale(1.06);
+  transition:transform .22s ease;
+}
+.summary-total strong{transition:transform .2s ease,color .2s ease}
+.summary-total strong.ss-price-pop{animation:ss-price-pop .34s ease}
+@keyframes ss-price-pop{
+  0%{transform:scale(.88);opacity:.65}
+  65%{transform:scale(1.1);opacity:1}
+  100%{transform:scale(1)}
+}
+@media(prefers-reduced-motion:reduce){
+  .package,.ssx-service-card,.game-card,.summary-total strong{animation:none!important;transition:none!important}
+  .package.selected .coin{animation:none!important}
+}
