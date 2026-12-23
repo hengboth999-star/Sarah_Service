@@ -430,7 +430,7 @@ def register_buysellrobux(app, db_path, telegram_notify):
                     except Exception:
                         current_app.logger.exception("Customer Telegram delivery notification failed for %s", code)
         if status == "delivered" and final:
-            customer_message = "Robux delivered successfully."
+            customer_message = "Robux has been Delivered / Robux បានផ្ញើរួចរាល់."
         elif status in ("partly_delivered", "not_delivered", "FAILED"):
             customer_message = "There is a supplier issue. SARAH SERVICE has been notified and will review your order."
         elif status == "checking":
