@@ -27,7 +27,11 @@ function updatePackage(){
   if(!selected)return;
   cards.forEach(card=>card.classList.toggle('selected',card.contains(selected)));
   document.getElementById('sumAmount').textContent=selected.dataset.name;
-  document.getElementById('sumPrice').textContent='$'+selected.dataset.price;
+  const price=document.getElementById('sumPrice');
+  price.textContent=String.fromCharCode(36)+selected.dataset.price;
+  price.classList.remove('ss-price-pop');
+  void price.offsetWidth;
+  price.classList.add('ss-price-pop');
 }
 cards.forEach(card=>card.querySelector('input').addEventListener('change',()=>{
   updatePackage();
