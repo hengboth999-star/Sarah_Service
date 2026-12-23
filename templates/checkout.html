@@ -3,17 +3,29 @@
 
 {% block content %}
 <style>
-.payment-method-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:10px}
-.payment-option{position:relative;overflow:hidden;display:flex;align-items:center;gap:13px;padding:17px;border:1.5px solid var(--line);border-radius:18px;background:var(--surface,#fff);cursor:pointer;transition:border-color .22s,box-shadow .25s,transform .22s,background .22s}.payment-option:active{transform:scale(.985)}.payment-option.selected{animation:paymentSelectPop .32s ease-out}.payment-option.selected .payment-option-icon{animation:paymentIconBounce .42s ease-out}@keyframes paymentSelectPop{0%{transform:scale(.985)}65%{transform:scale(1.012)}100%{transform:scale(1)}}@keyframes paymentIconBounce{0%{transform:scale(.85) rotate(-7deg)}65%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1) rotate(0)}}@media(prefers-reduced-motion:reduce){.payment-option,.payment-option.selected,.payment-option.selected .payment-option-icon{animation:none;transition:none}}
-.payment-option:hover{transform:translateY(-1px);border-color:var(--primary,#3978db)}
-.payment-option.selected{border-color:var(--primary,#3978db);box-shadow:0 0 0 3px rgba(55,120,219,.12);background:rgba(55,120,219,.045)}
-.payment-option input{accent-color:var(--primary,#3978db);width:18px;height:18px;flex:0 0 auto}
-.payment-option-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:#eaf2ff;color:#2162bd;font-size:25px;font-weight:800;flex:0 0 auto}
-.payment-option-copy{display:flex;flex-direction:column;gap:4px;flex:1}
-.payment-option-copy b{font-size:16px}
-.payment-option-copy small{color:var(--muted);font-size:12px}
-.payment-option-check{display:none;color:#2162bd;font-weight:900;font-size:19px}
-.payment-option.selected .payment-option-check{display:block}
+
+.payment-method-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:12px}
+.payment-option{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:15px;min-height:112px;padding:19px 20px;border:1.5px solid #cbdccd;border-radius:22px;background:linear-gradient(135deg,#fff 0%,#f7fcf7 100%);cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 5px 16px rgba(35,82,47,.045);transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,box-shadow .25s,background .25s}
+.payment-option:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.8) 48%,transparent 76%);transform:translateX(-130%);transition:transform .7s ease}
+.payment-option:hover:before{transform:translateX(130%)}
+.payment-option:hover{transform:translateY(-3px);border-color:#8bb99a;box-shadow:0 10px 24px rgba(35,82,47,.10)}
+.payment-option:active{transform:scale(.985)}
+.payment-option.selected{border:2px solid #328653;background:linear-gradient(125deg,#f5fff6 0%,#e8f5eb 55%,#f8fff8 100%);box-shadow:0 0 0 4px rgba(50,134,83,.10),0 12px 27px rgba(35,82,47,.12);animation:payCardPop .38s cubic-bezier(.2,.8,.2,1)}
+.payment-option input{appearance:none;-webkit-appearance:none;position:relative;order:3;margin-left:auto;width:25px;height:25px;flex:0 0 25px;border:2px solid #a9b9ac;border-radius:50%;background:#fff;cursor:pointer;transition:all .22s ease}
+.payment-option input:checked{border-color:#328653;background:#328653;box-shadow:0 0 0 4px rgba(50,134,83,.12)}
+.payment-option input:checked:after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg);animation:payTick .22s ease-out}
+.payment-option-icon{width:58px;height:58px;display:grid;place-items:center;border-radius:18px;flex:0 0 58px;background:linear-gradient(145deg,#e9f4ff,#d8e9ff);color:#2162bd;font-size:28px;font-weight:900;box-shadow:inset 0 1px 0 #fff,0 5px 12px rgba(44,99,164,.08);transition:transform .3s ease,box-shadow .3s ease}
+.payment-option-copy{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+.payment-option-copy b{font-size:17px;line-height:1.2;font-weight:950;color:#183b27}
+.payment-option-copy small{color:#718174;font-size:12px;line-height:1.5}
+.payment-option-check{display:none}
+.payment-option.selected .payment-option-icon{transform:rotate(-5deg) scale(1.06);box-shadow:0 7px 16px rgba(44,99,164,.15);animation:payIconBounce .48s ease-out}
+.payment-option:focus-within{outline:3px solid rgba(50,134,83,.22);outline-offset:3px}
+@keyframes payCardPop{0%{transform:scale(.975)}65%{transform:scale(1.012)}100%{transform:scale(1)}}
+@keyframes payIconBounce{0%{transform:scale(.82) rotate(-12deg)}65%{transform:scale(1.13) rotate(5deg)}100%{transform:scale(1.06) rotate(-5deg)}}
+@keyframes payTick{from{opacity:0;transform:rotate(45deg) scale(.5)}to{opacity:1;transform:rotate(45deg) scale(1)}}
+@media(max-width:520px){.payment-option{min-height:100px;padding:15px 14px;gap:12px;border-radius:19px}.payment-option-icon{width:51px;height:51px;flex-basis:51px;border-radius:16px;font-size:25px}.payment-option-copy b{font-size:15px}.payment-option-copy small{font-size:11px}.payment-option input{width:23px;height:23px;flex-basis:23px}}
+@media(prefers-reduced-motion:reduce){.payment-option,.payment-option:before,.payment-option-icon,.payment-option input{animation:none!important;transition:none!important}.payment-option:hover{transform:none}}
 </style>
 <div class="container">
   <div class="page-title">
