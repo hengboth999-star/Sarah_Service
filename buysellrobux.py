@@ -415,8 +415,22 @@ def register_buysellrobux(app, db_path, telegram_notify):
 
         status = str(order["buysell_status"] or "NOT_STARTED")
         final = bool(order["buysell_final"])
+        if status == "delivered" and final and order["telegram_chat_id"]:
+            with _db(db_path) as notify_con:
+                notify_con.execute("BEGIN IMMEDIATE")
+                row = notify_con.execute("SELECT telegram_delivery_notified FROM orders WHERE order_code=?", (code,)).fetchone()
+                send_delivery = bool(row and not row["telegram_delivery_notified"])
+                if send_delivery: notify_con.execute("UPDATE orders SET telegram_delivery_notified=1 WHERE order_code=? AND telegram_delivery_notified=0", (code,))
+            if send_delivery:
+                sender = current_app.extensions.get("customer_telegram_send")
+                if callable(sender):
+                    try:
+                        sender(order["telegram_chat_id"], "✅ Robux has been Delivered / Robux បានផ្ញើរួចរាល់.")
+                        sender(order["telegram_chat_id"], "🙏 Thank you for using our service.")
+                    except Exception:
+                        current_app.logger.exception("Customer Telegram delivery notification failed for %s", code)
         if status == "delivered" and final:
-            customer_message = "Robux delivered successfully."
+            customer_message = "Robux has been Delivered / Robux បានផ្ញើរួចរាល់."
         elif status in ("partly_delivered", "not_delivered", "FAILED"):
             customer_message = "There is a supplier issue. SARAH SERVICE has been notified and will review your order."
         elif status == "checking":
