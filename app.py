@@ -1526,6 +1526,7 @@ def create_order():
                     prefill_customer=request.form.get("customer_name", "").strip(),
                     prefill_username=request.form.get("checked_username", "").strip() or request.form.get("game_username", "").strip(),
                     prefill_contact=request.form.get("contact", "").strip(),
+                    telegram_token=telegram_token,
                     wallet_insufficient=True
                 )
 
