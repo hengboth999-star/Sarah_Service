@@ -53,6 +53,10 @@ cards.forEach(card=>card.querySelector('input').addEventListener('change',()=>{
   if(checked&&next){
     checked.value='';
     next.disabled=true;
+    const confirmation=document.getElementById('parentalConfirmation');
+    if(confirmation)confirmation.value='';
+    const modal=document.getElementById('parentalConfirmModal');
+    if(modal)modal.hidden=true;
     if(box){box.hidden=true;box.textContent='';}
   }
 }));
