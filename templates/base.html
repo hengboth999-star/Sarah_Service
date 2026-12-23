@@ -52,7 +52,7 @@
           {% if signed_in_customer %}
           <a class="ss-menu4-welcome-action" href="{{ url_for('customer.topup') }}">＋ ដាក់ប្រាក់</a>
           {% else %}
-          <a class="ss-menu4-welcome-action ss-menu4-login-action" href="{{ url_for('customer.account') }}">♙ ចូល</a>
+          <a class="ss-menu4-welcome-action ss-menu4-login-action" href="{{ url_for('customer.account', next=request.full_path) }}">♙ ចូល</a>
           {% endif %}
         </div>
       </section>
