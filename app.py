@@ -229,6 +229,29 @@ def init_db():
                 (package_migration_key, NOW())
             )
 
+        # One-time Roblox price update: 1,000 Robux = $7.50.
+        # Apply the same proportional rate to every currently active package.
+        robux_price_migration_key = "roblox_price_rate_1000_750_20261223"
+        price_migrated = con.execute(
+            "SELECT value FROM settings WHERE key=?", (robux_price_migration_key,)
+        ).fetchone()
+        if not price_migrated:
+            active_robux_packages = con.execute(
+                "SELECT id,amount FROM packages WHERE game_id=? AND active=1",
+                (roblox_id,)
+            ).fetchall()
+            for package in active_robux_packages:
+                amount = int(package["amount"])
+                price_cents = (amount * 3 + 2) // 4
+                con.execute(
+                    "UPDATE packages SET price=? WHERE id=?",
+                    (price_cents / 100, package["id"])
+                )
+            con.execute(
+                "INSERT INTO settings(key,value) VALUES(?,?)",
+                (robux_price_migration_key, NOW())
+            )
+
         for g in con.execute("SELECT id FROM games").fetchall():
             initial = 500 if con.execute(
                 "SELECT slug FROM games WHERE id=?", (g["id"],)
