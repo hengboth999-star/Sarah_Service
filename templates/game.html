@@ -8,6 +8,18 @@
 <div class="field"><label>Roblox Username</label><input id="robloxUsername" placeholder="ឧ. Player123" maxlength="20" autocomplete="off"><button class="btn btn-soft" type="button" id="checkRoblox">ពិនិត្យ Username</button></div>
 <div id="robloxResult" class="hint" hidden></div>
 <input type="hidden" name="checked_username" id="checkedUsername">
+<input type="hidden" name="parental_confirmation" id="parentalConfirmation" value=""> 
+<div id="parentalConfirmModal" class="ss-parental-overlay" hidden>
+  <div class="ss-parental-modal" role="dialog" aria-modal="true" aria-labelledby="parentalModalTitle">
+    <h3 id="parentalModalTitle">សូមបញ្ជាក់ការកំណត់ Roblox</h3>
+    <p>តើគណនី Roblox របស់អ្នកមាន Roblox Kids / Select ឬ Parental Restrictions ដែរឬទេ?</p>
+    <div class="ss-parental-actions">
+      <button type="button" id="parentalYes" class="btn btn-soft">មាន</button>
+      <button type="button" id="parentalNo" class="btn">មិនមាន</button>
+    </div>
+    <p id="parentalBlockedMessage" class="ss-parental-blocked" hidden>មិនអាចដាក់ Robux បានទេ<br><small>ដោះ Select ចេញ</small></p>
+  </div>
+</div>
 <div class="step-title"><span class="step-num">3</span> បន្តទៅការទូទាត់</div>
 <p class="hint">បន្ទាប់ពីពិនិត្យ Username ជោគជ័យ អ្នកអាចបន្តទៅជ្រើសរើសវិធីបង់ប្រាក់។ មិនចាំបាច់បញ្ចូលឈ្មោះ ឬលេខទូរស័ព្ទទេ។</p>
 <button class="btn full" type="submit" id="continueToCheckout" disabled>បន្តទៅការទូទាត់ →</button>
@@ -52,6 +64,8 @@ if(check){
   const form=check.closest('form');
   usernameInput.addEventListener('input',()=>{
     checkedInput.value='';
+    document.getElementById('parentalConfirmation').value='';
+    document.getElementById('parentalConfirmModal').hidden=true;
     continueButton.disabled=true;
   });
   check.addEventListener('click',async()=>{
@@ -82,14 +96,32 @@ if(check){
         box.appendChild(image);
       }
       checkedInput.value=data.name;
-      continueButton.disabled=false;
+      document.getElementById('parentalConfirmation').value='';
+      document.getElementById('parentalBlockedMessage').hidden=true;
+      document.getElementById('parentalConfirmModal').hidden=false;
+      continueButton.disabled=true;
     }catch(error){
       box.textContent='មានបញ្ហាក្នុងការពិនិត្យ។';
     }finally{
       check.disabled=false;
     }
   });
+  document.getElementById('parentalYes').addEventListener('click',()=>{
+    document.getElementById('parentalConfirmation').value='yes';
+    continueButton.disabled=true;
+    document.getElementById('parentalBlockedMessage').hidden=false;
+  });
+  document.getElementById('parentalNo').addEventListener('click',()=>{
+    document.getElementById('parentalConfirmation').value='no';
+    document.getElementById('parentalConfirmModal').hidden=true;
+    continueButton.disabled=false;
+  });
   form.addEventListener('submit',event=>{
+    if(document.getElementById('parentalConfirmation').value!=='no'){
+      event.preventDefault();
+      document.getElementById('parentalConfirmModal').hidden=false;
+      return;
+    }
     if(!checkedInput.value||checkedInput.value.trim().toLowerCase()!==usernameInput.value.trim().toLowerCase()){
       event.preventDefault();
       const box=document.getElementById('robloxResult');
