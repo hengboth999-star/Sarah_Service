@@ -112,6 +112,7 @@ def init_db():
             ("roblox_avatar", "TEXT DEFAULT ''"),
             ("customer_token", "TEXT DEFAULT ''"),
             ("customer_id", "INTEGER"),
+            ("telegram_payment_notified", "INTEGER NOT NULL DEFAULT 0"),
             ("payment_verified_at", "TEXT DEFAULT ''"),
             ("paylink_tran_id", "TEXT DEFAULT ''"),
             ("paylink_qr_string", "TEXT DEFAULT ''"),
@@ -845,6 +846,29 @@ def _notify_verified_paid_order(order_code):
         if not order or order["payment_status"] != "PAID":
             return
 
+        if order["telegram_chat_id"] and not order["telegram_payment_notified"]:
+            sender = app.extensions.get("customer_telegram_send")
+            if callable(sender):
+                paid_message = (
+                    "🧾 SARAH SERVICE — ORDER PAYMENT\n"
+                    "Order: " + str(order["order_code"]) + "\n"
+                    "Game: " + str(order["game"]) + "\n"
+                    "Product: " + str(order["product"]) + "\n"
+                    "Amount: " + str(order["amount"]) + "\n"
+                    "Roblox Username: " + str(order["game_username"]) + "\n"
+                    "Price: $" + format(float(order["price"]), ".2f") + "\n\n"
+                    "សូមមេត្តារង់ចាំ"
+                )
+                try:
+                    sender(order["telegram_chat_id"], paid_message)
+                    with db() as notify_con:
+                        notify_con.execute(
+                            "UPDATE orders SET telegram_payment_notified=1 WHERE order_code=? AND telegram_payment_notified=0",
+                            (order_code,)
+                        )
+                except Exception:
+                    app.logger.exception("Customer Telegram payment notification failed for %s", order_code)
+
         if str(order["payment_method"] or "").lower() == "wallet":
             paid_currency = "USD"
             paid_amount = f"{float(order['price']):.2f}"
@@ -1262,11 +1286,30 @@ def roblox_check():
             return jsonify(ok=False, error="Roblox Username មិនត្រូវគ្នានឹងគណនីដែល Supplier បានផ្ទៀងផ្ទាត់ទេ។"), 400
         profile["name"] = supplier_check["player"]["name"]
         profile["display_name"] = supplier_check["player"]["display_name"]
+        telegram_token = secrets.token_urlsafe(24)
+        telegram_username = os.getenv("CUSTOMER_TELEGRAM_BOT_USERNAME", "").strip().lstrip("@")
+        if telegram_username:
+            with db() as telegram_con:
+                telegram_con.execute(
+                    """INSERT INTO telegram_order_links
+                       (token_hash,telegram_username,game,product,amount,price,roblox_username,created_at,expires_at)
+                       VALUES(?,?,?,?,?,?,?,?,?)""",
+                    (
+                        hashlib.sha256(telegram_token.encode()).hexdigest(), "", "Roblox",
+                        str(package["amount"]) + " Robux", str(package["amount"]),
+                        str(package["price"]), profile["name"], NOW(),
+                        (datetime.utcnow() + timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S UTC")
+                    )
+                )
+        else:
+            telegram_token = ""
         return jsonify(
             ok=True,
             **profile,
             supplier_rate=supplier_check["rate"],
-            supplier_cost=supplier_check["supplier_cost"]
+            supplier_cost=supplier_check["supplier_cost"],
+            telegram_token=telegram_token,
+            telegram_bot_username=telegram_username
         )
     except BuySellRobuxError as exc:
         return jsonify(ok=False, error=exc.message), 503 if exc.status in (0, 500, 502, 503) else 400
@@ -1300,15 +1343,7 @@ def checkout():
         flash("សូមបញ្ជាក់ថាគណនី Roblox មិនមាន Parental Restrictions មុនបន្ត។", "error")
         return redirect(url_for("game_page", slug="roblox"))
 
-    telegram_username = request.form.get("telegram_username", "").strip().lstrip("@")[:64]
-    telegram_token = ""
-    if telegram_username:
-        if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", telegram_username):
-            flash("សូមបញ្ចូល Telegram Username ឱ្យបានត្រឹមត្រូវ ឬទុកចោល។", "error")
-            return redirect(url_for("game_page", slug=package["slug"]))
-        telegram_token = secrets.token_urlsafe(24)
-        with db() as con:
-            con.execute("INSERT INTO telegram_order_links(token_hash,telegram_username,game,product,amount,price,roblox_username,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?,?)", (hashlib.sha256(telegram_token.encode()).hexdigest(), telegram_username, package["game_name"], package["name"], str(package["amount"]), str(package["price"]), request.form.get("checked_username", "").strip(), NOW(), (datetime.utcnow()+timedelta(minutes=30)).strftime("%Y-%m-%d %H:%M:%S UTC")))
+    telegram_token = request.form.get("telegram_token", "").strip()
 
     return render_template(
         "checkout.html",
@@ -1317,7 +1352,6 @@ def checkout():
         prefill_customer=request.form.get("customer_name", "").strip(),
         prefill_username=request.form.get("checked_username", "").strip() or request.form.get("game_username", "").strip(),
         prefill_contact=request.form.get("contact", "").strip(),
-        prefill_telegram_username=telegram_username,
         telegram_token=telegram_token
     )
 
@@ -1340,14 +1374,17 @@ def create_order():
     contact = request.form.get("contact", "").strip()[:100]
     username = (request.form.get("checked_username", "").strip() or request.form.get("game_username", "").strip())[:60]
     parental_confirmation = request.form.get("parental_confirmation", "")
-    telegram_username = request.form.get("telegram_username", "").strip().lstrip("@")[:64]
     telegram_token = request.form.get("telegram_token", "").strip()
     telegram_chat_id = ""
-    if telegram_username and telegram_token:
+    if telegram_token:
         token_hash = hashlib.sha256(telegram_token.encode()).hexdigest()
         with db() as telegram_con:
-            telegram_link = telegram_con.execute("SELECT chat_id,telegram_username,expires_at FROM telegram_order_links WHERE token_hash=?", (token_hash,)).fetchone()
-        if telegram_link and telegram_link["telegram_username"] == telegram_username and telegram_link["expires_at"] >= NOW(): telegram_chat_id = str(telegram_link["chat_id"] or "")
+            telegram_link = telegram_con.execute(
+                "SELECT chat_id,expires_at FROM telegram_order_links WHERE token_hash=?",
+                (token_hash,)
+            ).fetchone()
+        if telegram_link and telegram_link["expires_at"] >= NOW():
+            telegram_chat_id = str(telegram_link["chat_id"] or "")
 
     selected_payment = request.form.get("payment_method", "ABA").strip().upper()
     if selected_payment not in {"ABA", "WALLET"}:
@@ -1489,6 +1526,7 @@ def create_order():
                     prefill_customer=request.form.get("customer_name", "").strip(),
                     prefill_username=request.form.get("checked_username", "").strip() or request.form.get("game_username", "").strip(),
                     prefill_contact=request.form.get("contact", "").strip(),
+                    telegram_token=telegram_token,
                     wallet_insufficient=True
                 )
 
@@ -1500,9 +1538,9 @@ def create_order():
             """INSERT INTO orders(
                    order_code,game,product,amount,price,customer_name,contact,game_username,
                    payment_method,created_at,updated_at,roblox_user_id,roblox_avatar,customer_token,
-                   paylink_currency,customer_id,coupon_code,discount_amount,telegram_username,telegram_chat_id
+                   paylink_currency,customer_id,coupon_code,discount_amount,telegram_chat_id
                )
-               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 code,
                 package["game_name"],
@@ -1522,7 +1560,6 @@ def create_order():
                 customer_id,
                 coupon_code if promotion else "",
                 discount_amount,
-                telegram_username,
                 telegram_chat_id
             )
         )
@@ -1595,14 +1632,6 @@ def create_order():
                 raise RuntimeError("Could not mark the wallet order as paid; transaction rolled back.")
 
     session["last_order"] = code
-
-    if telegram_chat_id:
-        sender = app.extensions.get("customer_telegram_send")
-        if callable(sender):
-            try:
-                sender(telegram_chat_id, "🧾 SARAH SERVICE — ORDER PAYMENT\nOrder: " + code + "\nGame: " + package["game_name"] + "\nProduct: " + package["name"] + "\nAmount: " + str(package["amount"]) + "\nRoblox Username: " + username + "\nPrice: $" + format(final_price, ".2f") + "\n\nសូមមេត្តារង់ចាំ")
-            except Exception:
-                app.logger.exception("Customer Telegram payment notification failed for %s", code)
 
     if method == "Wallet":
         try:

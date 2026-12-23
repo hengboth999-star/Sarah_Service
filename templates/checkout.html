@@ -41,7 +41,6 @@
       <form method="post" action="{{ url_for('create_order') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="package_id" value="{{ package.id }}">
-        <input type="hidden" name="telegram_username" value="{{ prefill_telegram_username|default('') }}">
         <input type="hidden" name="telegram_token" value="{{ telegram_token|default('') }}">
 {% if package.slug == 'roblox' %}
         <input type="hidden" name="checked_username" value="{{ prefill_username }}">
@@ -51,10 +50,6 @@
         <div class="field"><label>ឈ្មោះអតិថិជន · Customer name</label><input name="customer_name" value="{{ prefill_customer }}" required maxlength="80" placeholder="ឈ្មោះរបស់អ្នក"></div>
         <div class="field"><label>Game Username / ID</label><input name="game_username" value="{{ prefill_username }}" required maxlength="60" placeholder="Game Username / ID"></div>
         <div class="field"><label>លេខទូរស័ព្ទ ឬ Telegram · Contact</label><input name="contact" value="{{ prefill_contact }}" required maxlength="100" placeholder="លេខទូរស័ព្ទ / @Telegram"></div>
-        {% endif %}
-        {% if prefill_telegram_username and telegram_token and customer_bot_username %}
-        <div class="notice info" style="margin:12px 0"><b>Telegram notifications · Optional</b><br>@{{ prefill_telegram_username }}<br><a class="btn btn-soft" style="margin-top:8px" href="https://t.me/{{ customer_bot_username }}?start=order_{{ telegram_token }}" target="_blank" rel="noopener">Start SARAH SERVICE Bot</a><p id="telegramOrderStatus" style="margin:8px 0 0">ចុច Start ដើម្បីទទួលការជូនដំណឹងតាម Telegram។</p></div>
-        <script>(()=>{const node=document.getElementById("telegramOrderStatus");const url={{ url_for("customer.telegram_order_link_status", token=telegram_token)|tojson }};async function check(){try{const r=await fetch(url,{cache:"no-store"});if(r.ok){const d=await r.json();if(d.started)node.textContent="✓ Telegram បានភ្ជាប់រួចរាល់។";}}catch(e){}}check();setInterval(check,3000);})();</script>
         {% endif %}
         <div class="field"><label>Coupon / Promotion code</label><input name="coupon_code" maxlength="32" autocomplete="off" placeholder="Enter coupon code (optional)"><small>Discount is validated and applied securely when the order is created.</small></div>
         <div class="field">

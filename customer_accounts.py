@@ -274,7 +274,7 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
                 if not link:
                     send_customer_message(chat["id"], "This SARAH SERVICE order link has expired. Please return to the website and try again.")
                     return jsonify(ok=True)
-                send_customer_message(chat["id"], "🧾 SARAH SERVICE — ORDER INFORMATION\nGame: " + link["game"] + "\nProduct: " + link["product"] + "\nAmount: " + link["amount"] + "\nRoblox Username: " + link["roblox_username"] + "\nPrice: $" + link["price"] + "\n\nសូមធ្វើការបង់លុយ")
+                send_customer_message(chat["id"], "✅ Telegram notifications enabled for SARAH SERVICE. We will message you here after your payment is successfully received.")
                 return jsonify(ok=True)
             match = re.match(r"^/start(?:@\w+)?\s+login_([A-Za-z0-9_-]{20,60})$", text)
             if not match:

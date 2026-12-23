@@ -6,8 +6,23 @@
 {% if game.slug=='roblox' %}
 <div class="step-title"><span class="step-num">2</span> ពិនិត្យ Roblox Username</div>
 <div class="field"><label>Roblox Username</label><input id="robloxUsername" placeholder="ឧ. Player123" maxlength="20" autocomplete="off"><button class="btn btn-soft" type="button" id="checkRoblox">ពិនិត្យ Username</button></div>
-<div class="field"><label>Telegram Username <small>(Optional · មិនចាំបាច់បញ្ចូលក៏បាន)</small></label><input name="telegram_username" placeholder="@YourTelegramUsername" maxlength="64" autocomplete="off"><small>បញ្ចូលប្រសិនបើអ្នកចង់ទទួលការជូនដំណឹងតាម Telegram។</small></div>
+<div id="telegramOptIn" class="ss-telegram-optin" hidden>
+  <strong>Telegram notifications · Optional</strong>
+  <div id="telegramBotIdentity"></div>
+  <a id="telegramStartLink" class="btn btn-soft" href="#" target="_blank" rel="noopener">Start SARAH SERVICE Bot</a>
+  <small>ចុច Start ដើម្បីទទួលការជូនដំណឹងពីការបង់ប្រាក់តាម Telegram។</small>
+</div>
+<input type="hidden" name="telegram_token" id="telegramOrderToken" value="">
 <div id="robloxResult" class="hint" hidden></div>
+<style>
+.ss-telegram-optin{margin:12px 0 16px;padding:15px 16px;border:1px solid #a9cfb1;border-radius:17px;background:linear-gradient(120deg,#eff9f0,#e2f2e5);color:#315d3d;box-shadow:0 6px 18px rgba(38,91,51,.08);animation:ssTelegramReveal .35s ease both}
+.ss-telegram-optin strong{display:block;margin-bottom:5px;font-size:14px;font-weight:900}
+.ss-telegram-optin #telegramBotIdentity{margin-bottom:10px;font-size:13px;color:#56765d}
+.ss-telegram-optin .btn{display:inline-flex;margin:2px 0 8px}
+.ss-telegram-optin small{display:block;color:#587661;font-size:12px;line-height:1.5}
+@keyframes ssTelegramReveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.ss-telegram-optin{animation:none}}
+</style>
 <input type="hidden" name="checked_username" id="checkedUsername">
 <input type="hidden" name="parental_confirmation" id="parentalConfirmation" value=""> 
 <div id="parentalConfirmModal" class="ss-parental-overlay" hidden>
@@ -71,12 +86,16 @@ if(check){
     checkedInput.value='';
     document.getElementById('parentalConfirmation').value='';
     document.getElementById('parentalConfirmModal').hidden=true;
+    document.getElementById('telegramOptIn').hidden=true;
+    document.getElementById('telegramOrderToken').value='';
     continueButton.disabled=true;
   });
   check.addEventListener('click',async()=>{
     const username=usernameInput.value.trim();
     const box=document.getElementById('robloxResult');
     checkedInput.value='';
+    document.getElementById('telegramOptIn').hidden=true;
+    document.getElementById('telegramOrderToken').value='';
     continueButton.disabled=true;
     box.hidden=false;
     if(!username){box.textContent='សូមបញ្ចូល Roblox Username ជាមុនសិន។';return;}
@@ -101,6 +120,12 @@ if(check){
         box.appendChild(image);
       }
       checkedInput.value=data.name;
+      if(data.telegram_token && data.telegram_bot_username){
+        document.getElementById('telegramOrderToken').value=data.telegram_token;
+        document.getElementById('telegramBotIdentity').textContent='@'+data.telegram_bot_username;
+        document.getElementById('telegramStartLink').href='https://t.me/'+data.telegram_bot_username+'?start=order_'+data.telegram_token;
+        document.getElementById('telegramOptIn').hidden=false;
+      }
       document.getElementById('parentalConfirmation').value='';
       document.getElementById('parentalBlockedMessage').hidden=true;
       document.getElementById('parentalConfirmModal').hidden=false;
