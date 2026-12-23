@@ -55,6 +55,22 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
             raise RuntimeError("Telegram API rejected the request.")
         return data.get("result")
 
+    def send_customer_message(chat_id, message):
+        if not chat_id: return False
+        api("sendMessage", {"chat_id": str(chat_id), "text": str(message)[:3900]})
+        return True
+
+    app.extensions["customer_telegram_send"] = send_customer_message
+
+    @bp.get("/api/telegram/order-link/<token>")
+    def telegram_order_link_status(token):
+        if not re.fullmatch(r"[A-Za-z0-9_-]{20,60}", token or ""): abort(404)
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        with db() as con:
+            row = con.execute("SELECT chat_id,expires_at FROM telegram_order_links WHERE token_hash=?", (token_hash,)).fetchone()
+        if not row or row["expires_at"] < stamp(): return jsonify(ok=False), 404
+        return jsonify(ok=True, started=bool(row["chat_id"]))
+
     def paylink(path, payload=None, method="POST"):
         from paylink_client import request as paylink_request
         return paylink_request(path, payload, method)
@@ -71,6 +87,7 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             )""")
+            con.execute("""CREATE TABLE IF NOT EXISTS telegram_order_links (token_hash TEXT PRIMARY KEY, telegram_username TEXT NOT NULL DEFAULT '', game TEXT NOT NULL DEFAULT '', product TEXT NOT NULL DEFAULT '', amount TEXT NOT NULL DEFAULT '', price TEXT NOT NULL DEFAULT '', roblox_username TEXT NOT NULL DEFAULT '', chat_id TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, expires_at TEXT NOT NULL)""")
             con.execute("""CREATE TABLE IF NOT EXISTS customer_login_requests (
                 token_hash TEXT PRIMARY KEY,
                 status TEXT NOT NULL DEFAULT 'PENDING',
@@ -101,6 +118,9 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
             )""")
             if not any(r["name"] == "customer_id" for r in con.execute("PRAGMA table_info(orders)")):
                 con.execute("ALTER TABLE orders ADD COLUMN customer_id INTEGER")
+            for name, definition in [("telegram_username", "TEXT DEFAULT ''"), ("telegram_chat_id", "TEXT DEFAULT ''"), ("telegram_delivery_notified", "INTEGER NOT NULL DEFAULT 0")]:
+                if not any(r["name"] == name for r in con.execute("PRAGMA table_info(orders)")):
+                    con.execute("ALTER TABLE orders ADD COLUMN " + name + " " + definition)
             con.execute("CREATE INDEX IF NOT EXISTS idx_orders_customer_id ON orders(customer_id)")
             con.execute("CREATE INDEX IF NOT EXISTS idx_login_expiry ON customer_login_requests(expires_at)")
             con.execute("""CREATE TABLE IF NOT EXISTS wallet_spends (
@@ -137,6 +157,7 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
         return {
             "signed_in_customer": customer,
             "customer_bot_ready": bool(bot_token and bot_username and webhook_secret),
+            "customer_bot_username": bot_username,
             "customer_csrf": csrf_getter
         }
 
@@ -243,6 +264,18 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
             if chat.get("type") != "private" or str(chat.get("id")) != str(user.get("id")):
                 return jsonify(ok=True)
             text = str(message.get("text") or "")
+            order_match = re.match(r"^/start(?:@\w+)?\s+order_([A-Za-z0-9_-]{20,60})$", text)
+            if order_match:
+                token = order_match.group(1)
+                token_hash = hashlib.sha256(token.encode()).hexdigest()
+                with db() as con:
+                    link = con.execute("SELECT * FROM telegram_order_links WHERE token_hash=? AND expires_at>=?", (token_hash, stamp())).fetchone()
+                    if link: con.execute("UPDATE telegram_order_links SET chat_id=? WHERE token_hash=?", (str(chat["id"]), token_hash))
+                if not link:
+                    send_customer_message(chat["id"], "This SARAH SERVICE order link has expired. Please return to the website and try again.")
+                    return jsonify(ok=True)
+                send_customer_message(chat["id"], "🧾 SARAH SERVICE — ORDER INFORMATION\nGame: " + link["game"] + "\nProduct: " + link["product"] + "\nAmount: " + link["amount"] + "\nRoblox Username: " + link["roblox_username"] + "\nPrice: $" + link["price"] + "\n\nសូមធ្វើការបង់លុយ")
+                return jsonify(ok=True)
             match = re.match(r"^/start(?:@\w+)?\s+login_([A-Za-z0-9_-]{20,60})$", text)
             if not match:
                 api("sendMessage", {
