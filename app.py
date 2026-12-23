@@ -1298,7 +1298,7 @@ def checkout():
 
     if package["slug"] == "roblox" and parental_confirmation != "no":
         flash("សូមបញ្ជាក់ថាគណនី Roblox មិនមាន Parental Restrictions មុនបន្ត។", "error")
-        return redirect(url_for("game_detail", slug="roblox"))
+        return redirect(url_for("game_page", slug="roblox"))
 
     return render_template(
         "checkout.html",
@@ -1348,7 +1348,7 @@ def create_order():
             ).fetchone()
         if check_package and check_package["slug"] == "roblox":
             flash("មិនអាចបន្តការបញ្ជាទិញបានទេ។ សូមបញ្ជាក់ Roblox Parental Restrictions ជាមុន។", "error")
-            return redirect(url_for("game_detail", slug="roblox"))
+            return redirect(url_for("game_page", slug="roblox"))
 
     roblox_profile = None
 
