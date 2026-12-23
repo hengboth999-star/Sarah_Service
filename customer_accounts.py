@@ -93,9 +93,13 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
                 status TEXT NOT NULL DEFAULT 'PENDING',
                 telegram_id TEXT DEFAULT '',
                 customer_id INTEGER,
+                return_to TEXT NOT NULL DEFAULT '/account',
                 expires_at TEXT NOT NULL,
                 created_at TEXT NOT NULL
             )""")
+            login_columns = {r["name"] for r in con.execute("PRAGMA table_info(customer_login_requests)")}
+            if "return_to" not in login_columns:
+                con.execute("ALTER TABLE customer_login_requests ADD COLUMN return_to TEXT NOT NULL DEFAULT '/account'")
             con.execute("""CREATE TABLE IF NOT EXISTS wallet_topups (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 topup_code TEXT UNIQUE NOT NULL,
@@ -183,7 +187,10 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
                     "SELECT * FROM orders WHERE customer_id=? ORDER BY id DESC LIMIT 100",
                     (customer_id,)
                 ).fetchall()
-        return render_template("customer_account.html", customer=customer, orders=orders)
+        return_to = request.args.get("next", "/")
+        if not return_to.startswith("/") or return_to.startswith("//"):
+            return_to = "/"
+        return render_template("customer_account.html", customer=customer, orders=orders, return_to=return_to)
 
     @bp.post("/account/login/start")
     def login_start():
@@ -192,12 +199,15 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
             return jsonify(ok=False, error="The store Telegram login bot is not configured yet."), 503
         token = secrets.token_urlsafe(24)
         token_hash = hashlib.sha256(token.encode()).hexdigest()
+        return_to = request.form.get("return_to", "/")[:1000]
+        if not return_to.startswith("/") or return_to.startswith("//"):
+            return_to = "/"
         expiry = now() + timedelta(minutes=10)
         with db() as con:
             con.execute("DELETE FROM customer_login_requests WHERE expires_at < ?", (stamp(now()-timedelta(days=1)),))
             con.execute(
-                "INSERT INTO customer_login_requests(token_hash,status,expires_at,created_at) VALUES(?,?,?,?)",
-                (token_hash, "PENDING", stamp(expiry), stamp())
+                "INSERT INTO customer_login_requests(token_hash,status,return_to,expires_at,created_at) VALUES(?,?,?,?,?)",
+                (token_hash, "PENDING", return_to, stamp(expiry), stamp())
             )
         return jsonify(
             ok=True,
@@ -241,7 +251,7 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
                     (customer["id"], browser_token, customer["id"])
                 )
             con.execute("UPDATE customer_login_requests SET status='CONSUMED' WHERE token_hash=?", (token_hash,))
-            return jsonify(ok=True, status="APPROVED", redirect=url_for("customer.account"))
+            return jsonify(ok=True, status="APPROVED", redirect=(row["return_to"] if row["return_to"] and row["return_to"].startswith("/") and not row["return_to"].startswith("//") else url_for("home")))
 
     @bp.post("/account/logout")
     def logout():
