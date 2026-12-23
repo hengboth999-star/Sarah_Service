@@ -1283,6 +1283,7 @@ def checkout():
     verify_csrf()
 
     package_id = request.form.get("package_id", "")
+    parental_confirmation = request.form.get("parental_confirmation", "")
 
     with db() as con:
         package = con.execute(
@@ -1295,9 +1296,14 @@ def checkout():
         if not package:
             abort(400)
 
+    if package["slug"] == "roblox" and parental_confirmation != "no":
+        flash("សូមបញ្ជាក់ថាគណនី Roblox មិនមាន Parental Restrictions មុនបន្ត។", "error")
+        return redirect(url_for("game_page", slug="roblox"))
+
     return render_template(
         "checkout.html",
         package=package,
+        prefill_parental_confirmation=parental_confirmation,
         prefill_customer=request.form.get("customer_name", "").strip(),
         prefill_username=request.form.get("checked_username", "").strip() or request.form.get("game_username", "").strip(),
         prefill_contact=request.form.get("contact", "").strip()
@@ -1321,6 +1327,7 @@ def create_order():
     customer = request.form.get("customer_name", "").strip()[:80]
     contact = request.form.get("contact", "").strip()[:100]
     username = (request.form.get("checked_username", "").strip() or request.form.get("game_username", "").strip())[:60]
+    parental_confirmation = request.form.get("parental_confirmation", "")
 
     selected_payment = request.form.get("payment_method", "ABA").strip().upper()
     if selected_payment not in {"ABA", "WALLET"}:
@@ -1333,6 +1340,16 @@ def create_order():
     if currency not in {"USD", "KHR"}:
         abort(400)
     coupon_code = request.form.get("coupon_code", "").strip().upper()[:32]
+    if request.form.get("package_id") and parental_confirmation != "no":
+        with db() as check_con:
+            check_package = check_con.execute(
+                "SELECT g.slug FROM packages p JOIN games g ON g.id=p.game_id WHERE p.id=?",
+                (package_id,)
+            ).fetchone()
+        if check_package and check_package["slug"] == "roblox":
+            flash("មិនអាចបន្តការបញ្ជាទិញបានទេ។ សូមបញ្ជាក់ Roblox Parental Restrictions ជាមុន។", "error")
+            return redirect(url_for("game_page", slug="roblox"))
+
     roblox_profile = None
 
     with db() as con:

@@ -31,6 +31,7 @@
         <input type="hidden" name="package_id" value="{{ package.id }}">
 {% if package.slug == 'roblox' %}
         <input type="hidden" name="checked_username" value="{{ prefill_username }}">
+        <input type="hidden" name="parental_confirmation" value="{{ prefill_parental_confirmation }}">
         <div class="notice info">✓ Roblox Username បានផ្ទៀងផ្ទាត់រួចរាល់: <b>@{{ prefill_username }}</b></div>
         {% else %}
         <div class="field"><label>ឈ្មោះអតិថិជន · Customer name</label><input name="customer_name" value="{{ prefill_customer }}" required maxlength="80" placeholder="ឈ្មោះរបស់អ្នក"></div>
