@@ -1633,7 +1633,7 @@ def create_order():
 
     session["last_order"] = code
 
-remove premature payment notification    if method == "Wallet":
+    if method == "Wallet":
         try:
             _notify_verified_paid_order(code)
         except Exception:
