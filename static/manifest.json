@@ -1,7 +1,7 @@
 {
-  "name": "SARAH STORE",
-  "short_name": "SARAH STORE",
-  "description": "SARAH STORE Game Top-Up Store",
+  "name": "SARAH SERVICE",
+  "short_name": "SARAH SERVICE",
+  "description": "SARAH SERVICE Game Top-Up Store",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
