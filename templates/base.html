@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#08142f">
-  <title>{% block title %}SARAH STORE | Game Top Up{% endblock %}</title>
+  <title>{% block title %}SARAH SERVICE | Game Top Up{% endblock %}</title>
   <link rel="icon" type="image/jpeg" href="{{ url_for('static',filename='store-logo.jpg') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static',filename='icons/apple-touch-icon.png') }}">
   <link rel="manifest" href="{{ url_for('static',filename='manifest.json') }}">
@@ -20,10 +20,10 @@
     <span class="ss-christmas-item ss-christmas-5">🧦</span>
     <span class="ss-christmas-item ss-christmas-6">🔮</span>
   </div>
-  <div class="announcement"><span class="announcement-dot"></span> SARAH STORE <span class="announcement-divider">/</span> GAME TOP-UP MADE SIMPLE <span class="announcement-spark">✦</span></div>
+  <div class="announcement"><span class="announcement-dot"></span> SARAH SERVICE <span class="announcement-divider">/</span> GAME TOP-UP MADE SIMPLE <span class="announcement-spark">✦</span></div>
   <header class="topbar"><div class="container nav">
     <button class="ss-menu-toggle" id="ssMenuOpen" type="button" aria-label="Open navigation menu" aria-controls="ssNavDrawer" aria-expanded="false"><span></span><span></span><span></span></button>
-    <a class="brand" href="{{ url_for('home') }}"><img src="{{ url_for('static',filename='store-logo.jpg') }}" alt="សារ៉ា ស្ត័រ"><span>SARAH STORE<small>GAME TOP-UP STORE</small></span></a>
+    <a class="brand" href="{{ url_for('home') }}"><img src="{{ url_for('static',filename='store-logo.jpg') }}" alt="សារ៉ា ស្ត័រ"><span>SARAH SERVICE<small>GAME TOP-UP STORE</small></span></a>
     <nav class="navlinks"><a href="{{ url_for('home') }}">{% if session.get('language')=='en' %}Home{% else %}ទំព័រដើម{% endif %}</a><a href="{{ url_for('track') }}">{% if session.get('language')=='en' %}My Orders{% else %}ពិនិត្យការបញ្ជាទិញ{% endif %}</a></nav>
 
   </div></header>
@@ -31,8 +31,8 @@
   <aside class="ss-nav-drawer ss-nav-drawer-v4" id="ssNavDrawer" aria-label="ម៉ឺនុយសំខាន់" aria-hidden="true">
     <div class="ss-menu4-head">
       <a class="ss-menu4-brand" href="{{ url_for('home') }}">
-        <img src="{{ url_for('static',filename='store-logo.jpg') }}" alt="Sarah Store">
-        <span><b>Sarah Store</b><small>Game • top up • Store service</small></span>
+        <img src="{{ url_for('static',filename='store-logo.jpg') }}" alt="Sarah Service">
+        <span><b>Sarah Service</b><small>Game • top up • Store service</small></span>
       </a>
       <button class="ss-menu4-close" id="ssMenuClose" type="button" aria-label="បិទម៉ឺនុយ">×</button>
     </div>
@@ -79,7 +79,7 @@
   </aside>
   <div class="container flash-wrap">{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="notice {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}</div>
   <main>{% block content %}{% endblock %}</main>
-  <footer class="footer"><div class="container footer-inner"><div><b>SARAH STORE</b><br><small>GAME TOP-UP STORE · Cambodia</small></div><div><small>មានសំណួរ? ទាក់ទងមកយើង</small><br><a href="https://t.me/{{ contact_handle }}" target="_blank" rel="noopener">Telegram: @{{ contact_handle }}</a></div><small>© 2026 SARAH STORE. All rights reserved.</small></div></footer>
+  <footer class="footer"><div class="container footer-inner"><div><b>SARAH SERVICE</b><br><small>GAME TOP-UP STORE · Cambodia</small></div><div><small>មានសំណួរ? ទាក់ទងមកយើង</small><br><a href="https://t.me/{{ contact_handle }}" target="_blank" rel="noopener">Telegram: @{{ contact_handle }}</a></div><small>© 2026 SARAH SERVICE. All rights reserved.</small></div></footer>
 
   <script>
   (() => {
@@ -285,7 +285,7 @@
         if(document.hidden&&'Notification'in window&&Notification.permission==='granted'){
           try{new Notification('SARAH SERVICE · New message',{body:latest?.display_name+' sent you a message.'});}catch(e){}
         }
-        document.title='('+unread+') Live Chat | SARAH STORE';
+        document.title='('+unread+') Live Chat | SARAH SERVICE';
       } else if(unread===0) document.title=document.title.replace(/^\(\d+\) /,'');
       previousUnread=unread;first=false;
     }catch(e){}};
