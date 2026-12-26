@@ -20,6 +20,18 @@
   </form>
 </section>
 
+<section class="stat" style="margin:18px 0;padding:20px;border:1px solid #cbd5e1;border-radius:16px;background:#fff">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div>
+      <strong style="font-size:18px">Robuxcheap Reseller API</strong>
+      <p style="margin:6px 0;color:#64748b">Read-only connection test: checks Robux stock/rate and reseller wallet balance. It will not create an order or charge your balance.</p>
+    </div>
+    <form method="post" action="{{ url_for('admin_robuxcheap_test') }}" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Testing…'">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn" type="submit" style="background:#dc2626">Test Robuxcheap API</button>
+    </form>
+  </div>
+</section>
 <div class="admin-stats">
 <div class="stat"><small>ថ្ងៃនេះ · ចំណូល Order</small><b>$ {{ "%.2f"|format(stats.today_revenue) }}</b><small>ចំនួន Order: {{ stats.today_orders }}</small></div>
 <div class="stat"><small>៧ ថ្ងៃចុងក្រោយ · ចំណូល Order</small><b>$ {{ "%.2f"|format(stats.week_revenue) }}</b><small>ចំនួន Order: {{ stats.week_orders }}</small></div>
