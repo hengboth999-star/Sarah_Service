@@ -1888,6 +1888,75 @@ def uploaded_file(filename):
     return send_from_directory(UPLOAD_DIR, filename)
 
 
+
+def robuxcheap_readonly_request(path):
+    """Read-only Robuxcheap API request; never expose the reseller key."""
+    api_key = os.getenv("ROBUXCHEAP_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("ROBUXCHEAP_API_KEY is not configured in Render.")
+
+    req = urllib.request.Request(
+        "https://robuxcheap-supplier.onrender.com/api/v1" + path,
+        headers={
+            "Authorization": "Bearer " + api_key,
+            "Accept": "application/json",
+            "User-Agent": "SarahService-Robuxcheap-Test/1.0",
+        },
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            raw = response.read(256 * 1024).decode("utf-8", errors="replace")
+            return response.status, json.loads(raw)
+    except urllib.error.HTTPError as exc:
+        # Do not display the response body; it may contain sensitive diagnostics.
+        raise RuntimeError("Robuxcheap returned HTTP " + str(exc.code)) from None
+    except (urllib.error.URLError, TimeoutError):
+        raise RuntimeError("Could not reach Robuxcheap. Please try again.") from None
+    except (ValueError, UnicodeError):
+        raise RuntimeError("Robuxcheap returned an invalid JSON response.") from None
+
+
+def robuxcheap_safe_result(value):
+    """Remove credential-like fields before showing API responses to the admin."""
+    if isinstance(value, dict):
+        return {
+            str(k): ("[hidden]" if any(word in str(k).lower() for word in
+                    ("key", "token", "secret", "authorization", "password"))
+                    else robuxcheap_safe_result(v))
+            for k, v in value.items()
+            if not any(word in str(k).lower() for word in
+                       ("key", "token", "secret", "authorization", "password"))
+        }
+    if isinstance(value, list):
+        return [robuxcheap_safe_result(v) for v in value[:30]]
+    if isinstance(value, str):
+        return value[:300]
+    return value
+
+
+@app.post("/admin/robuxcheap/test")
+@require_admin
+def admin_robuxcheap_test():
+    verify_csrf()
+    try:
+        stock_status, stock_data = robuxcheap_readonly_request("/robux")
+        balance_status, balance_data = robuxcheap_readonly_request("/balance")
+        result = {
+            "connection": "success",
+            "stock_http_status": stock_status,
+            "stock_and_rate": robuxcheap_safe_result(stock_data),
+            "balance_http_status": balance_status,
+            "reseller_balance": robuxcheap_safe_result(balance_data),
+        }
+        flash("Robuxcheap API connection successful: " +
+              json.dumps(result, ensure_ascii=False)[:1800], "success")
+    except Exception as exc:
+        app.logger.warning("Robuxcheap read-only test failed: %s", str(exc)[:200])
+        flash("Robuxcheap API test failed: " + str(exc)[:200], "error")
+    return redirect(url_for("admin"))
+
+
 @app.get("/admin")
 @require_admin
 def admin():
