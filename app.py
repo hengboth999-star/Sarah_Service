@@ -892,7 +892,7 @@ def _notify_verified_paid_order(order_code):
                 except Exception:
                     app.logger.exception("Customer Telegram payment notification failed for %s", order_code)
 
-        trigger_supplier = app.extensions.get("robuxcheap_fulfill")
+        trigger_supplier = app.extensions.get("buysellrobux_fulfill")
         if str(order["game"] or "").strip().lower() == "roblox" and callable(trigger_supplier):
             trigger_supplier(order_code)
 
@@ -1307,7 +1307,7 @@ def roblox_check():
         return jsonify(ok=False, error="សូមជ្រើសរើសកញ្ចប់ Robux ជាមុនសិន។"), 400
 
     try:
-        supplier_check = robuxcheap_preflight(username, package["amount"], package["price"])
+        supplier_check = buysell_preflight(username, package["amount"], package["price"])
         profile = lookup_roblox_profile(username)
         if not profile or str(profile["id"]) != supplier_check["player"]["id"]:
             return jsonify(ok=False, error="Roblox Username មិនត្រូវគ្នានឹងគណនីដែល Supplier បានផ្ទៀងផ្ទាត់ទេ។"), 400
@@ -1338,7 +1338,7 @@ def roblox_check():
             telegram_token=telegram_token,
             telegram_bot_username=telegram_username
         )
-    except RobuxcheapError as exc:
+    except BuySellRobuxError as exc:
         return jsonify(ok=False, error=exc.message), 503 if exc.status in (0, 500, 502, 503) else 400
     except Exception:
         app.logger.exception("Roblox supplier username check failed")
@@ -1517,14 +1517,14 @@ def create_order():
             username = roblox_profile["name"]
             # Recheck the supplier's player identity, availability and margin before accepting payment.
             try:
-                supplier_check = robuxcheap_preflight(username, package["amount"], final_price)
+                supplier_check = buysell_preflight(username, package["amount"], final_price)
                 if supplier_check["player"]["id"] != str(roblox_profile["id"]):
                     raise BuySellRobuxError(
                         "user_changed",
                         "Roblox Username បានផ្លាស់ប្ដូរគណនី។ សូមពិនិត្យ Username ម្ដងទៀត។",
                         409
                     )
-            except RobuxcheapError as exc:
+            except BuySellRobuxError as exc:
                 flash(exc.message, "error")
                 return redirect(url_for("game_page", slug=package["slug"]))
 
@@ -2679,13 +2679,6 @@ from buysellrobux import (
 # Ensure the base orders table exists before the supplier module adds its columns.
 init_db()
 register_buysellrobux(app, DB_PATH, notify_telegram)
-
-from robuxcheap_supplier import (
-    RobuxcheapError,
-    preflight as robuxcheap_preflight,
-    register_robuxcheap,
-)
-register_robuxcheap(app, DB_PATH)
 
 if __name__ == "__main__":
     app.run(
