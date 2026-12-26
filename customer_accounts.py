@@ -202,6 +202,10 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
         return_to = request.form.get("return_to", "/")[:1000]
         if not return_to.startswith("/") or return_to.startswith("//"):
             return_to = "/"
+        # /checkout is POST-only and cannot be reopened by the login-status redirect.
+        # Send customers to the home page after login instead of triggering HTTP 405.
+        if return_to.split("?", 1)[0].rstrip("/") == "/checkout":
+            return_to = url_for("home")
         expiry = now() + timedelta(minutes=10)
         with db() as con:
             con.execute("DELETE FROM customer_login_requests WHERE expires_at < ?", (stamp(now()-timedelta(days=1)),))
@@ -251,7 +255,10 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
                     (customer["id"], browser_token, customer["id"])
                 )
             con.execute("UPDATE customer_login_requests SET status='CONSUMED' WHERE token_hash=?", (token_hash,))
-            return jsonify(ok=True, status="APPROVED", redirect=(row["return_to"] if row["return_to"] and row["return_to"].startswith("/") and not row["return_to"].startswith("//") else url_for("home")))
+            return_to = row["return_to"] or url_for("home")
+            if not return_to.startswith("/") or return_to.startswith("//") or return_to.split("?", 1)[0].rstrip("/") == "/checkout":
+                return_to = url_for("home")
+            return jsonify(ok=True, status="APPROVED", redirect=return_to)
 
     @bp.post("/account/logout")
     def logout():
