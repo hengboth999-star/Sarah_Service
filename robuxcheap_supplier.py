@@ -201,11 +201,26 @@ def register_robuxcheap(app, db_path):
             "message": order.get("robuxcheap_error") or "Robuxcheap order status updated.",
         }
 
-    @app.get("/api/order/<code>/robuxcheap-status")
+    @app.get("/api/order/<code>/fulfillment-status")
     def robuxcheap_status(code):
         result = process(code.upper())
         if isinstance(result, tuple):
             return jsonify(result[0]), result[1]
+        if result.get("applicable") and result.get("paid"):
+            status = str(result.get("status") or "NOT_STARTED").upper()
+            final = status in ("DELIVERED", "COMPLETED", "CANCELLED", "FAILED")
+            return jsonify({
+                "ok": True,
+                "applicable": True,
+                "paid": True,
+                "status": status,
+                "final": final,
+                "delivered": int(result.get("delivered") or 0),
+                "amount": int(result.get("amount") or 0),
+                "message": result.get("message") or "Robuxcheap order status updated.",
+                "reason": result.get("message") or "",
+                "supplier": "Robuxcheap",
+            })
         return jsonify(result)
 
     def trigger_async(code):
