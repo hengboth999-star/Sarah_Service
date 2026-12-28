@@ -841,6 +841,50 @@
     }
 }
 
+
+/* Live recent Roblox deliveries ticker */
+.ssx-live-deliveries {
+    display:flex; align-items:center; gap:16px; width:100%;
+    margin:10px auto 22px; padding:10px 14px;
+    border:1px solid #e7edf7; border-radius:17px;
+    background:rgba(255,255,255,.92); box-shadow:0 8px 24px rgba(20,55,100,.07);
+    overflow:hidden;
+}
+.ssx-live-label { display:flex; flex-direction:column; flex:none; gap:5px; min-width:112px; }
+.ssx-live-state { display:flex; align-items:center; gap:7px; color:#203957; font-size:12px; font-weight:950; }
+.ssx-live-dot { width:8px; height:8px; border-radius:50%; background:#20c997; box-shadow:0 0 0 4px #20c99720; animation:ssx-live-pulse 1.8s infinite; }
+@keyframes ssx-live-pulse { 50% { box-shadow:0 0 0 7px #20c99708; opacity:.65; } }
+.ssx-live-caption { color:#8997aa; font-size:10px; white-space:nowrap; }
+.ssx-live-viewport { min-width:0; flex:1; overflow:hidden; }
+.ssx-live-track { display:flex; align-items:center; gap:10px; width:max-content; animation:ssx-live-marquee 38s linear infinite; }
+.ssx-live-viewport:hover .ssx-live-track { animation-play-state:paused; }
+@keyframes ssx-live-marquee { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+.ssx-live-card {
+    display:flex; align-items:center; gap:10px; min-width:190px; padding:7px 12px;
+    border:1px solid #edf1f7; border-radius:13px; background:#f8faff;
+}
+.ssx-live-avatar { width:36px; height:36px; flex:none; border-radius:11px; object-fit:cover; background:#e8eef8; }
+.ssx-live-avatar-fallback { display:grid; place-items:center; color:#6681a5; font-size:16px; }
+.ssx-live-info { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.ssx-live-user { color:#253b5a; font-size:12px; font-weight:900; white-space:nowrap; }
+.ssx-live-time { color:#8997aa; font-size:10px; white-space:nowrap; }
+.ssx-live-amount { margin-left:auto; color:#17ad7e; font-size:13px; font-weight:950; white-space:nowrap; }
+.ssx-live-empty { color:#8a98ad; font-size:11px; padding:8px; }
+@media(max-width:600px) {
+    .ssx-live-deliveries { gap:10px; margin:8px auto 16px; padding:9px; border-radius:14px; }
+    .ssx-live-label { min-width:76px; gap:3px; }
+    .ssx-live-state { font-size:10px; }
+    .ssx-live-caption { font-size:9px; }
+    .ssx-live-card { min-width:166px; gap:8px; padding:6px 9px; }
+    .ssx-live-avatar { width:31px; height:31px; border-radius:9px; }
+    .ssx-live-user { font-size:11px; }
+    .ssx-live-amount { font-size:12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+    .ssx-live-dot { animation:none; }
+    .ssx-live-track { animation:none; }
+}
+
 </style>
 
 <div class="ssx-home">
@@ -852,6 +896,19 @@
             <a href="{{ url_for('home') }}">{% if session.get('language') == 'en' %}Home{% else %}ទំព័រដើម{% endif %}</a>
             <a href="{{ url_for('track') }}">{% if session.get('language') == 'en' %}Check Orders{% else %}ពិនិត្យការបញ្ជាទិញ{% endif %}</a>
         </nav>
+
+        <!-- Live feed: recent paid and delivered Roblox orders -->
+        <section class="ssx-live-deliveries" aria-label="Live recent deliveries">
+            <div class="ssx-live-label">
+                <div class="ssx-live-state"><span class="ssx-live-dot"></span>LIVE</div>
+                <div class="ssx-live-caption">Recent deliveries</div>
+            </div>
+            <div class="ssx-live-viewport">
+                <div class="ssx-live-track" id="ssxLiveDeliveriesTrack">
+                    <div class="ssx-live-empty">Loading recent deliveries…</div>
+                </div>
+            </div>
+        </section>
 
         <!-- Three-image promotional carousel -->
         <section class="ssx-promo ssx-image-promo" aria-label="SARAH SERVICE promotions">
@@ -999,6 +1056,109 @@
         showSlide(0);
         startAutoplay();
     }
+
+
+    /* Live deliveries: refresh quietly every 3 seconds, never reload the page. */
+    const liveTrack = root.querySelector("#ssxLiveDeliveriesTrack");
+    let liveDeliveries = [];
+    const relativeDeliveryTime = value => {
+        const normalized = String(value || "").replace(" UTC", "Z").replace(" ", "T");
+        const timestamp = Date.parse(normalized);
+        if (!Number.isFinite(timestamp)) return "Just now";
+        const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+        if (seconds < 60) return "Just now";
+        const minutes = Math.floor(seconds / 60);
+        if (minutes < 60) return minutes + " min ago";
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return hours + " hr ago";
+        const days = Math.floor(hours / 24);
+        return days + " day" + (days === 1 ? "" : "s") + " ago";
+    };
+
+    function renderLiveDeliveries() {
+        if (!liveTrack) return;
+        if (!liveDeliveries.length) {
+            liveTrack.style.animation = "none";
+            liveTrack.innerHTML = '<div class="ssx-live-empty">No completed deliveries yet.</div>';
+            return;
+        }
+        liveTrack.style.animation = "";
+        liveTrack.replaceChildren();
+        const makeCard = item => {
+            const card = document.createElement("div");
+            card.className = "ssx-live-card";
+            const avatar = document.createElement("img");
+            avatar.className = "ssx-live-avatar";
+            avatar.alt = "";
+            avatar.loading = "lazy";
+            if (item.avatar) {
+                avatar.src = item.avatar;
+                avatar.onerror = () => {
+                    const fallback = document.createElement("div");
+                    fallback.className = "ssx-live-avatar ssx-live-avatar-fallback";
+                    fallback.textContent = "👤";
+                    avatar.replaceWith(fallback);
+                };
+            } else {
+                avatar.replaceWith(Object.assign(document.createElement("div"), {
+                    className: "ssx-live-avatar ssx-live-avatar-fallback",
+                    textContent: "👤"
+                }));
+            }
+            const info = document.createElement("div");
+            info.className = "ssx-live-info";
+            const username = document.createElement("div");
+            username.className = "ssx-live-user";
+            username.textContent = item.username || "Roblox user";
+            const time = document.createElement("div");
+            time.className = "ssx-live-time";
+            time.dataset.deliveredAt = item.delivered_at || "";
+            time.textContent = relativeDeliveryTime(item.delivered_at);
+            info.append(username, time);
+            const amount = document.createElement("div");
+            amount.className = "ssx-live-amount";
+            amount.textContent = "+" + item.amount + " R$";
+            card.append(avatar, info, amount);
+            return card;
+        };
+        const cards = [...liveDeliveries, ...liveDeliveries];
+        cards.forEach(item => liveTrack.appendChild(makeCard(item)));
+    }
+
+    async function refreshLiveDeliveries() {
+        if (!liveTrack) return;
+        try {
+            const response = await fetch("/api/recent-deliveries", {
+                method: "GET",
+                cache: "no-store",
+                headers: { "Accept": "application/json" }
+            });
+            if (!response.ok) return;
+            const data = await response.json();
+            if (!data.ok || !Array.isArray(data.deliveries)) return;
+            const incoming = data.deliveries;
+            const oldIds = new Set(liveDeliveries.map(item => item.id));
+            const hasNewDelivery = incoming.some(item => !oldIds.has(item.id));
+            liveDeliveries = incoming;
+            renderLiveDeliveries();
+            if (hasNewDelivery) {
+                liveTrack.style.animation = "none";
+                void liveTrack.offsetWidth;
+                liveTrack.style.animation = "";
+            }
+        } catch (error) {
+            /* Keep the last successful feed visible during temporary network errors. */
+        }
+    }
+
+    refreshLiveDeliveries();
+    window.setInterval(refreshLiveDeliveries, 3000);
+    window.setInterval(() => {
+        if (!liveTrack) return;
+        liveTrack.querySelectorAll(".ssx-live-time").forEach(node => {
+            node.textContent = relativeDeliveryTime(node.dataset.deliveredAt);
+        });
+    }, 15000);
 
     /* Smooth scroll for homepage service links */
     root.querySelectorAll('a[href="#ssx-services"]').forEach(link => {
