@@ -1557,11 +1557,11 @@ def create_order():
                 supplier_check = robuxcheap_preflight(username, package["amount"], final_price)
                 if supplier_check["player"]["id"] != str(roblox_profile["id"]):
                     raise RobuxcheapError(
-                        "user_changed",
                         "Roblox Username បានផ្លាស់ប្ដូរគណនី។ សូមពិនិត្យ Username ម្ដងទៀត។",
-                        409
+                        409,
+                        "user_changed"
                     )
-            except BuySellRobuxError as exc:
+            except RobuxcheapError as exc:
                 flash(exc.message, "error")
                 return redirect(url_for("game_page", slug=package["slug"]))
 
