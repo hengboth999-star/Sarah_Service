@@ -1194,6 +1194,43 @@ def home():
     )
 
 
+
+@app.get("/api/recent-deliveries")
+def api_recent_deliveries():
+    """Public, privacy-safe feed of recently completed Roblox deliveries."""
+    with db() as con:
+        rows = con.execute(
+            """SELECT order_code, game_username, amount, roblox_avatar, updated_at
+               FROM orders
+               WHERE payment_status='PAID'
+                 AND order_status='DELIVERED'
+                 AND game_username!=''
+                 AND game='Roblox'
+               ORDER BY updated_at DESC, id DESC
+               LIMIT 20"""
+        ).fetchall()
+
+    deliveries = []
+    for row in rows:
+        username = str(row["game_username"] or "")
+        if len(username) <= 2:
+            masked = username[:1] + "*" * max(2, len(username) - 1)
+        else:
+            masked = username[:2] + "*" * min(5, len(username) - 2) + username[-1:]
+
+        deliveries.append({
+            "id": row["order_code"],
+            "username": masked,
+            "amount": str(row["amount"] or ""),
+            "avatar": str(row["roblox_avatar"] or ""),
+            "delivered_at": str(row["updated_at"] or "")
+        })
+
+    response = jsonify(ok=True, deliveries=deliveries)
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return response
+
+
 @app.get("/roblox")
 def roblox():
     return redirect(url_for("game_page", slug="roblox"))
