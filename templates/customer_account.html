@@ -35,6 +35,7 @@
  <div class="ss-auth-body">
  {% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="ss-auth-alert">{{ message }}</div>{% endfor %}{% endwith %}
  {% if customer %}<section class="panel" style="max-width:850px;margin:0 auto 20px"><h2>{% if session.get('language') == 'en' %}Welcome
+{% else %}
  <button class="ss-auth-telegram" id="telegramLogin" type="button">➤ &nbsp; Continue with Telegram</button>
  <p class="ss-auth-status" id="loginMessage" role="status" aria-live="polite"></p>
  <div class="ss-auth-or">OR CONTINUE WITH EMAIL</div>
@@ -45,6 +46,7 @@
   <button class="ss-auth-submit" type="submit">Log in</button>
  </form>
  <p class="ss-auth-bottom">New to Sarah Service? <a href="{{ url_for('customer.email_signup', next=return_to) }}">Sign up</a></p>
+ {% endif %}
  </div>
 </div>
 </div>
