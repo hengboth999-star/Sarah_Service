@@ -8,48 +8,41 @@
 .ss-auth-head{padding:25px 25px 22px;background:linear-gradient(135deg,#123c27,#217344 65%,#2b9257);color:#fff}
 .ss-auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:25px}
 .ss-auth-brand img{width:48px;height:48px;object-fit:cover;border-radius:14px;border:1px solid #ffffff80}
-.ss-auth-brand b{display:block;font-size:17px;font-weight:950;letter-spacing:.3px}
-.ss-auth-brand small{display:block;margin-top:3px;color:#d6f0dd;font-size:9px;letter-spacing:1.4px}
-.ss-auth-head h1{margin:0;color:white;font-size:29px;font-weight:950}
-.ss-auth-head p{margin:9px 0 0;color:#e1f3e6;font-size:13px;line-height:1.7}
-.ss-auth-body{padding:25px}
-.ss-auth-telegram{width:100%;min-height:58px;border:1px solid #53b879!important;border-radius:15px!important;background:linear-gradient(110deg,#087b43,#22a861)!important;color:#fff!important;font-size:15px!important;font-weight:900!important;box-shadow:0 8px 20px #1281472b}
+.ss-auth-brand b{display:block;font-size:17px;font-weight:950}.ss-auth-brand small{display:block;margin-top:3px;color:#d6f0dd;font-size:9px;letter-spacing:1.4px}
+.ss-auth-head h1{margin:0;color:#fff;font-size:29px;font-weight:950}.ss-auth-head p{margin:9px 0 0;color:#e1f3e6;font-size:13px;line-height:1.7}
+.ss-auth-body{padding:25px}.ss-auth-telegram{width:100%;min-height:58px;border:1px solid #53b879!important;border-radius:15px!important;background:linear-gradient(110deg,#087b43,#22a861)!important;color:#fff!important;font-size:15px!important;font-weight:900!important;box-shadow:0 8px 20px #1281472b}
 .ss-auth-or{display:flex;align-items:center;gap:12px;margin:22px 0;color:#8a9c8e;font-size:10px;font-weight:800;letter-spacing:2px}
 .ss-auth-or:before,.ss-auth-or:after{content:"";height:1px;flex:1;background:#e5eee7}
 .ss-auth-label{display:block;margin:14px 0 7px;color:#244c32;font-size:13px;font-weight:850}
-.ss-auth-input{width:100%;height:53px;padding:0 15px;border:1px solid #d8e5db;border-radius:13px;background:#fbfdfb;color:#183b27;font-size:15px;outline:none}
-.ss-auth-input:focus{border-color:#269457;box-shadow:0 0 0 3px #26945719}
-.ss-auth-submit{width:100%;height:56px;margin-top:23px;border:0;border-radius:14px;background:#159451;color:white;font-size:15px;font-weight:950}
-.ss-auth-bottom{margin:22px 0 0;text-align:center;color:#738477;font-size:13px}
-.ss-auth-bottom a{color:#087b43;font-weight:900;text-decoration:none}
+.ss-auth-input{width:100%;height:53px;padding:0 15px;border:1px solid #d8e5db;border-radius:13px;background:#fbfdfb;color:#183b27;font-size:15px}
+.ss-auth-input:focus{outline:0;border-color:#269457;box-shadow:0 0 0 3px #26945719}
+.ss-auth-submit{width:100%;height:56px;margin-top:23px;border:0;border-radius:14px;background:#159451;color:#fff;font-size:15px;font-weight:950}
+.ss-auth-bottom{margin:22px 0 0;text-align:center;color:#738477;font-size:13px}.ss-auth-bottom a{color:#087b43;font-weight:900;text-decoration:none}
 .ss-auth-status{min-height:19px;margin:10px 0 0;text-align:center;color:#57745e;font-size:11px}
 .ss-auth-alert{margin:0 0 15px;padding:11px 13px;border-radius:11px;background:#fff4e8;color:#89501d;font-size:12px}
 @media(max-width:600px){.ss-auth-page{margin:16px auto 30px}.ss-auth-head{padding:22px 19px}.ss-auth-body{padding:20px}.ss-auth-head h1{font-size:26px}}
 </style>
 <div class="ss-auth-card">
- <header class="ss-auth-head">
-  <div class="ss-auth-brand"><img src="{{ url_for('static',filename='store-logo.jpg') }}" alt="SARAH SERVICE"><span><b>SARAH SERVICE</b><small>GAME • TOP-UP • STORE SERVICE</small></span></div>
-  <h1>Welcome Back</h1><p>សូមស្វាគមន៍ការត្រឡប់មកវិញ</p>
-  <p>Sign in to your Sarah Service account.</p>
- </header>
- <div class="ss-auth-body">
- {% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="ss-auth-alert">{{ message }}</div>{% endfor %}{% endwith %}
- {% if customer %}<section class="panel" style="max-width:850px;margin:0 auto 20px"><h2>{% if session.get('language') == 'en' %}Welcome
+<header class="ss-auth-head"><div class="ss-auth-brand"><img src="{{ url_for('static',filename='store-logo.jpg') }}" alt="SARAH SERVICE"><span><b>SARAH SERVICE</b><small>GAME • TOP-UP • STORE SERVICE</small></span></div>
+{% if customer %}<h1>Welcome back</h1><p>សូមស្វាគមន៍ការត្រឡប់មកវិញ</p>{% else %}<h1>Welcome Back</h1><p>សូមស្វាគមន៍ការត្រឡប់មកវិញ</p><p>Sign in to your Sarah Service account.</p>{% endif %}
+</header>
+<div class="ss-auth-body">
+{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="ss-auth-alert">{{ message }}</div>{% endfor %}{% endwith %}
+{% if customer %}
+<section class="panel" style="margin:0 0 20px"><h2>Welcome, {{ customer.first_name or customer.username or 'Customer' }}!</h2><p>{% if customer.telegram_id and not customer.telegram_id.startswith('email:') %}Telegram: @{{ customer.username or '—' }}{% else %}Username: {{ customer.username or '—' }}{% endif %}</p><div class="summary-total"><span>Wallet Balance</span><strong>USD {{ '%.2f'|format(customer.balance_usd|float) }}</strong></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><a class="btn" href="{{ url_for('customer.topup') }}">Top Up Balance</a><form method="post" action="{{ url_for('customer.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-soft" type="submit">Log out</button></form></div></section>
+<h2>My Orders</h2>
+{% for order in orders %}<section class="panel" style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>{{ order.order_code }}</b><b>{{ order.payment_status }} · {{ order.order_status }}</b></div><p>{{ order.game }} — {{ order.product }} · {{ order.amount }}</p><p>USD {{ '%.2f'|format(order.price|float) }}</p><a href="{{ url_for('order_detail',code=order.order_code) }}">View order →</a></section>{% else %}<section class="panel">No orders linked to this account yet.</section>{% endfor %}
 {% else %}
- <button class="ss-auth-telegram" id="telegramLogin" type="button">➤ &nbsp; Continue with Telegram</button>
- <p class="ss-auth-status" id="loginMessage" role="status" aria-live="polite"></p>
- <div class="ss-auth-or">OR CONTINUE WITH EMAIL</div>
- <form method="post" action="{{ url_for('customer.email_login') }}">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="return_to" value="{{ return_to }}">
-  <label class="ss-auth-label" for="identity">Email or username</label><input class="ss-auth-input" id="identity" name="identity" autocomplete="username" required>
-  <label class="ss-auth-label" for="password">Password</label><input class="ss-auth-input" id="password" name="password" type="password" autocomplete="current-password" required>
-  <button class="ss-auth-submit" type="submit">Log in</button>
- </form>
- <p class="ss-auth-bottom">New to Sarah Service? <a href="{{ url_for('customer.email_signup', next=return_to) }}">Sign up</a></p>
- {% endif %}
- </div>
-</div>
-</div>
+{% if customer_bot_ready %}<button class="ss-auth-telegram" id="telegramLogin" type="button">➤ &nbsp; Continue with Telegram</button>{% else %}<button class="ss-auth-telegram" type="button" disabled>Telegram login temporarily unavailable</button>{% endif %}
+<p class="ss-auth-status" id="loginMessage" role="status" aria-live="polite"></p>
+<div class="ss-auth-or">OR CONTINUE WITH EMAIL</div>
+<form method="post" action="{{ url_for('customer.email_login') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="return_to" value="{{ return_to }}">
+<label class="ss-auth-label" for="identity">Email or username</label><input class="ss-auth-input" id="identity" name="identity" autocomplete="username" required>
+<label class="ss-auth-label" for="password">Password</label><input class="ss-auth-input" id="password" name="password" type="password" autocomplete="current-password" required>
+<button class="ss-auth-submit" type="submit">Log in</button></form>
+<p class="ss-auth-bottom">New to Sarah Service? <a href="{{ url_for('customer.email_signup', next=return_to) }}">Sign up</a></p>
+{% endif %}
+</div></div></div>
 {% if not customer and customer_bot_ready %}<script>
 (()=>{const button=document.getElementById('telegramLogin'),message=document.getElementById('loginMessage');if(!button||!message)return;button.addEventListener('click',async()=>{const telegramWindow=window.open('about:blank','_blank');button.disabled=true;message.textContent='Creating a secure login request…';try{const form=new FormData();form.append('csrf_token',{{ csrf_token()|tojson }});form.append('return_to',{{ return_to|tojson }});const response=await fetch({{ url_for('customer.login_start')|tojson }},{method:'POST',body:form,cache:'no-store'});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Could not start login.');const token=data.token;if(telegramWindow){telegramWindow.location=data.bot_url;message.textContent='Approve the request in Telegram. Waiting for confirmation…';}else{message.innerHTML='Popup blocked. <a href="'+data.bot_url+'" target="_blank" rel="noopener">Open Telegram</a>. Approve the request and return here.';}const deadline=Date.now()+600000;const timer=setInterval(async()=>{if(Date.now()>deadline){clearInterval(timer);button.disabled=false;message.textContent='Login expired. Please try again.';return;}try{const status=await fetch('/api/customer/login-status/'+encodeURIComponent(token),{cache:'no-store'});const result=await status.json();if(result.status==='APPROVED'&&result.redirect){clearInterval(timer);message.textContent='Login successful!';window.location.href=result.redirect;}else if(result.status==='DENIED'||result.status==='EXPIRED'){clearInterval(timer);button.disabled=false;message.textContent='Login was cancelled or expired. Please try again.';}}catch(e){}},2000);}catch(error){button.disabled=false;message.textContent=error.message;}});})();
 </script>{% endif %}
