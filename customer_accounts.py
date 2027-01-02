@@ -237,7 +237,7 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
             username = str(request.form.get("username") or "").strip().lower()
             password = str(request.form.get("password") or "")
             confirm = str(request.form.get("confirm_password") or "")
-            if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", email) or len(email) > 254:
+            if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email) > 254:
                 flash("Please enter a valid email address.", "error")
                 return redirect(url_for("customer.email_signup", next=return_to))
             if not re.fullmatch(r"[a-z0-9_.-]{3,32}", username):
