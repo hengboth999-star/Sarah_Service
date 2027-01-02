@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Create Account | SARAH SERVICE{% endblock %}
+{% block content %}
+<div class="ss-auth-page">
+<style>
+.ss-auth-page{max-width:570px;margin:28px auto 50px;padding:0 16px;color:#193c28}
+.ss-auth-card{overflow:hidden;border:1px solid #dcebe0;border-radius:25px;background:#fff;box-shadow:0 20px 55px #164c2917}
+.ss-auth-head{padding:25px;background:linear-gradient(135deg,#123c27,#217344 65%,#2b9257);color:#fff}
+.ss-auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.ss-auth-brand img{width:48px;height:48px;object-fit:cover;border-radius:14px;border:1px solid #ffffff80}
+.ss-auth-brand b{display:block;font-size:17px;font-weight:950}.ss-auth-brand small{display:block;margin-top:3px;color:#d6f0dd;font-size:9px;letter-spacing:1.4px}
+.ss-auth-head h1{margin:0;color:#fff;font-size:28px;font-weight:950}.ss-auth-head p{margin:8px 0 0;color:#e1f3e6;font-size:13px}
+.ss-auth-body{padding:25px}.ss-auth-label{display:block;margin:14px 0 7px;color:#244c32;font-size:13px;font-weight:850}
+.ss-auth-input{width:100%;height:53px;padding:0 15px;border:1px solid #d8e5db;border-radius:13px;background:#fbfdfb;color:#183b27;font-size:15px}
+.ss-auth-input:focus{outline:0;border-color:#269457;box-shadow:0 0 0 3px #26945719}
+.ss-auth-submit{width:100%;height:56px;margin-top:23px;border:0;border-radius:14px;background:#159451;color:white;font-size:15px;font-weight:950}
+.ss-auth-bottom{margin:22px 0 0;text-align:center;color:#738477;font-size:13px}.ss-auth-bottom a{color:#087b43;font-weight:900;text-decoration:none}
+.ss-auth-alert{margin:0 0 15px;padding:11px 13px;border-radius:11px;background:#fff4e8;color:#89501d;font-size:12px}
+@media(max-width:600px){.ss-auth-page{margin:16px auto 30px}.ss-auth-head,.ss-auth-body{padding:20px}}
+</style>
+<div class="ss-auth-card">
+<header class="ss-auth-head"><div class="ss-auth-brand"><img src="{{ url_for('static',filename='store-logo.jpg') }}" alt="SARAH SERVICE"><span><b>SARAH SERVICE</b><small>GAME • TOP-UP • STORE SERVICE</small></span></div><h1>Create Account</h1><p>បង្កើតគណនីថ្មីរបស់អ្នក</p><p>Register with your email and create a secure password.</p></header>
+<div class="ss-auth-body">
+{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="ss-auth-alert">{{ message }}</div>{% endfor %}{% endwith %}
+<form method="post" action="{{ url_for('customer.email_signup') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="return_to" value="{{ return_to }}">
+<label class="ss-auth-label" for="email">Email address</label><input class="ss-auth-input" id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+<label class="ss-auth-label" for="username">Username</label><input class="ss-auth-input" id="username" name="username" autocomplete="username" minlength="3" maxlength="32" pattern="[a-zA-Z0-9_.-]+" required>
+<label class="ss-auth-label" for="password">Password (at least 8 characters)</label><input class="ss-auth-input" id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+<label class="ss-auth-label" for="confirm_password">Confirm password</label><input class="ss-auth-input" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+<button class="ss-auth-submit" type="submit">Create Account</button>
+</form>
+<p class="ss-auth-bottom">Already have an account? <a href="{{ url_for('customer.account', next=return_to) }}">Log in</a></p>
+</div></div></div>
+{% endblock %}
