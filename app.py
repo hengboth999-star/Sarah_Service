@@ -1169,9 +1169,9 @@ def get_stock_map():
 
 @app.get("/")
 def home():
-    # Open the existing customer account/login page first for every visitor.
-    # Signed-in customers will see their account page; signed-out customers see Telegram login.
-    return redirect(url_for("customer.account", next="/"))
+    # Require login first, then send authenticated customers to the normal store homepage.
+    if not session.get("customer_id"):
+        return redirect(url_for("customer.account", next="/"))
 
     with db() as con:
         games = con.execute(
