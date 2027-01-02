@@ -9,6 +9,13 @@
   <link rel="manifest" href="{{ url_for('static',filename='manifest.json') }}">
   <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='premium.css') }}">
+{% if request.endpoint == 'customer.account' %}
+  <style>
+    /* Clean first-screen account page: remove navigation controls only here. */
+    .ss-menu-toggle,.ss-drawer-backdrop,.ss-nav-drawer,.navlinks{display:none!important}
+    .topbar .nav{justify-content:flex-start}
+  </style>
+{% endif %}
 </head>
 <body>
   <div class="ss-global-snow" aria-hidden="true"></div>
