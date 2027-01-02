@@ -1169,6 +1169,11 @@ def get_stock_map():
 
 @app.get("/")
 def home():
+    # Show the existing customer login page first to visitors who are not signed in.
+    # Keep the normal store homepage for customers with an active session.
+    if not session.get("customer_id"):
+        return redirect(url_for("customer.account", next="/"))
+
     with db() as con:
         games = con.execute(
             "SELECT * FROM games WHERE active=1 ORDER BY id"
