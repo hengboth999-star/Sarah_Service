@@ -9,11 +9,13 @@
   <link rel="manifest" href="{{ url_for('static',filename='manifest.json') }}">
   <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='premium.css') }}">
-{% if request.endpoint == 'customer.account' %}
+{% if request.endpoint in ['customer.account', 'customer.email_signup'] %}
   <style>
-    /* Clean first-screen account page: remove navigation controls only here. */
-    .ss-menu-toggle,.ss-drawer-backdrop,.ss-nav-drawer,.navlinks{display:none!important}
-    .topbar .nav{justify-content:flex-start}
+    /* Dedicated authentication screens: no store navigation or menu. */
+    .announcement,.topbar,.ss-menu-toggle,.ss-drawer-backdrop,.ss-nav-drawer,.navlinks,
+    .ss-global-snow,.ss-christmas-fall{display:none!important}
+    body{background:#f4faf5!important}
+    main,.main-content{padding-top:0!important}
   </style>
 {% endif %}
 </head>
