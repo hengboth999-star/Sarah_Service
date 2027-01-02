@@ -62,7 +62,7 @@ def _object(data, key):
 
 
 def _db(db_path):
-    import sqlite3
+    import database as sqlite3
     con = sqlite3.connect(db_path, timeout=20)
     con.row_factory = sqlite3.Row
     return con

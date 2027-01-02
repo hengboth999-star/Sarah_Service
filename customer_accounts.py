@@ -5,7 +5,7 @@ import hmac
 import hashlib
 import html
 import secrets
-import sqlite3
+import database as sqlite3
 import urllib.request
 import urllib.parse
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP

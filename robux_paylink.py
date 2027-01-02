@@ -1,4 +1,5 @@
-import os, json, hmac, hashlib, sqlite3, urllib.request, urllib.error, urllib.parse, io, html
+import os, json, hmac, hashlib, urllib.request, urllib.error, urllib.parse, io, html
+import database as sqlite3
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from datetime import datetime, timezone, timedelta
 from flask import request, jsonify, render_template, redirect, url_for, abort, send_file, current_app

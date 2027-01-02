@@ -1,6 +1,6 @@
 import re
 import secrets
-import sqlite3
+import database as sqlite3
 from datetime import datetime, timezone
 
 from flask import abort, jsonify, redirect, render_template, request, session, url_for

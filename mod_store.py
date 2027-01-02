@@ -1,4 +1,5 @@
-import os, sqlite3, secrets, json, hmac, hashlib, urllib.request, urllib.error, urllib.parse, html
+import os, secrets, json, hmac, hashlib, urllib.request, urllib.error, urllib.parse, html
+import database as sqlite3
 from datetime import datetime, timezone, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify, session, current_app, send_file
 import io

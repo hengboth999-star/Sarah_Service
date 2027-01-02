@@ -1,15 +1,16 @@
 
-import os, sqlite3, secrets, string, json, urllib.request, urllib.parse, urllib.error, hmac, hashlib, html, re, threading
+import os, secrets, string, json, urllib.request, urllib.parse, urllib.error, hmac, hashlib, html, re, threading
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
 from flask import Flask, render_template, request, redirect, url_for, session, flash, abort, send_from_directory, jsonify
+import database as sqlite3
 from dotenv import load_dotenv
 from werkzeug.utils import secure_filename
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
-DB_PATH = BASE_DIR / "sarah_store.db"
+DB_PATH = os.getenv("DATABASE_URL", "").strip() or str(BASE_DIR / "sarah_store.db")
 UPLOAD_DIR = BASE_DIR / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 GAME_IMAGE_DIR = BASE_DIR / "static" / "game-uploads"

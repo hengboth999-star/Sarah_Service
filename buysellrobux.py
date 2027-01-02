@@ -1,6 +1,6 @@
 """BuySellRobux server-side automatic Robux fulfillment integration."""
 import os
-import sqlite3
+import database as sqlite3
 import threading
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
