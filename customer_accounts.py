@@ -12,6 +12,8 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 
+from werkzeug.security import generate_password_hash, check_password_hash
+
 from flask import (
     Blueprint, abort, current_app, flash, jsonify, redirect, render_template,
     request, session, url_for
@@ -86,6 +88,14 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
                 balance_usd TEXT NOT NULL DEFAULT '0.00',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
+            )""")
+            con.execute("""CREATE TABLE IF NOT EXISTS customer_email_accounts (
+                customer_id INTEGER PRIMARY KEY,
+                email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                password_hash TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY(customer_id) REFERENCES customers(id)
             )""")
             con.execute("""CREATE TABLE IF NOT EXISTS telegram_order_links (token_hash TEXT PRIMARY KEY, telegram_username TEXT NOT NULL DEFAULT '', game TEXT NOT NULL DEFAULT '', product TEXT NOT NULL DEFAULT '', amount TEXT NOT NULL DEFAULT '', price TEXT NOT NULL DEFAULT '', roblox_username TEXT NOT NULL DEFAULT '', chat_id TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, expires_at TEXT NOT NULL)""")
             con.execute("""CREATE TABLE IF NOT EXISTS customer_login_requests (
@@ -191,6 +201,76 @@ def register_customer_accounts(app, db_path, csrf_check, csrf_getter, telegram_n
         if not return_to.startswith("/") or return_to.startswith("//"):
             return_to = "/"
         return render_template("customer_account.html", customer=customer, orders=orders, return_to=return_to)
+
+    @bp.route("/account/login", methods=["GET", "POST"])
+    def email_login():
+        return_to = request.args.get("next") or request.form.get("return_to") or "/"
+        if not return_to.startswith("/") or return_to.startswith("//"):
+            return_to = "/"
+        if request.method == "POST":
+            csrf_check()
+            identity = str(request.form.get("identity") or "").strip().lower()[:254]
+            password = str(request.form.get("password") or "")
+            with db() as con:
+                row = con.execute(
+                    """SELECT c.id,a.password_hash FROM customer_email_accounts a
+                       JOIN customers c ON c.id=a.customer_id
+                       WHERE lower(a.email)=? OR lower(a.username)=?""",
+                    (identity, identity)
+                ).fetchone()
+            if not row or not check_password_hash(row["password_hash"], password):
+                flash("Incorrect email/username or password.", "error")
+                return redirect(url_for("customer.account", next=return_to))
+            session["customer_id"] = row["id"]
+            session.permanent = True
+            return redirect(return_to)
+        return redirect(url_for("customer.account", next=return_to))
+
+    @bp.route("/account/signup", methods=["GET", "POST"])
+    def email_signup():
+        return_to = request.args.get("next") or request.form.get("return_to") or "/"
+        if not return_to.startswith("/") or return_to.startswith("//"):
+            return_to = "/"
+        if request.method == "POST":
+            csrf_check()
+            email = str(request.form.get("email") or "").strip().lower()
+            username = str(request.form.get("username") or "").strip().lower()
+            password = str(request.form.get("password") or "")
+            confirm = str(request.form.get("confirm_password") or "")
+            if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", email) or len(email) > 254:
+                flash("Please enter a valid email address.", "error")
+                return redirect(url_for("customer.email_signup", next=return_to))
+            if not re.fullmatch(r"[a-z0-9_.-]{3,32}", username):
+                flash("Username must be 3–32 characters: letters, numbers, dot, dash or underscore.", "error")
+                return redirect(url_for("customer.email_signup", next=return_to))
+            if len(password) < 8 or len(password) > 128:
+                flash("Password must be at least 8 characters.", "error")
+                return redirect(url_for("customer.email_signup", next=return_to))
+            if password != confirm:
+                flash("Passwords do not match.", "error")
+                return redirect(url_for("customer.email_signup", next=return_to))
+            created = stamp()
+            try:
+                with db() as con:
+                    cur = con.execute(
+                        """INSERT INTO customers(telegram_id,username,first_name,last_name,balance_usd,created_at,updated_at)
+                           VALUES(?,?,?,?,?,?,?)""",
+                        ("email:" + secrets.token_hex(16), username, username, "", "0.00", created, created)
+                    )
+                    customer_id = cur.lastrowid
+                    con.execute(
+                        """INSERT INTO customer_email_accounts(customer_id,email,username,password_hash,created_at)
+                           VALUES(?,?,?,?,?)""",
+                        (customer_id, email, username, generate_password_hash(password), created)
+                    )
+                session["customer_id"] = customer_id
+                session.permanent = True
+                flash("Your account has been created successfully.", "success")
+                return redirect(return_to)
+            except sqlite3.IntegrityError:
+                flash("That email or username is already registered.", "error")
+                return redirect(url_for("customer.email_signup", next=return_to))
+        return render_template("customer_signup.html", return_to=return_to)
 
     @bp.post("/account/login/start")
     def login_start():
